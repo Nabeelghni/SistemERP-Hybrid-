@@ -20,7 +20,7 @@ import { formatMoneyRealtime } from '../../utils/currencyUtils';
 import { todayIso } from '../../utils/dateUtils';
 import { PartnerStatement } from './PartnerStatement';
 import { CancelDocModal } from './CancelDocModal';
-import { SalesInvoiceForm } from './SalesInvoiceForm';
+import { InvoiceForm } from './InvoiceForm';
 import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
 import { CashBankTransaction, JournalEntry } from '../../types/idurarErp';
 
@@ -187,8 +187,9 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {openInvoice ? (
-        <SalesInvoiceForm
+        <InvoiceForm
           invoice={openInvoice}
+          kind="sale"
           journals={journals}
           cashRows={cashBankTxs}
           fmt={fmt}

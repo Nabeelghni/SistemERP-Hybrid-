@@ -434,6 +434,7 @@ export default function App() {
               currencySymbol={currencySymbol}
               onPayBill={payPurchaseInvoice}
               onCancelBill={cancelPurchaseBill}
+              journals={journals}
               cashBankTxs={cashBankTxs}
               coa={coa}
               taxRate={businessPrefs.taxRate}
