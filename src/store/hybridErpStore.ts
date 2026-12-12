@@ -1,0 +1,1816 @@
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import {
+  ChartOfAccount,
+  JournalEntry,
+  JournalLine,
+  FiscalPeriod,
+  SalesInvoice,
+  Quote,
+  PurchaseOrder,
+  PurchaseInvoice,
+  Partner,
+  CashBankTransaction,
+  SalesOrder,
+  PurchaseRequisition,
+  WorkOrder,
+  CashInAdvance,
+  BankReconciliationRecord,
+  BudgetPlan,
+  MainNavModule,
+  BusinessUnit,
+  CatalogProduct,
+  StockAdjustment,
+  FixedAsset,
+  FxOpenItem,
+} from '../types/idurarErp';
+import { generateHybridSqlDump, CURRENT_COMPANY } from '../db/hybridDatabase';
+import { deriveCatalog, skuIsReferenced } from './productCatalog';
+import {
+  AppAccount,
+  AppRole,
+  PasswordResetRequest,
+  BrandingSettings,
+  BusinessPrefs,
+  ChannelMessage,
+  DEFAULT_ACCOUNTS,
+  DEFAULT_BRANDING,
+  DEFAULT_BUSINESS,
+  DEFAULT_CHANNEL_MESSAGES,
+  DEFAULT_ENABLED,
+  DEFAULT_ROLE_ACCESS,
+  DEFAULT_WA_GROUPS,
+  DEFAULT_WORKFLOW,
+  WaGroup,
+  WorkflowPrefs,
+} from '../auth/access';
+import { hashPassword, recoveryKeyFor } from '../auth/password';
+
+// Standard 9-Level CoA for PT HYBRID ENTERPRISE NUSANTARA
+export const initialCoa: ChartOfAccount[] = [
+  // Level 1 - Header Aset
+  { code: '1-0000', name: 'AKTIVA / ASET', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 1, balance: 187648185.53 },
+  // Level 2 - Aset Lancar
+  { code: '1-1000', name: 'Aset Lancar', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 2, parent_code: '1-0000', balance: 150148185.53 },
+  // Level 3 & Level 4 Details
+  { code: '1-1100', name: 'Kas Kasir / Operasional', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 3, parent_code: '1-1000', balance: 14500000, division: 'FINANCE', department: 'TREASURY' },
+  { code: '1-1110', name: 'Kas Kecil (Petty Cash Operasional)', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 4, parent_code: '1-1100', balance: 5000000, division: 'OPERATIONS', department: 'GENERAL' },
+  { code: '1-1200', name: 'Bank BCA Utama (IDR)', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 3, parent_code: '1-1000', balance: 85200000, division: 'FINANCE', department: 'TREASURY' },
+  { code: '1-1210', name: 'Bank Mandiri Escrow & Payroll', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 4, parent_code: '1-1200', balance: 25000000, division: 'FINANCE', department: 'PAYROLL' },
+  { code: '1-1220', name: 'Bank Mandiri USD Account ($)', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 4, parent_code: '1-1200', balance: 18450000, division: 'COMMERCIAL', department: 'EXIM' },
+  { code: '1-1300', name: 'Piutang Usaha (A/R Dagang)', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 3, parent_code: '1-1000', balance: 3648185.53, division: 'COMMERCIAL', department: 'SALES' },
+  { code: '1-1350', name: 'Uang Muka Pembelian (Advance to Vendor)', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 3, parent_code: '1-1000', balance: 3500000, division: 'PROCUREMENT', department: 'PURCHASING' },
+  { code: '1-1400', name: 'Persediaan Barang Material', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 3, parent_code: '1-1000', balance: 24500000, division: 'SUPPLY_CHAIN', department: 'WAREHOUSE' },
+  { code: '1-1410', name: 'Persediaan Bahan Kimia & Treatment', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 4, parent_code: '1-1400', balance: 12800000, division: 'SERVICES', department: 'SANITATION' },
+  // Level 2 - Aset Tetap
+  { code: '1-2000', name: 'Aset Tetap & Peralatan', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 2, parent_code: '1-0000', balance: 37500000 },
+  { code: '1-2100', name: 'Aktiva Tetap - Mesin Fogging & ULV', category: 'ASSET', normal_balance: 'DEBIT', requires_bu: false, level: 3, parent_code: '1-2000', balance: 45000000, division: 'OPERATIONS', department: 'MAINTENANCE' },
+  { code: '1-2900', name: 'Akumulasi Penyusutan Mesin (Kontra)', category: 'ASSET', normal_balance: 'CREDIT', requires_bu: false, level: 3, parent_code: '1-2000', balance: 7500000 },
+
+  // Kewajiban (2)
+  { code: '2-0000', name: 'KEWAJIBAN & HUTANG', category: 'LIABILITY', normal_balance: 'CREDIT', requires_bu: false, level: 1, balance: 27150000 },
+  { code: '2-1000', name: 'Kewajiban Jangka Pendek', category: 'LIABILITY', normal_balance: 'CREDIT', requires_bu: false, level: 2, parent_code: '2-0000', balance: 27150000 },
+  { code: '2-1100', name: 'Hutang Usaha Pemasok (A/P)', category: 'LIABILITY', normal_balance: 'CREDIT', requires_bu: false, level: 3, parent_code: '2-1000', balance: 18250000, division: 'PROCUREMENT', department: 'PURCHASING' },
+  { code: '2-1200', name: 'Hutang Gaji & Upah Teknisi', category: 'LIABILITY', normal_balance: 'CREDIT', requires_bu: false, level: 3, parent_code: '2-1000', balance: 6500000, division: 'HR', department: 'PAYROLL' },
+  { code: '2-1300', name: 'Hutang Pajak PPN Keluaran & PPh 23', category: 'LIABILITY', normal_balance: 'CREDIT', requires_bu: false, level: 3, parent_code: '2-1000', balance: 2400000, division: 'FINANCE', department: 'TAX' },
+
+  // Ekuitas (3)
+  { code: '3-0000', name: 'EKUITAS & MODAL', category: 'EQUITY', normal_balance: 'CREDIT', requires_bu: false, level: 1, balance: 154500000 },
+  { code: '3-1000', name: 'Modal Disetor Pemegang Saham', category: 'EQUITY', normal_balance: 'CREDIT', requires_bu: false, level: 2, parent_code: '3-0000', balance: 120000000 },
+  { code: '3-2000', name: 'Laba Ditahan (Retained Earnings)', category: 'EQUITY', normal_balance: 'CREDIT', requires_bu: false, level: 2, parent_code: '3-0000', balance: 34500000 },
+
+  // Pendapatan (4)
+  { code: '4-0000', name: 'PENDAPATAN USAHA', category: 'REVENUE', normal_balance: 'CREDIT', requires_bu: false, level: 1, balance: 63500000 },
+  { code: '4-1000', name: 'Pendapatan Penjualan Material', category: 'REVENUE', normal_balance: 'CREDIT', requires_bu: true, level: 2, parent_code: '4-0000', balance: 35000000, division: 'COMMERCIAL', department: 'SALES' },
+  { code: '4-2000', name: 'Pendapatan Jasa Pest Control & Sanitasi', category: 'REVENUE', normal_balance: 'CREDIT', requires_bu: true, level: 2, parent_code: '4-0000', balance: 28500000, division: 'COMMERCIAL', department: 'SERVICES' },
+
+  // HPP (5)
+  { code: '5-0000', name: 'HARGA POKOK PENJUALAN (HPP)', category: 'COGS', normal_balance: 'DEBIT', requires_bu: false, level: 1, balance: 31400000 },
+  { code: '5-1000', name: 'HPP Penjualan Material', category: 'COGS', normal_balance: 'DEBIT', requires_bu: true, level: 2, parent_code: '5-0000', balance: 19800000, division: 'SUPPLY_CHAIN', department: 'WAREHOUSE' },
+  { code: '5-2100', name: 'HPP Jasa - Pemakaian Bahan Kimia', category: 'COGS', normal_balance: 'DEBIT', requires_bu: true, level: 2, parent_code: '5-0000', balance: 6400000, division: 'SERVICES', department: 'SANITATION' },
+  { code: '5-2200', name: 'HPP Jasa - Upah Teknisi Lapangan', category: 'COGS', normal_balance: 'DEBIT', requires_bu: true, level: 2, parent_code: '5-0000', balance: 5200000, division: 'OPERATIONS', department: 'FIELD' },
+
+  // Beban (6)
+  { code: '6-0000', name: 'BEBAN OPERASIONAL & UMUM', category: 'EXPENSE', normal_balance: 'DEBIT', requires_bu: false, level: 1, balance: 16850000 },
+  { code: '6-1000', name: 'Beban Gaji & Tunjangan Karyawan', category: 'EXPENSE', normal_balance: 'DEBIT', requires_bu: true, level: 2, parent_code: '6-0000', balance: 8500000, division: 'HR', department: 'PAYROLL' },
+  { code: '6-2000', name: 'Beban Listrik, Air & Internet', category: 'EXPENSE', normal_balance: 'DEBIT', requires_bu: true, level: 2, parent_code: '6-0000', balance: 2100000, division: 'GA', department: 'FACILITIES' },
+  { code: '6-3000', name: 'Beban Sewa Kantor Sudirman', category: 'EXPENSE', normal_balance: 'DEBIT', requires_bu: true, level: 2, parent_code: '6-0000', balance: 4500000, division: 'GA', department: 'FACILITIES' },
+  { code: '6-4000', name: 'Beban Pemasaran & Iklan Digital', category: 'EXPENSE', normal_balance: 'DEBIT', requires_bu: true, level: 2, parent_code: '6-0000', balance: 1750000, division: 'COMMERCIAL', department: 'MARKETING' },
+];
+
+export const initialPeriods: FiscalPeriod[] = [
+  { id: 'period-2026-10', name: 'Oktober 2026', start_date: '2026-10-01', end_date: '2026-10-31', status: 'CLOSED' },
+  { id: 'period-2026-11', name: 'November 2026', start_date: '2026-11-01', end_date: '2026-11-30', status: 'OPEN' },
+  { id: 'period-2026-12', name: 'Desember 2026', start_date: '2026-12-01', end_date: '2026-12-31', status: 'OPEN' },
+];
+
+export const initialPartners: Partner[] = [
+  { id: 'c-1', name: 'PT Indofood Sukses Makmur Tbk', type: 'CUSTOMER', email: 'procure@indofood.co.id', phone: '+62 21 5795 8822', tax_number: '01.345.678.9-054.000', address: 'Sudirman Plaza Lt. 23, Jakarta Selatan', balance: 1450000 },
+  { id: 'c-2', name: 'Hotel Grand Indonesia', type: 'CUSTOMER', email: 'finance@grandindo.com', phone: '+62 21 2358 0001', tax_number: '02.456.789.0-071.000', address: 'Jl. MH Thamrin No. 1, Jakarta Pusat', balance: 2198185.53 },
+  { id: 'c-3', name: 'Gudang Logistik Nusantara Hub 4', type: 'CUSTOMER', email: 'account@logistiknusantara.id', phone: '+62 21 8840 1234', tax_number: '03.567.890.1-012.000', address: 'Kawasan Industri MM2100 Blok C, Cikarang Barat', balance: 1450000 },
+  { id: 'v-1', name: 'PT Bayer CropScience Indonesia', type: 'VENDOR', email: 'orders@bayer.co.id', phone: '+62 21 5790 1200', tax_number: '01.111.222.3-061.000', address: 'Menara Astra Lt. 35, Jl. Jend. Sudirman, Jakarta', balance: 8500000 },
+  { id: 'v-2', name: 'CV Mitra Safety Mandiri', type: 'VENDOR', email: 'sales@mitrasafety.com', phone: '+62 21 7234 9900', tax_number: '02.222.333.4-015.000', address: 'Ruko Glodok Plaza No. 18, Jakarta Barat', balance: 9750000 },
+  { id: 'v-3', name: 'PT Surya Contractor Teknik', type: 'VENDOR', email: 'proyek@suryateknik.co.id', phone: '+62 21 4455 6677', tax_number: '03.333.444.5-021.000', address: 'Jl. Daan Mogot Km. 11, Jakarta Barat', balance: 12500000 },
+];
+
+export const initialInvoices: SalesInvoice[] = [
+  {
+    id: 'inv-101',
+    number: 'INV-2026-001',
+    so_ref: 'SO-2026-001',
+    client_id: 'c-1',
+    client_name: 'PT Indofood Sukses Makmur Tbk',
+    date: '2026-11-01',
+    due_date: '2026-11-15',
+    status: 'PAID',
+    subtotal: 1666954.95,
+    tax: 183365.05,
+    total: 1850320.00,
+    paid_amount: 1850320.00,
+    due_amount: 0,
+    currency: 'IDR',
+    items: [
+      { id: 'i-1', name: 'Termite Guard Treatment 500m²', sku: 'SRV-TERM-01', qty: 1, unit_price: 1850320.00, total: 1850320.00, bu: 'SERVICE' }
+    ],
+    notes: 'Pelunasan lunas via Transfer Bank BCA',
+    created_at: '2026-11-01T09:00:00Z',
+  },
+  {
+    id: 'inv-102',
+    number: 'INV-2026-002',
+    so_ref: 'SO-2026-002',
+    client_id: 'c-2',
+    client_name: 'Hotel Grand Indonesia',
+    date: '2026-11-02',
+    due_date: '2026-11-20',
+    status: 'UNPAID',
+    subtotal: 2198185.53,
+    tax: 0,
+    total: 2198185.53,
+    paid_amount: 0,
+    due_amount: 2198185.53,
+    currency: 'IDR',
+    items: [
+      { id: 'i-2', name: 'Paket Sanitasi Rodent Control Bulanan', sku: 'SRV-ROD-01', qty: 2, unit_price: 1099092.765, total: 2198185.53, bu: 'SERVICE' }
+    ],
+    notes: 'Menunggu konfirmasi Finance Hotel Grand Indonesia',
+    created_at: '2026-11-02T11:30:00Z',
+  },
+  {
+    id: 'inv-103',
+    number: 'INV-2026-003',
+    so_ref: 'SO-2026-003',
+    client_id: 'c-3',
+    client_name: 'Gudang Logistik Nusantara Hub 4',
+    date: '2026-11-03',
+    due_date: '2026-11-17',
+    status: 'UNPAID',
+    subtotal: 1450000.00,
+    tax: 0,
+    total: 1450000.00,
+    paid_amount: 0,
+    due_amount: 1450000.00,
+    currency: 'IDR',
+    items: [
+      { id: 'i-3', name: 'Fogging Disinfectant 200L Drum', sku: 'MAT-FOG-20', qty: 5, unit_price: 290000, total: 1450000.00, bu: 'MATERIAL' }
+    ],
+    notes: 'Pengiriman barang tahap 1 selesai',
+    created_at: '2026-11-03T08:15:00Z',
+  },
+];
+
+export const initialQuotes: Quote[] = [
+  {
+    id: 'qt-101',
+    number: 'SQ-2026-001',
+    client_id: 'c-1',
+    client_name: 'PT Indofood Sukses Makmur Tbk',
+    date: '2026-11-01',
+    expired_date: '2026-11-30',
+    status: 'SENT',
+    subtotal: 4953187.00,
+    tax: 544850.53,
+    total: 5498037.53,
+    division: 'COMMERCIAL',
+    department: 'SERVICES',
+    items: [
+      { id: 'qi-1', name: 'Full Industrial Facility Pest Elimination Contract', sku: 'SRV-ANNUAL-01', qty: 1, unit_price: 5498037.53, total: 5498037.53, bu: 'SERVICE' }
+    ],
+    terms: 'Termin pembayaran 30 hari kalender setelah faktur diterima.'
+  }
+];
+
+// Point H: Enterprise Sales Orders (Monitoring SO Against DO)
+export const initialSalesOrders: SalesOrder[] = [
+  {
+    id: 'so-001',
+    order_number: 'SO-2026-001',
+    quotation_ref: 'SQ-2026-001',
+    customer_id: 'c-1',
+    customer_name: 'PT Indofood Sukses Makmur Tbk',
+    order_date: '2026-11-01',
+    delivery_date: '2026-11-10',
+    division: 'COMMERCIAL',
+    department: 'SERVICES',
+    project: 'Proyek Sanitasi Pabrik Cibitung',
+    status: 'BILLED',
+    subtotal: 1666954.95,
+    tax_amount: 183365.05,
+    total_amount: 1850320.00,
+    delivered_amount: 1850320.00,
+    delivery_order_ref: 'DO-2026-088',
+    created_at: '2026-11-01T08:00:00Z',
+    items: [
+      { id: 'soi-1', name: 'Termite Guard Treatment 500m²', sku: 'SRV-TERM-01', qty: 1, unit_price: 1850320.00, total: 1850320.00, delivered_qty: 1, invoiced_qty: 1, remaining_qty: 0, bu: 'SERVICE' }
+    ]
+  },
+  {
+    id: 'so-002',
+    order_number: 'SO-2026-002',
+    quotation_ref: 'SQ-2026-003',
+    customer_id: 'c-2',
+    customer_name: 'Hotel Grand Indonesia',
+    order_date: '2026-11-02',
+    delivery_date: '2026-11-15',
+    division: 'COMMERCIAL',
+    department: 'SERVICES',
+    project: 'Pest Control Rutin Ballroom & Restoran',
+    status: 'PARTIALLY_DELIVERED',
+    subtotal: 2198185.53,
+    tax_amount: 0,
+    total_amount: 2198185.53,
+    delivered_amount: 1099092.76,
+    delivery_order_ref: 'DO-2026-092',
+    created_at: '2026-11-02T10:00:00Z',
+    items: [
+      { id: 'soi-2', name: 'Paket Sanitasi Rodent Control Bulanan', sku: 'SRV-ROD-01', qty: 2, unit_price: 1099092.765, total: 2198185.53, delivered_qty: 1, invoiced_qty: 2, remaining_qty: 1, bu: 'SERVICE' }
+    ]
+  },
+  {
+    id: 'so-003',
+    order_number: 'SO-2026-003',
+    quotation_ref: '',
+    customer_id: 'c-3',
+    customer_name: 'Gudang Logistik Nusantara Hub 4',
+    order_date: '2026-11-03',
+    delivery_date: '2026-11-07',
+    division: 'COMMERCIAL',
+    department: 'SALES',
+    project: 'Pengadaan Disinfectant Kuartal 4',
+    status: 'CONFIRMED',
+    subtotal: 1450000.00,
+    tax_amount: 0,
+    total_amount: 1450000.00,
+    delivered_amount: 0,
+    created_at: '2026-11-03T07:45:00Z',
+    items: [
+      { id: 'soi-3', name: 'Fogging Disinfectant 200L Drum', sku: 'MAT-FOG-20', qty: 5, unit_price: 290000, total: 1450000.00, delivered_qty: 0, invoiced_qty: 5, remaining_qty: 5, bu: 'MATERIAL' }
+    ]
+  }
+];
+
+// Point F: Procurement Data
+export const initialPurchaseRequisitions: PurchaseRequisition[] = [
+  {
+    id: 'pr-001',
+    pr_number: 'PR-2026-014',
+    requester_name: 'Ahmad Faisal (Head of Ops)',
+    department: 'OPERATIONS',
+    date: '2026-11-01',
+    status: 'APPROVED',
+    total: 8500000,
+    justification: 'Stok insektisida premise kritis untuk jadwal treatment hotel minggu depan.',
+    items: [
+      { id: 'pri-1', name: 'Insektisida Premise 200 SC (1 Liter)', sku: 'BOM-CHM-01', qty: 10, unit_price: 850000, total: 8500000, bu: 'MATERIAL' }
+    ]
+  },
+  {
+    id: 'pr-002',
+    pr_number: 'PR-2026-015',
+    requester_name: 'Siti Rahma (Warehouse Admin)',
+    department: 'SUPPLY_CHAIN',
+    date: '2026-11-03',
+    status: 'SUBMITTED',
+    total: 3500000,
+    justification: 'Sarung tangan nitrile & masker respirator N95 tambahan tim lapangan.',
+    items: [
+      { id: 'pri-2', name: 'Masker Respirator N95 Box (50 pcs)', sku: 'EQP-N95-01', qty: 10, unit_price: 350000, total: 3500000, bu: 'MATERIAL' }
+    ]
+  }
+];
+
+export const initialWorkOrders: WorkOrder[] = [
+  {
+    id: 'wo-001',
+    wo_number: 'WO-2026-004',
+    title: 'Perawatan Berkala & Kalibrasi 8 Unit Mesin ULV Sprayer',
+    contractor_name: 'PT Surya Contractor Teknik',
+    date: '2026-11-02',
+    deadline: '2026-11-10',
+    status: 'IN_PROGRESS',
+    amount: 4200000,
+    description: 'Pembersihan nozzle ultrasonic, ganti gasket kompresor, dan sertifikasi kalibrasi presisi.'
+  }
+];
+
+export const initialPurchaseOrders: PurchaseOrder[] = [
+  {
+    id: 'po-201',
+    number: 'PO-2026-088',
+    pr_ref: 'PR-2026-014',
+    vendor_id: 'v-1',
+    vendor_name: 'PT Bayer CropScience Indonesia',
+    date: '2026-11-02',
+    expected_date: '2026-11-08',
+    status: 'ORDERED',
+    subtotal: 8500000,
+    tax: 0,
+    total: 8500000,
+    received_status: 'PENDING',
+    items: [
+      { id: 'poi-1', name: 'Insektisida Premise 200 SC (1 Liter)', sku: 'BOM-CHM-01', qty: 10, unit_price: 850000, total: 8500000, bu: 'MATERIAL' }
+    ]
+  }
+];
+
+export const initialPurchaseInvoices: PurchaseInvoice[] = [
+  {
+    id: 'pi-301',
+    number: 'BILL-2026-042',
+    vendor_id: 'v-1',
+    vendor_name: 'PT Bayer CropScience Indonesia',
+    po_ref: 'PO-2026-088',
+    date: '2026-11-02',
+    due_date: '2026-11-25',
+    status: 'UNPAID',
+    subtotal: 8500000,
+    tax: 0,
+    total: 8500000,
+    paid_amount: 0,
+    due_amount: 8500000,
+    currency: 'IDR',
+    items: [
+      { id: 'pii-1', name: 'Insektisida Premise 200 SC (1 Liter)', sku: 'BOM-CHM-01', qty: 10, unit_price: 850000, total: 8500000, bu: 'MATERIAL' }
+    ],
+    created_at: '2026-11-02T14:00:00Z'
+  },
+  {
+    id: 'pi-302',
+    number: 'BILL-2026-039',
+    vendor_id: 'v-2',
+    vendor_name: 'CV Mitra Safety Mandiri',
+    date: '2026-10-28',
+    due_date: '2026-11-12',
+    status: 'UNPAID',
+    subtotal: 9750000,
+    tax: 0,
+    total: 9750000,
+    paid_amount: 0,
+    due_amount: 9750000,
+    currency: 'IDR',
+    items: [
+      { id: 'pii-2', name: 'Safety Respirator & Cartridge Filter', sku: 'EQP-RESP-01', qty: 15, unit_price: 650000, total: 9750000, bu: 'MATERIAL' }
+    ],
+    created_at: '2026-10-28T10:00:00Z'
+  }
+];
+
+// Point E: Cash & Bank Data
+export const initialCashBankTxs: CashBankTransaction[] = [
+  {
+    id: 'cb-1',
+    tx_number: 'CBV-2026-01',
+    account_code: '1-1200',
+    account_name: 'Bank BCA Utama (IDR)',
+    date: '2026-11-01',
+    type: 'IN',
+    category: 'BILL_RECEIVE',
+    amount: 1850320,
+    partner_id: 'c-1',
+    partner_name: 'PT Indofood Sukses Makmur Tbk',
+    reference: 'INV-2026-001',
+    description: 'Penerimaan pembayaran tagihan INV-2026-001 via Real-Time Transfer BCA',
+    is_reconciled: true,
+    division: 'COMMERCIAL'
+  },
+  {
+    id: 'cb-2',
+    tx_number: 'CBV-2026-02',
+    account_code: '1-1100',
+    account_name: 'Kas Kasir / Operasional',
+    date: '2026-11-02',
+    type: 'OUT',
+    category: 'OPERATIONAL',
+    amount: 450000,
+    reference: 'BBM-OPS-09',
+    description: 'Bahan bakar armada operasional teknisi cabang Jakarta Timur',
+    is_reconciled: false,
+    division: 'OPERATIONS'
+  },
+  {
+    id: 'cb-3',
+    tx_number: 'CBV-2026-03',
+    account_code: '1-1110',
+    account_name: 'Kas Kecil (Petty Cash Operasional)',
+    date: '2026-11-02',
+    type: 'OUT',
+    category: 'ADVANCE',
+    amount: 1500000,
+    partner_name: 'Budi Prasetyo (Supervisor)',
+    reference: 'CIA-2026-001',
+    description: 'Uang Muka Operasional Survey Lapangan Kawasan Industri Karawang',
+    is_reconciled: false,
+    division: 'FIELD'
+  }
+];
+
+export const initialCashAdvances: CashInAdvance[] = [
+  {
+    id: 'cia-1',
+    advance_number: 'CIA-2026-001',
+    employee_name: 'Budi Prasetyo (Supervisor)',
+    department: 'OPERATIONS',
+    request_date: '2026-11-02',
+    settlement_date: '2026-11-09',
+    amount: 1500000,
+    settled_amount: 0,
+    status: 'DISBURSED',
+    purpose: 'Biaya akomodasi & konsumsi tim survey 3 pabrik di Karawang.'
+  }
+];
+
+export const initialBankReconciliations: BankReconciliationRecord[] = [
+  {
+    id: 'rec-1',
+    account_code: '1-1200',
+    statement_date: '2026-10-31',
+    bank_statement_balance: 85200000,
+    book_balance: 85200000,
+    unreconciled_difference: 0,
+    cleared_items_count: 18,
+    status: 'BALANCED'
+  }
+];
+
+// Point A: Budgeting Plans
+export const initialBudgets: BudgetPlan[] = [
+  { id: 'bdg-1', year: 2026, account_code: '6-1000', account_name: 'Beban Gaji & Tunjangan Karyawan', allocated_budget: 120000000, actual_spent: 85000000, department: 'HR' },
+  { id: 'bdg-2', year: 2026, account_code: '6-2000', account_name: 'Beban Listrik, Air & Internet', allocated_budget: 30000000, actual_spent: 21000000, department: 'GA' },
+  { id: 'bdg-3', year: 2026, account_code: '6-3000', account_name: 'Beban Sewa Kantor Sudirman', allocated_budget: 60000000, actual_spent: 45000000, department: 'GA' },
+  { id: 'bdg-4', year: 2026, account_code: '6-4000', account_name: 'Beban Pemasaran & Iklan Digital', allocated_budget: 25000000, actual_spent: 17500000, department: 'MARKETING' },
+];
+
+export const initialJournals: JournalEntry[] = [
+  {
+    id: 'j-001',
+    journal_number: 'JV-2026-11-0001',
+    date: '2026-11-01',
+    period_id: 'period-2026-11',
+    source_type: 'SALES',
+    source_ref: 'INV-2026-001',
+    description: 'Pelunasan Faktur INV-2026-001 PT Indofood',
+    lines: [
+      { id: 'jl-1', account_code: '1-1200', account_name: 'Bank BCA Utama (IDR)', debit: 1850320, credit: 0 },
+      { id: 'jl-2', account_code: '4-2000', account_name: 'Pendapatan Jasa Pest Control & Sanitasi', bu_code: 'SERVICE', debit: 0, credit: 1850320 }
+    ],
+    total_debit: 1850320,
+    total_credit: 1850320,
+    is_posted: true,
+    is_reversed: false,
+    created_at: '2026-11-01T09:10:00Z'
+  },
+  {
+    id: 'j-002',
+    journal_number: 'JV-2026-11-0002',
+    date: '2026-11-02',
+    period_id: 'period-2026-11',
+    source_type: 'PURCHASE',
+    source_ref: 'BILL-2026-042',
+    description: 'Penerimaan Tagihan Pembelian Insektisida PT Bayer (PO-2026-088)',
+    lines: [
+      { id: 'jl-3', account_code: '1-1400', account_name: 'Persediaan Barang Material', debit: 8500000, credit: 0 },
+      { id: 'jl-4', account_code: '2-1100', account_name: 'Hutang Usaha Pemasok (A/P)', debit: 0, credit: 8500000 }
+    ],
+    total_debit: 8500000,
+    total_credit: 8500000,
+    is_posted: true,
+    is_reversed: false,
+    created_at: '2026-11-02T14:05:00Z'
+  }
+];
+
+const LOCAL_STORAGE_KEY = 'hybrid_erp_single_pt_v1';
+let lastStorageError: string | null = null;
+
+function getStoredOrDefault<T>(key: string, defaultValue: T): T {
+  if (typeof window === 'undefined') return defaultValue;
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (!raw) return defaultValue;
+    const parsed = JSON.parse(raw);
+    return parsed[key] !== undefined ? parsed[key] : defaultValue;
+  } catch {
+    lastStorageError = 'Berkas basis data lokal rusak dan tidak dapat dibaca.';
+    return defaultValue;
+  }
+}
+
+export interface AuditEvent {
+  id: string;
+  at: string;
+  username: string;
+  name: string;
+  role: string;
+  action: 'CREATE' | 'UPDATE' | 'DELETE';
+  entity: string;
+  detail: string;
+}
+
+export function useIdurarErp() {
+  // Auto-Save Status Tracking
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'saved' | 'saving'>('saved');
+  const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string>('Tersimpan Otomatis');
+
+  // Navigation State: Left Sidebar Main Module + Head Sub-menu Panel
+  const [activeModule, setActiveModule] = useState<MainNavModule>('dashboard');
+  const [activeSubmenu, setActiveSubmenu] = useState<string>('overview');
+
+  // Master Settings & UI Personalization
+  const [currencySymbol, setCurrencySymbol] = useState<string>(() =>
+    getStoredOrDefault('currencySymbol', 'Rp')
+  );
+  const [activePeriodId, setActivePeriodId] = useState<string>(() =>
+    getStoredOrDefault('activePeriodId', 'period-2026-11')
+  );
+  const [glassStyle, setGlassStyle] = useState<'frosted' | 'crystal' | 'deep'>(() =>
+    getStoredOrDefault('glassStyle', 'frosted')
+  );
+  const [fontSize, setFontSize] = useState<'small' | 'normal' | 'large'>(() =>
+    getStoredOrDefault('fontSize', 'normal')
+  );
+  const [language, setLanguage] = useState<'ID' | 'EN'>(() =>
+    getStoredOrDefault('language', 'ID')
+  );
+  const [dateFormat, setDateFormat] = useState<'DD/MM/YYYY' | 'YYYY-MM-DD'>(() =>
+    getStoredOrDefault('dateFormat', 'DD/MM/YYYY')
+  );
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() =>
+    getStoredOrDefault('isDarkMode', false)
+  );
+  const [canvasMode, setCanvasMode] = useState<'studio' | 'liquid'>(() =>
+    getStoredOrDefault('canvasMode', getStoredOrDefault('isDarkMode', false) ? 'liquid' : 'studio')
+  );
+  const [glassLevel, setGlassLevel] = useState<number>(() =>
+    getStoredOrDefault('glassLevel', 70)
+  );
+  const [accounts, setAccounts] = useState<AppAccount[]>(() =>
+    getStoredOrDefault('accounts', DEFAULT_ACCOUNTS)
+  );
+  const [passwordResets, setPasswordResets] = useState<PasswordResetRequest[]>(() =>
+    getStoredOrDefault('passwordResets', [])
+  );
+  const [roleAccess, setRoleAccess] = useState<Record<AppRole, string[]>>(() =>
+    getStoredOrDefault('roleAccess', DEFAULT_ROLE_ACCESS)
+  );
+  const [branding, setBranding] = useState<BrandingSettings>(() =>
+    getStoredOrDefault('branding', DEFAULT_BRANDING)
+  );
+  const [enabledModules, setEnabledModules] = useState<string[]>(() =>
+    getStoredOrDefault('enabledModules', DEFAULT_ENABLED)
+  );
+  const [businessPrefs, setBusinessPrefs] = useState<BusinessPrefs>(() => ({
+    ...DEFAULT_BUSINESS,
+    ...getStoredOrDefault('businessPrefs', DEFAULT_BUSINESS),
+  }));
+  const [workflowPrefs, setWorkflowPrefs] = useState<WorkflowPrefs>(() =>
+    getStoredOrDefault('workflowPrefs', DEFAULT_WORKFLOW)
+  );
+  const [waGroups, setWaGroups] = useState<WaGroup[]>(() =>
+    getStoredOrDefault('waGroups', DEFAULT_WA_GROUPS)
+  );
+  const [channelMessages, setChannelMessages] = useState<ChannelMessage[]>(() =>
+    getStoredOrDefault('channelMessages', DEFAULT_CHANNEL_MESSAGES)
+  );
+  const [storageError, setStorageError] = useState<string | null>(lastStorageError);
+
+  useEffect(() => {
+    let cancel = false;
+    (async () => {
+      const next = await Promise.all(accounts.map(async (account) => ({
+        ...account,
+        recoveryKey: account.recoveryKey || recoveryKeyFor(account.username),
+        password: account.password.startsWith('sha256:') ? account.password : await hashPassword(account.password),
+      })));
+      const changed = next.some((account, index) => account.password !== accounts[index]?.password || account.recoveryKey !== accounts[index]?.recoveryKey);
+      if (!cancel && changed) setAccounts(next);
+    })();
+    return () => { cancel = true; };
+  }, [accounts]);
+
+  // Core ERP Collections with Auto-Restore from LocalStorage
+  const [coa, setCoa] = useState<ChartOfAccount[]>(() =>
+    getStoredOrDefault('coa', initialCoa)
+  );
+  const [periods, setPeriods] = useState<FiscalPeriod[]>(() =>
+    getStoredOrDefault('periods', initialPeriods)
+  );
+  const [partners, setPartners] = useState<Partner[]>(() =>
+    getStoredOrDefault('partners', initialPartners)
+  );
+  const [invoices, setInvoices] = useState<SalesInvoice[]>(() =>
+    getStoredOrDefault('invoices', initialInvoices)
+  );
+  const [quotes, setQuotes] = useState<Quote[]>(() =>
+    getStoredOrDefault('quotes', initialQuotes)
+  );
+  const [salesOrders, setSalesOrders] = useState<SalesOrder[]>(() =>
+    getStoredOrDefault('salesOrders', initialSalesOrders)
+  );
+  const [purchaseRequisitions, setPurchaseRequisitions] = useState<PurchaseRequisition[]>(() =>
+    getStoredOrDefault('purchaseRequisitions', initialPurchaseRequisitions)
+  );
+  const [workOrders, setWorkOrders] = useState<WorkOrder[]>(() =>
+    getStoredOrDefault('workOrders', initialWorkOrders)
+  );
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(() =>
+    getStoredOrDefault('purchaseOrders', initialPurchaseOrders)
+  );
+  const [purchaseInvoices, setPurchaseInvoices] = useState<PurchaseInvoice[]>(() =>
+    getStoredOrDefault('purchaseInvoices', initialPurchaseInvoices)
+  );
+  const [cashBankTxs, setCashBankTxs] = useState<CashBankTransaction[]>(() =>
+    getStoredOrDefault('cashBankTxs', initialCashBankTxs)
+  );
+  const [cashAdvances, setCashAdvances] = useState<CashInAdvance[]>(() =>
+    getStoredOrDefault('cashAdvances', initialCashAdvances)
+  );
+  const [bankReconciliations, setBankReconciliations] = useState<BankReconciliationRecord[]>(() =>
+    getStoredOrDefault('bankReconciliations', initialBankReconciliations)
+  );
+  const [budgets, setBudgets] = useState<BudgetPlan[]>(() =>
+    getStoredOrDefault('budgets', initialBudgets)
+  );
+  const [journals, setJournals] = useState<JournalEntry[]>(() =>
+    getStoredOrDefault('journals', initialJournals)
+  );
+  const [products, setProducts] = useState<CatalogProduct[]>(() => {
+    const stored = getStoredOrDefault<CatalogProduct[] | null>('products', null);
+    if (Array.isArray(stored)) return stored;
+    return deriveCatalog({
+      invoices: getStoredOrDefault('invoices', initialInvoices),
+      quotes: getStoredOrDefault('quotes', initialQuotes),
+      salesOrders: getStoredOrDefault('salesOrders', initialSalesOrders),
+      purchaseRequisitions: getStoredOrDefault('purchaseRequisitions', initialPurchaseRequisitions),
+      purchaseOrders: getStoredOrDefault('purchaseOrders', initialPurchaseOrders),
+      purchaseInvoices: getStoredOrDefault('purchaseInvoices', initialPurchaseInvoices),
+    });
+  });
+  const [stockAdjustments, setStockAdjustments] = useState<StockAdjustment[]>(() =>
+    getStoredOrDefault('stockAdjustments', [])
+  );
+  const [auditLog, setAuditLog] = useState<AuditEvent[]>(() => getStoredOrDefault('auditLog', []));
+  const [fixedAssets, setFixedAssets] = useState<FixedAsset[]>(() => getStoredOrDefault('fixedAssets', [
+    { id: 'fa-1', code: 'FA-MESIN-01', name: 'Mesin Fogging & ULV', location: 'Gudang Operasional', division: 'OPERATIONS', method: 'STRAIGHT_LINE', cost: 45000000, salvage: 0, usefulLifeMonths: 60, acquired_date: '2024-11-01', accum_depreciation: 7500000, status: 'ACTIVE', asset_account: '1-2100', accum_account: '1-2900', expense_account: '6-5100' },
+  ]));
+  const [fxItems, setFxItems] = useState<FxOpenItem[]>(() => getStoredOrDefault('fxItems', [
+    { id: 'fx-ap-1', side: 'AP', number: 'BILL-VALAS-088', partner: 'Syngenta Global Pte Ltd', currency: 'USD', foreignAmount: 12500, bookRate: 15800, account_code: '2-1100' },
+    { id: 'fx-ap-2', side: 'AP', number: 'BILL-VALAS-092', partner: 'BASF Chemical Solutions Inc', currency: 'EUR', foreignAmount: 8400, bookRate: 17200, account_code: '2-1100' },
+    { id: 'fx-ar-1', side: 'AR', number: 'INV-VALAS-014', partner: 'Kerry Ingredients', currency: 'USD', foreignAmount: 18000, bookRate: 15750, account_code: '1-1300' },
+  ]));
+  const actorRef = useRef({ username: '', name: '', role: 'staff' });
+  const setAuditActor = useCallback((actor: { username: string; name: string; role: string }) => {
+    actorRef.current = actor;
+  }, []);
+  const pushAudit = (action: AuditEvent['action'], entity: string, detail: string) => {
+    const actor = actorRef.current;
+    if (!actor.username || actor.role === 'superadmin' || actor.role === 'developer') return;
+    const row: AuditEvent = {
+      id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString(),
+      username: actor.username,
+      name: actor.name || actor.username,
+      role: actor.role,
+      action,
+      entity,
+      detail,
+    };
+    setAuditLog((prev) => [row, ...prev].slice(0, 300));
+  };
+
+  // Auto-Save Effect (Debounced persistence to localStorage on any state mutation)
+  useEffect(() => {
+    setAutoSaveStatus('saving');
+    const timer = setTimeout(() => {
+      try {
+        const payload = {
+          currencySymbol,
+          activePeriodId,
+          coa,
+          periods,
+          partners,
+          invoices,
+          quotes,
+          salesOrders,
+          purchaseRequisitions,
+          workOrders,
+          purchaseOrders,
+          purchaseInvoices,
+          cashBankTxs,
+          cashAdvances,
+          bankReconciliations,
+          budgets,
+          journals,
+          glassStyle,
+          fontSize,
+          language,
+          dateFormat,
+          isDarkMode,
+          canvasMode,
+          glassLevel,
+          products,
+          stockAdjustments,
+          accounts,
+          passwordResets,
+          roleAccess,
+          branding,
+          enabledModules,
+          businessPrefs,
+          workflowPrefs,
+          waGroups,
+          channelMessages,
+          auditLog,
+          fixedAssets,
+          fxItems,
+        };
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setLastAutoSavedAt(`Tersimpan Otomatis ${timeStr}`);
+        setAutoSaveStatus('saved');
+      } catch (_err) {
+        setAutoSaveStatus('saved');
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [
+    currencySymbol,
+    activePeriodId,
+    coa,
+    periods,
+    partners,
+    invoices,
+    quotes,
+    salesOrders,
+    purchaseRequisitions,
+    workOrders,
+    purchaseOrders,
+    purchaseInvoices,
+    cashBankTxs,
+    cashAdvances,
+    bankReconciliations,
+    budgets,
+    journals,
+    glassStyle,
+    fontSize,
+    language,
+    dateFormat,
+    isDarkMode,
+    products,
+    stockAdjustments,
+    accounts,
+    passwordResets,
+    canvasMode,
+    glassLevel,
+    roleAccess,
+    branding,
+    enabledModules,
+    businessPrefs,
+    workflowPrefs,
+    waGroups,
+    channelMessages,
+    auditLog,
+    fixedAssets,
+    fxItems,
+  ]);
+
+  // Active Fiscal Period lookup
+  const activePeriod = useMemo(
+    () => periods.find((p) => p.id === activePeriodId) || periods[0],
+    [periods, activePeriodId]
+  );
+
+  // Sync default sub-menu when switching main module
+  useEffect(() => {
+    const defaults: Record<string, string> = {
+      dashboard: 'overview',
+      gl: 'gl-general',
+      ap: 'ap-invoices',
+      ar: 'ar-invoices',
+      cb: 'cb-operational-pay',
+      procure: 'pr-requisition',
+      sales: 'so-orders',
+      database: 'db-overview',
+      produk: 'produk-material',
+      settings: 'display',
+      guide: 'sop',
+      access: 'users',
+    };
+    const belongs: Record<string, (submenu: string) => boolean> = {
+      gl: (submenu) => submenu.startsWith('gl-'),
+      ap: (submenu) => submenu.startsWith('ap-'),
+      ar: (submenu) => submenu.startsWith('ar-'),
+      cb: (submenu) => submenu.startsWith('cb-'),
+      procure: (submenu) => submenu.startsWith('pr-') || submenu.startsWith('wo-') || submenu.startsWith('po-'),
+      sales: (submenu) => submenu.startsWith('so-') || submenu.startsWith('qt-'),
+      produk: (submenu) => submenu.startsWith('produk-'),
+      settings: (submenu) => ['display', 'language', 'database', 'guide'].includes(submenu),
+      guide: (submenu) => ['sop', 'bpmn', 'erd'].includes(submenu),
+      access: () => true,
+      database: (submenu) => submenu.startsWith('db-'),
+      dashboard: (submenu) => submenu === 'overview',
+    };
+    setActiveSubmenu((current) => {
+      const check = belongs[activeModule];
+      if (check && check(current)) return current;
+      return defaults[activeModule] || 'overview';
+    });
+  }, [activeModule]);
+
+  // Dashboard Stats calculation matching Idurar analytics
+  const dashboardStats = useMemo(() => {
+    const totalInvoicesMonth = invoices.reduce((sum, i) => sum + i.total, 0);
+    const totalQuotesMonth = quotes.reduce((sum, q) => sum + q.total, 0);
+    const paymentThisMonth = invoices.reduce((sum, i) => sum + i.paid_amount, 0);
+    const dueBalance = invoices.reduce((sum, i) => sum + i.due_amount, 0);
+
+    const invoicesCount = {
+      draft: invoices.filter((i) => i.status === 'DRAFT').length,
+      pending: invoices.filter((i) => i.status === 'PENDING').length,
+      unpaid: invoices.filter((i) => i.status === 'UNPAID').length,
+      overdue: invoices.filter((i) => i.status === 'OVERDUE').length,
+      partially: invoices.filter((i) => i.status === 'PARTIALLY').length,
+      paid: invoices.filter((i) => i.status === 'PAID').length,
+    };
+
+    const quotesCount = {
+      draft: quotes.filter((q) => q.status === 'DRAFT').length,
+      pending: quotes.filter((q) => q.status === 'PENDING').length,
+      sent: quotes.filter((q) => q.status === 'SENT').length,
+      declined: quotes.filter((q) => q.status === 'DECLINED').length,
+      accepted: quotes.filter((q) => q.status === 'ACCEPTED').length,
+      expired: quotes.filter((q) => q.status === 'EXPIRED').length,
+    };
+
+    const offersCount = {
+      draft: 1,
+      pending: 1,
+      sent: 0,
+      declined: 0,
+      accepted: 1,
+      expired: 0,
+    };
+
+    return {
+      invoicesThisMonth: totalInvoicesMonth,
+      quotesThisMonth: totalQuotesMonth,
+      paymentThisMonth: paymentThisMonth,
+      dueBalance: dueBalance,
+      invoicesCount,
+      quotesCount,
+      offersCount,
+      customerStats: {
+        newCustomerPercentage: 5,
+        activeCustomerPercentage: 45.0,
+      },
+    };
+  }, [invoices, quotes]);
+
+  // Aging Calculations for AR & AP
+  const calculateAging = (items: { due_date: string; due_amount: number; client_name?: string; vendor_name?: string }[]) => {
+    const today = new Date('2026-11-03');
+    const buckets = { current: 0, days30: 0, days60: 0, days90: 0, days90Plus: 0 };
+    items.forEach((item) => {
+      const dueDate = new Date(item.due_date);
+      const diffDays = Math.floor((today.getTime() - dueDate.getTime()) / (1000 * 3600 * 24));
+      if (diffDays <= 0) buckets.current += item.due_amount;
+      else if (diffDays <= 30) buckets.days30 += item.due_amount;
+      else if (diffDays <= 60) buckets.days60 += item.due_amount;
+      else if (diffDays <= 90) buckets.days90 += item.due_amount;
+      else buckets.days90Plus += item.due_amount;
+    });
+    return buckets;
+  };
+
+  const agingAR = useMemo(() => calculateAging(invoices), [invoices]);
+  const agingAP = useMemo(() => calculateAging(purchaseInvoices), [purchaseInvoices]);
+
+  // General Ledger: Double-Entry Journal Creation
+  const createJournalEntry = (
+    date: string,
+    description: string,
+    lines: { account_code: string; debit: number; credit: number; bu_code?: BusinessUnit; memo?: string }[],
+    sourceType: JournalEntry['source_type'] = 'GENERAL',
+    sourceRef?: string,
+    isRecurring = false
+  ) => {
+    const totalDebit = lines.reduce((acc, l) => acc + (l.debit || 0), 0);
+    const totalCredit = lines.reduce((acc, l) => acc + (l.credit || 0), 0);
+
+    if (Math.abs(totalDebit - totalCredit) > 0.01) {
+      throw new Error(`Jurnal Tidak Seimbang! Total Debit (${totalDebit.toLocaleString()}) != Total Kredit (${totalCredit.toLocaleString()})`);
+    }
+
+    const assignedPeriod = periods.find((p) => date >= p.start_date && date <= p.end_date);
+    if (!assignedPeriod) {
+      throw new Error(`Tidak ada periode fiskal untuk tanggal ${date}.`);
+    }
+    if (assignedPeriod.status === 'CLOSED') {
+      throw new Error(`Periode ${assignedPeriod.name} sudah ditutup. Jurnal tanggal ${date} ditolak.`);
+    }
+
+    const journalNum = `JV-${date.slice(0, 7).replace('-', '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newEntry: JournalEntry = {
+      id: `j-${Date.now()}`,
+      journal_number: journalNum,
+      date,
+      period_id: assignedPeriod.id,
+      source_type: sourceType,
+      source_ref: sourceRef,
+      description,
+      total_debit: totalDebit,
+      total_credit: totalCredit,
+      is_posted: true,
+      is_reversed: false,
+      is_recurring: isRecurring,
+      created_at: new Date().toISOString(),
+      lines: lines.map((l, idx) => {
+        const found = coa.find((c) => c.code === l.account_code);
+        return {
+          id: `jl-${Date.now()}-${idx}`,
+          account_code: l.account_code,
+          account_name: found ? found.name : 'Unknown Account',
+          bu_code: l.bu_code || (found?.requires_bu ? 'COMMON' : undefined),
+          debit: l.debit || 0,
+          credit: l.credit || 0,
+          memo: l.memo,
+        };
+      }),
+    };
+
+    setJournals((prev) => [newEntry, ...prev]);
+    pushAudit('CREATE', 'Jurnal umum', `${journalNum} · ${description}`);
+
+    // Update CoA balances in memory
+    setCoa((prevCoa) => {
+      const extras = [
+        { code: '6-5100', name: 'Beban Penyusutan', category: 'EXPENSE' as const, normal_balance: 'DEBIT' as const, parent_code: '6-0000', division: 'OPERATIONS' },
+        { code: '6-5200', name: 'Rugi Pelepasan Aset', category: 'EXPENSE' as const, normal_balance: 'DEBIT' as const, parent_code: '6-0000', division: 'OPERATIONS' },
+        { code: '7-1100', name: 'Rugi Selisih Kurs', category: 'EXPENSE' as const, normal_balance: 'DEBIT' as const, parent_code: '6-0000', division: 'FINANCE' },
+        { code: '8-1100', name: 'Laba Selisih Kurs', category: 'REVENUE' as const, normal_balance: 'CREDIT' as const, parent_code: '4-0000', division: 'FINANCE' },
+      ];
+      let next = [...prevCoa];
+      extras.forEach((extra) => {
+        if (!next.some((acc) => acc.code === extra.code)) {
+          next.push({ ...extra, requires_bu: false, level: 3, balance: 0 });
+        }
+      });
+      return next.map((acc) => {
+        const matched = lines.filter((line) => line.account_code === acc.code);
+        if (matched.length === 0) return acc;
+        const change = matched.reduce((sum, line) => sum + (acc.normal_balance === 'DEBIT' ? (line.debit || 0) - (line.credit || 0) : (line.credit || 0) - (line.debit || 0)), 0);
+        return { ...acc, balance: acc.balance + change };
+      });
+    });
+
+    // Cross-module integration: Auto-sync cash and bank mutations
+    const cashLines = lines.filter((l) => l.account_code === '1-1100' || l.account_code === '1-1200');
+    if (cashLines.length > 0) {
+      cashLines.forEach((cl, cIdx) => {
+        if (cl.debit > 0 || cl.credit > 0) {
+          const isDebit = cl.debit > 0;
+          const foundAcc = coa.find((c) => c.code === cl.account_code);
+          const cbTx: CashBankTransaction = {
+            id: `cb-auto-${Date.now()}-${cIdx}`,
+            tx_number: `CBV-${date.replace(/-/g, '').slice(0, 6)}-${Math.floor(100 + Math.random() * 900)}`,
+            account_code: cl.account_code,
+            account_name: foundAcc ? foundAcc.name : 'Kas & Bank',
+            date,
+            type: isDebit ? 'IN' : 'OUT',
+            category: isDebit ? 'BILL_RECEIVE' : 'OPERATIONAL',
+            amount: isDebit ? cl.debit : cl.credit,
+            reference: journalNum,
+            description: `${description} (${cl.memo || (isDebit ? 'Penerimaan Kas' : 'Pengeluaran Kas')})`,
+            is_reconciled: false,
+            division: 'COMMERCIAL',
+          };
+          setCashBankTxs((prev) => [cbTx, ...prev]);
+        }
+      });
+    }
+
+    return newEntry;
+  };
+
+  const setPeriodStatus = (id: string, status: 'OPEN' | 'CLOSED') => {
+    setPeriods((prev) => prev.map((period) => (period.id === id ? { ...period, status } : period)));
+    pushAudit('UPDATE', 'Periode fiskal', `${id} · ${status}`);
+  };
+
+  const postApDebitNote = (billId: string, amount: number, reason: string) => {
+    const bill = purchaseInvoices.find((item) => item.id === billId);
+    if (!bill) return { ok: false, error: 'Tagihan pemasok tidak ditemukan.' };
+    if (amount <= 0 || amount > bill.due_amount + 0.01) return { ok: false, error: 'Nilai nota melebihi sisa utang.' };
+    const date = new Date().toISOString().slice(0, 10);
+    createJournalEntry(date, `Nota debit utang ${bill.number}: ${reason}`, [
+      { account_code: '2-1100', debit: amount, credit: 0 },
+      { account_code: '1-1400', debit: 0, credit: amount },
+    ], 'PURCHASE', bill.number);
+    setPurchaseInvoices((prev) => prev.map((item) => {
+      if (item.id !== billId) return item;
+      const due = Math.max(0, item.due_amount - amount);
+      return { ...item, due_amount: due, total: Math.max(due, item.paid_amount), status: due === 0 ? 'PAID' as const : item.status };
+    }));
+    pushAudit('CREATE', 'Nota debit utang', `${bill.number} · ${amount}`);
+    return { ok: true };
+  };
+
+  const postArCreditNote = (invoiceId: string, amount: number, reason: string) => {
+    const invoice = invoices.find((item) => item.id === invoiceId);
+    if (!invoice) return { ok: false, error: 'Faktur penjualan tidak ditemukan.' };
+    if (amount <= 0 || amount > invoice.due_amount + 0.01) return { ok: false, error: 'Nilai nota melebihi sisa piutang.' };
+    const date = new Date().toISOString().slice(0, 10);
+    createJournalEntry(date, `Nota kredit piutang ${invoice.number}: ${reason}`, [
+      { account_code: '4-1000', debit: amount, credit: 0 },
+      { account_code: '1-1300', debit: 0, credit: amount },
+    ], 'SALES', invoice.number);
+    setInvoices((prev) => prev.map((item) => {
+      if (item.id !== invoiceId) return item;
+      const due = Math.max(0, item.due_amount - amount);
+      return { ...item, due_amount: due, status: due === 0 ? 'PAID' as const : item.status };
+    }));
+    pushAudit('CREATE', 'Nota kredit piutang', `${invoice.number} · ${amount}`);
+    return { ok: true };
+  };
+
+  const revalueFx = (side: 'AR' | 'AP', currentRate: number, date: string) => {
+    const items = fxItems.filter((item) => item.side === side && item.currency === 'USD');
+    let gain = 0;
+    let loss = 0;
+    items.forEach((item) => {
+      const diff = Math.round(item.foreignAmount * (currentRate - item.bookRate));
+      if (side === 'AR') {
+        if (diff > 0) gain += diff;
+        else loss += -diff;
+      } else if (diff > 0) loss += diff;
+      else gain += -diff;
+    });
+    if (gain + loss < 1) return { ok: false, error: 'Tidak ada selisih kurs USD yang perlu dijurnal.' };
+    const control = side === 'AR' ? '1-1300' : '2-1100';
+    const lines = side === 'AR'
+      ? [
+          ...(gain > 0 ? [{ account_code: control, debit: gain, credit: 0 }, { account_code: '8-1100', debit: 0, credit: gain }] : []),
+          ...(loss > 0 ? [{ account_code: '7-1100', debit: loss, credit: 0 }, { account_code: control, debit: 0, credit: loss }] : []),
+        ]
+      : [
+          ...(loss > 0 ? [{ account_code: '7-1100', debit: loss, credit: 0 }, { account_code: control, debit: 0, credit: loss }] : []),
+          ...(gain > 0 ? [{ account_code: control, debit: gain, credit: 0 }, { account_code: '8-1100', debit: 0, credit: gain }] : []),
+        ];
+    createJournalEntry(date, `Revaluasi kurs ${side} ke ${currentRate}`, lines, 'GENERAL', `FX-${side}`);
+    setFxItems((prev) => prev.map((item) => (item.side === side && item.currency === 'USD' ? { ...item, bookRate: currentRate } : item)));
+    pushAudit('CREATE', 'Revaluasi kurs', `${side} · ${currentRate}`);
+    return { ok: true };
+  };
+
+  const runDepreciation = (assetId: string, date: string) => {
+    const asset = fixedAssets.find((item) => item.id === assetId);
+    if (!asset || asset.status !== 'ACTIVE') return { ok: false, error: 'Aset aktif tidak ditemukan.' };
+    const straight = (asset.cost - asset.salvage) / Math.max(1, asset.usefulLifeMonths);
+    const declining = (asset.cost - asset.accum_depreciation) * (2 / Math.max(1, asset.usefulLifeMonths));
+    const room = Math.max(0, asset.cost - asset.salvage - asset.accum_depreciation);
+    const amount = Math.min(room, Math.round(asset.method === 'STRAIGHT_LINE' ? straight : declining));
+    if (amount <= 0) return { ok: false, error: 'Nilai buku sudah mencapai nilai sisa.' };
+    createJournalEntry(date, `Penyusutan ${asset.code} dialokasikan ke ${asset.division}`, [
+      { account_code: asset.expense_account, debit: amount, credit: 0, memo: asset.division },
+      { account_code: asset.accum_account, debit: 0, credit: amount, memo: asset.division },
+    ], 'DEPRECIATION', asset.code);
+    setFixedAssets((prev) => prev.map((item) => (item.id === assetId ? { ...item, accum_depreciation: item.accum_depreciation + amount } : item)));
+    pushAudit('CREATE', 'Penyusutan', `${asset.code} · ${amount}`);
+    return { ok: true, amount };
+  };
+
+  const writeOffAsset = (assetId: string, date: string) => {
+    const asset = fixedAssets.find((item) => item.id === assetId);
+    if (!asset || asset.status !== 'ACTIVE') return { ok: false, error: 'Aset aktif tidak ditemukan.' };
+    const nbv = Math.max(0, asset.cost - asset.accum_depreciation);
+    createJournalEntry(date, `Penghapusan aset ${asset.code}`, [
+      ...(asset.accum_depreciation > 0 ? [{ account_code: asset.accum_account, debit: asset.accum_depreciation, credit: 0 }] : []),
+      ...(nbv > 0 ? [{ account_code: '6-5200', debit: nbv, credit: 0 }] : []),
+      { account_code: asset.asset_account, debit: 0, credit: asset.cost },
+    ], 'DEPRECIATION', asset.code);
+    setFixedAssets((prev) => prev.map((item) => (item.id === assetId ? { ...item, status: 'WRITTEN_OFF' as const, accum_depreciation: item.cost } : item)));
+    pushAudit('UPDATE', 'Penghapusan aset', asset.code);
+    return { ok: true };
+  };
+
+  const addFixedAsset = (draft: Omit<FixedAsset, 'id' | 'accum_depreciation' | 'status'>) => {
+    createJournalEntry(draft.acquired_date, `Perolehan aset ${draft.code}`, [
+      { account_code: draft.asset_account, debit: draft.cost, credit: 0, memo: draft.division },
+      { account_code: '1-1200', debit: 0, credit: draft.cost, memo: draft.division },
+    ], 'GENERAL', draft.code);
+    setFixedAssets((prev) => [{ ...draft, id: `fa-${Date.now()}`, accum_depreciation: 0, status: 'ACTIVE' }, ...prev]);
+    pushAudit('CREATE', 'Aset tetap', draft.code);
+    return { ok: true };
+  };
+
+  const toggleReconcile = (id: string) => {
+    setCashBankTxs((prev) => prev.map((tx) => (tx.id === id ? { ...tx, is_reconciled: !tx.is_reconciled } : tx)));
+    pushAudit('UPDATE', 'Rekonsiliasi bank', id);
+  };
+
+  // Point H: Sales Module Actions
+  const createSalesOrder = (payload: {
+    customer_id: string;
+    customer_name: string;
+    order_date: string;
+    delivery_date: string;
+    division: string;
+    department: string;
+    project?: string;
+    items: { name: string; sku: string; qty: number; unit_price: number; bu: BusinessUnit }[];
+    notes?: string;
+  }) => {
+    const subtotal = payload.items.reduce((s, it) => s + it.qty * it.unit_price, 0);
+    const tax = subtotal * 0.11; // 11% PPN
+    const total = subtotal + tax;
+
+    const soNumber = `SO-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+    const newSO: SalesOrder = {
+      id: `so-${Date.now()}`,
+      order_number: soNumber,
+      customer_id: payload.customer_id,
+      customer_name: payload.customer_name,
+      order_date: payload.order_date,
+      delivery_date: payload.delivery_date,
+      division: payload.division,
+      department: payload.department,
+      project: payload.project,
+      status: 'CONFIRMED',
+      subtotal,
+      tax_amount: tax,
+      total_amount: total,
+      delivered_amount: 0,
+      notes: payload.notes,
+      items: payload.items.map((it, idx) => ({
+        id: `soi-${idx}`,
+        ...it,
+        total: it.qty * it.unit_price,
+        delivered_qty: 0,
+        invoiced_qty: 0,
+        remaining_qty: it.qty,
+      })),
+      created_at: new Date().toISOString(),
+    };
+
+    setSalesOrders((prev) => [newSO, ...prev]);
+    pushAudit('CREATE', 'Pesanan penjualan', soNumber);
+    return newSO;
+  };
+
+  const deliverSalesOrder = (orderId: string, deliveredQtyMap: Record<string, number>, doNumber: string) => {
+    setSalesOrders((prev) =>
+      prev.map((so) => {
+        if (so.id !== orderId) return so;
+        let deliveredSum = 0;
+        const updatedItems = so.items.map((it) => {
+          const newlyDelivered = deliveredQtyMap[it.id] || 0;
+          const totalDelivered = Math.min(it.qty, it.delivered_qty + newlyDelivered);
+          deliveredSum += totalDelivered * it.unit_price;
+          return {
+            ...it,
+            delivered_qty: totalDelivered,
+            remaining_qty: Math.max(0, it.qty - totalDelivered),
+          };
+        });
+        const isAllDelivered = updatedItems.every((it) => it.remaining_qty === 0);
+        return {
+          ...so,
+          items: updatedItems,
+          delivered_amount: deliveredSum,
+          delivery_order_ref: doNumber,
+          status: isAllDelivered ? 'DELIVERED' : 'PARTIALLY_DELIVERED',
+        };
+      })
+    );
+  };
+
+  // Point C: Sales Invoice Actions
+  const createSalesInvoice = (payload: {
+    client_id: string;
+    client_name?: string;
+    so_ref?: string;
+    date: string;
+    due_date: string;
+    items: { name: string; sku: string; qty: number; unit_price: number; bu: BusinessUnit }[];
+    notes?: string;
+  }) => {
+    const subtotal = payload.items.reduce((s, it) => s + it.qty * it.unit_price, 0);
+    const tax = subtotal * 0.11;
+    const total = subtotal + tax;
+
+    const partner = partners.find((p) => p.id === payload.client_id);
+    const resolvedClientName = payload.client_name || partner?.name || 'Pelanggan Enterprise';
+    const invNum = `INV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+    const newInvoice: SalesInvoice = {
+      id: `inv-${Date.now()}`,
+      number: invNum,
+      so_ref: payload.so_ref,
+      client_id: payload.client_id,
+      client_name: resolvedClientName,
+      date: payload.date,
+      due_date: payload.due_date,
+      status: 'UNPAID',
+      subtotal,
+      tax,
+      total,
+      paid_amount: 0,
+      due_amount: total,
+      currency: 'IDR',
+      items: payload.items.map((it, idx) => ({
+        id: `inv-item-${idx}`,
+        ...it,
+        total: it.qty * it.unit_price,
+      })),
+      notes: payload.notes,
+      created_at: new Date().toISOString(),
+    };
+
+    setInvoices((prev) => [newInvoice, ...prev]);
+    pushAudit('CREATE', 'Faktur penjualan', invNum);
+
+    // Auto-journal to GL: Debit Piutang Usaha, Credit Pendapatan & Hutang PPN
+    createJournalEntry(payload.date, `Faktur Penjualan: ${invNum} - ${resolvedClientName}`, [
+      { account_code: '1-1300', debit: total, credit: 0 },
+      { account_code: '4-1000', debit: 0, credit: subtotal, bu_code: 'MATERIAL' },
+      { account_code: '2-1300', debit: 0, credit: tax },
+    ], 'SALES', invNum);
+
+    return newInvoice;
+  };
+
+  const receiveInvoicePayment = (invoiceId: string, amount: number, accountCode = '1-1200', paymentDate = '2026-11-06') => {
+    setInvoices((prev) =>
+      prev.map((inv) => {
+        if (inv.id !== invoiceId) return inv;
+        const newPaid = inv.paid_amount + amount;
+        const newDue = Math.max(0, inv.total - newPaid);
+        const newStatus = newDue === 0 ? 'PAID' : 'PARTIALLY';
+
+        // Auto-journal payment: Debit Bank, Credit Piutang Usaha
+        createJournalEntry(paymentDate, `Penerimaan Pelunasan Faktur ${inv.number}`, [
+          { account_code: accountCode, debit: amount, credit: 0 },
+          { account_code: '1-1300', debit: 0, credit: amount },
+        ], 'SALES', inv.number);
+        pushAudit('UPDATE', 'Penerimaan piutang', `${inv.number} · ${amount}`);
+
+        // Record in Cash & Bank transactions
+        const foundAcc = coa.find((c) => c.code === accountCode);
+        const newCbTx: CashBankTransaction = {
+          id: `cb-${Date.now()}`,
+          tx_number: `RCV-${Date.now().toString().slice(-5)}`,
+          account_code: accountCode,
+          account_name: foundAcc?.name || 'Bank BCA Utama',
+          date: paymentDate,
+          type: 'IN',
+          category: 'BILL_RECEIVE',
+          amount,
+          partner_id: inv.client_id,
+          partner_name: inv.client_name,
+          reference: inv.number,
+          description: `Penerimaan pelunasan ${inv.number}`,
+          is_reconciled: false,
+        };
+        setCashBankTxs((cprev) => [newCbTx, ...cprev]);
+
+        return {
+          ...inv,
+          paid_amount: newPaid,
+          due_amount: newDue,
+          status: newStatus,
+        };
+      })
+    );
+  };
+
+  // Point B: Pay Purchase Invoice
+  const payPurchaseInvoice = (billId: string, amount: number, accountCode = '1-1200', payDate = '2026-11-06') => {
+    setPurchaseInvoices((prev) =>
+      prev.map((bill) => {
+        if (bill.id !== billId) return bill;
+        const newPaid = bill.paid_amount + amount;
+        const newDue = Math.max(0, bill.total - newPaid);
+        const newStatus = newDue === 0 ? 'PAID' : 'PARTIALLY';
+
+        // Auto-journal: Debit Hutang Usaha, Credit Bank
+        createJournalEntry(payDate, `Pembayaran Tagihan Pemasok ${bill.number}`, [
+          { account_code: '2-1100', debit: amount, credit: 0 },
+          { account_code: accountCode, debit: 0, credit: amount },
+        ], 'PURCHASE', bill.number);
+        pushAudit('UPDATE', 'Pembayaran utang usaha', `${bill.number} · ${amount}`);
+
+        const foundAcc = coa.find((c) => c.code === accountCode);
+        const newCbTx: CashBankTransaction = {
+          id: `cb-${Date.now()}`,
+          tx_number: `PAY-${Date.now().toString().slice(-5)}`,
+          account_code: accountCode,
+          account_name: foundAcc?.name || 'Bank BCA Utama',
+          date: payDate,
+          type: 'OUT',
+          category: 'BILL_PAYMENT',
+          amount,
+          partner_id: bill.vendor_id,
+          partner_name: bill.vendor_name,
+          reference: bill.number,
+          description: `Pembayaran tagihan ${bill.number}`,
+          is_reconciled: false,
+        };
+        setCashBankTxs((cprev) => [newCbTx, ...cprev]);
+
+        return {
+          ...bill,
+          paid_amount: newPaid,
+          due_amount: newDue,
+          status: newStatus,
+        };
+      })
+    );
+  };
+
+  // Point E: Cash & Bank Actions
+  const createCashBankTransaction = (payload: {
+    type: 'IN' | 'OUT';
+    account_code: string;
+    offset_account_code: string;
+    category?: CashBankTransaction['category'];
+    date: string;
+    amount: number;
+    partner_name?: string;
+    reference?: string;
+    description: string;
+    bu_code?: BusinessUnit;
+  }) => {
+    const acc = coa.find((c) => c.code === payload.account_code);
+    const txNum = `CB-${Date.now().toString().slice(-6)}`;
+
+    const newTx: CashBankTransaction = {
+      id: `cb-${Date.now()}`,
+      tx_number: txNum,
+      account_code: payload.account_code,
+      account_name: acc?.name || 'Kas / Bank',
+      date: payload.date,
+      type: payload.type,
+      category: payload.category || 'OPERATIONAL',
+      amount: payload.amount,
+      partner_name: payload.partner_name,
+      reference: payload.reference,
+      description: payload.description,
+      is_reconciled: false,
+    };
+
+    setCashBankTxs((prev) => [newTx, ...prev]);
+    pushAudit('CREATE', 'Kas dan bank', txNum);
+
+    // Balanced Journal
+    if (payload.type === 'OUT') {
+      createJournalEntry(payload.date, `${txNum}: ${payload.description}`, [
+        { account_code: payload.offset_account_code, debit: payload.amount, credit: 0, bu_code: payload.bu_code || 'COMMON' },
+        { account_code: payload.account_code, debit: 0, credit: payload.amount },
+      ], 'CASH_BANK', txNum);
+    } else {
+      createJournalEntry(payload.date, `${txNum}: ${payload.description}`, [
+        { account_code: payload.account_code, debit: payload.amount, credit: 0 },
+        { account_code: payload.offset_account_code, debit: 0, credit: payload.amount, bu_code: payload.bu_code || 'COMMON' },
+      ], 'CASH_BANK', txNum);
+    }
+
+    return newTx;
+  };
+
+  // Point F: Procurement Requisition & Work Order Actions
+  const createPurchaseRequisition = (payload: {
+    requester_name: string;
+    department: string;
+    date: string;
+    justification?: string;
+    items: { name: string; sku: string; qty: number; unit_price: number; bu: BusinessUnit }[];
+  }) => {
+    const total = payload.items.reduce((acc, it) => acc + it.qty * it.unit_price, 0);
+    const prNum = `PR-2026-${Math.floor(100 + Math.random() * 900)}`;
+    const newPr: PurchaseRequisition = {
+      id: `pr-${Date.now()}`,
+      pr_number: prNum,
+      requester_name: payload.requester_name,
+      department: payload.department,
+      date: payload.date,
+      status: 'SUBMITTED',
+      total,
+      justification: payload.justification,
+      items: payload.items.map((it, idx) => ({
+        id: `pri-${idx}`,
+        ...it,
+        total: it.qty * it.unit_price,
+      })),
+    };
+    setPurchaseRequisitions((prev) => [newPr, ...prev]);
+    return newPr;
+  };
+
+  const createWorkOrder = (payload: {
+    title: string;
+    contractor_name: string;
+    date: string;
+    deadline: string;
+    amount: number;
+    description: string;
+  }) => {
+    const woNum = `WO-2026-${Math.floor(100 + Math.random() * 900)}`;
+    const newWo: WorkOrder = {
+      id: `wo-${Date.now()}`,
+      wo_number: woNum,
+      title: payload.title,
+      contractor_name: payload.contractor_name,
+      date: payload.date,
+      deadline: payload.deadline,
+      status: 'PLANNED',
+      amount: payload.amount,
+      description: payload.description,
+    };
+    setWorkOrders((prev) => [newWo, ...prev]);
+    return newWo;
+  };
+
+  // Database Tools: Export SQL Dump & Backup
+  const downloadDatabaseSql = () => {
+    const sqlContent = generateHybridSqlDump({
+      coa,
+      periods,
+      partners,
+      invoices,
+      quotes,
+      salesOrders,
+      purchaseOrders,
+      purchaseInvoices,
+      journals,
+      cashBankTxs,
+      cashAdvances,
+      budgets,
+      products,
+      stockAdjustments,
+    });
+    const blob = new Blob([sqlContent], { type: 'application/sql;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `HYBRID_ERP_${CURRENT_COMPANY.id}_${new Date().toISOString().slice(0, 10)}.sql`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadJsonBackup = () => {
+    const backupState = {
+      company: CURRENT_COMPANY,
+      exportedAt: new Date().toISOString(),
+      coa,
+      periods,
+      partners,
+      invoices,
+      quotes,
+      salesOrders,
+      purchaseRequisitions,
+      workOrders,
+      purchaseOrders,
+      purchaseInvoices,
+      journals,
+      cashBankTxs,
+      cashAdvances,
+      bankReconciliations,
+      budgets,
+      products,
+      stockAdjustments,
+      glassStyle,
+      fontSize,
+      language,
+      dateFormat,
+      isDarkMode,
+      canvasMode,
+      glassLevel,
+    };
+    const jsonStr = JSON.stringify(backupState, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `HYBRID_ERP_BACKUP_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const restoreFromJson = (jsonStr: string) => {
+    try {
+      const data = JSON.parse(jsonStr);
+      if (data.coa) setCoa(data.coa);
+      if (data.invoices) setInvoices(data.invoices);
+      if (data.quotes) setQuotes(data.quotes);
+      if (data.salesOrders) setSalesOrders(data.salesOrders);
+      if (data.purchaseOrders) setPurchaseOrders(data.purchaseOrders);
+      if (data.purchaseInvoices) setPurchaseInvoices(data.purchaseInvoices);
+      if (data.journals) setJournals(data.journals);
+      if (data.cashBankTxs) setCashBankTxs(data.cashBankTxs);
+      if (data.partners) setPartners(data.partners);
+      if (Array.isArray(data.products)) setProducts(data.products);
+      if (Array.isArray(data.stockAdjustments)) setStockAdjustments(data.stockAdjustments);
+      if (data.glassStyle) setGlassStyle(data.glassStyle);
+      if (data.fontSize) setFontSize(data.fontSize);
+      if (data.language) setLanguage(data.language);
+      if (data.dateFormat) setDateFormat(data.dateFormat);
+      if (typeof data.isDarkMode === 'boolean') setIsDarkMode(data.isDarkMode);
+      if (data.canvasMode === 'studio' || data.canvasMode === 'liquid') setCanvasMode(data.canvasMode);
+      if (typeof data.glassLevel === 'number') setGlassLevel(Math.min(100, Math.max(1, data.glassLevel)));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const resetToFactoryDefaults = () => {
+    setCoa(initialCoa);
+    setPeriods(initialPeriods);
+    setPartners(initialPartners);
+    setInvoices(initialInvoices);
+    setQuotes(initialQuotes);
+    setSalesOrders(initialSalesOrders);
+    setPurchaseRequisitions(initialPurchaseRequisitions);
+    setWorkOrders(initialWorkOrders);
+    setPurchaseOrders(initialPurchaseOrders);
+    setPurchaseInvoices(initialPurchaseInvoices);
+    setCashBankTxs(initialCashBankTxs);
+    setCashAdvances(initialCashAdvances);
+    setBankReconciliations(initialBankReconciliations);
+    setBudgets(initialBudgets);
+    setJournals(initialJournals);
+    setProducts(deriveCatalog({
+      invoices: initialInvoices,
+      quotes: initialQuotes,
+      salesOrders: initialSalesOrders,
+      purchaseRequisitions: initialPurchaseRequisitions,
+      purchaseOrders: initialPurchaseOrders,
+      purchaseInvoices: initialPurchaseInvoices,
+    }));
+    setStockAdjustments([]);
+  };
+
+  const catalogSources = {
+    invoices,
+    quotes,
+    salesOrders,
+    purchaseRequisitions,
+    purchaseOrders,
+    purchaseInvoices,
+  };
+
+  const saveProduct = (draft: CatalogProduct): { ok: boolean; error?: string } => {
+    const sku = draft.sku.trim();
+    if (!draft.name.trim()) return { ok: false, error: 'Nama produk wajib diisi.' };
+    if (!sku) return { ok: false, error: 'SKU wajib diisi.' };
+    const duplicate = products.some(
+      (item) => item.id !== draft.id && item.sku.trim().toUpperCase() === sku.toUpperCase(),
+    );
+    if (duplicate) return { ok: false, error: 'SKU sudah dipakai produk lain.' };
+    const next: CatalogProduct = { ...draft, sku, name: draft.name.trim(), purchase_price: Number(draft.purchase_price) || 0, sell_price: Number(draft.sell_price) || 0, min_stock: Number(draft.min_stock) || 0 };
+    setProducts((prev) => {
+      const exists = prev.some((item) => item.id === next.id);
+      return exists ? prev.map((item) => (item.id === next.id ? next : item)) : [next, ...prev];
+    });
+    pushAudit(products.some((item) => item.id === next.id) ? 'UPDATE' : 'CREATE', 'Barang dan jasa', `${next.sku} · ${next.name}`);
+    return { ok: true };
+  };
+
+  const setProductStatus = (id: string, status: 'ACTIVE' | 'INACTIVE') => {
+    setProducts((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
+    pushAudit('UPDATE', 'Status barang', `${id} · ${status}`);
+  };
+
+  const deleteProduct = (id: string): { ok: boolean; error?: string } => {
+    const product = products.find((item) => item.id === id);
+    if (!product) return { ok: false, error: 'Produk tidak ditemukan.' };
+    if (skuIsReferenced(product.sku, catalogSources)) {
+      return { ok: false, error: 'Produk masih dipakai transaksi. Nonaktifkan saja agar riwayat keuangan tetap utuh.' };
+    }
+    setProducts((prev) => prev.filter((item) => item.id !== id));
+    setStockAdjustments((prev) => prev.filter((row) => row.sku.trim().toUpperCase() !== product.sku.trim().toUpperCase()));
+    pushAudit('DELETE', 'Barang dan jasa', product.sku);
+    return { ok: true };
+  };
+
+  const adjustStock = (sku: string, qtyDelta: number, reason: string): { ok: boolean; error?: string } => {
+    const product = products.find((item) => item.sku.trim().toUpperCase() === sku.trim().toUpperCase());
+    if (!product) return { ok: false, error: 'Produk tidak ditemukan.' };
+    if (product.item_type === 'SERVICE') return { ok: false, error: 'Jasa tidak memiliki stok.' };
+    if (!reason.trim()) return { ok: false, error: 'Alasan penyesuaian wajib diisi.' };
+    if (!Number.isFinite(qtyDelta) || qtyDelta === 0) return { ok: false, error: 'Jumlah penyesuaian tidak boleh nol.' };
+    const row: StockAdjustment = {
+      id: `adj-${Date.now()}`,
+      sku: product.sku,
+      qty_delta: qtyDelta,
+      reason: reason.trim(),
+      date: new Date().toISOString().slice(0, 10),
+      created_at: new Date().toISOString(),
+    };
+    setStockAdjustments((prev) => [row, ...prev]);
+    pushAudit('UPDATE', 'Penyesuaian persediaan', `${product.sku} · ${qtyDelta}`);
+    return { ok: true };
+  };
+
+  const saveAccount = (account: AppAccount): { ok: boolean; error?: string } => {
+    if (!account.username || !account.password || !account.name) return { ok: false, error: 'Nama, username, dan kata sandi wajib diisi.' };
+    if (accounts.some((item) => item.username === account.username && item.id !== account.id)) {
+      return { ok: false, error: 'Username sudah dipakai.' };
+    }
+    const next = { ...account, recoveryKey: account.recoveryKey || recoveryKeyFor(account.username) };
+    setAccounts((prev) => prev.some((item) => item.id === next.id) ? prev.map((item) => item.id === next.id ? next : item) : [...prev, next]);
+    pushAudit(accounts.some((item) => item.id === account.id) ? 'UPDATE' : 'CREATE', 'Akun pengguna', account.username);
+    return { ok: true };
+  };
+
+  const requestPasswordReset = (username: string, recoveryKey: string) => {
+    const account = accounts.find((item) => item.username.toLowerCase() === username.trim().toLowerCase() && item.active);
+    if (!account) return { ok: false, error: 'Akun tidak ditemukan.' };
+    const expected = account.recoveryKey || recoveryKeyFor(account.username);
+    if (recoveryKey.trim().toUpperCase() !== expected.toUpperCase()) return { ok: false, error: 'Kunci pemulihan tidak cocok.' };
+    setPasswordResets((prev) => prev.some((item) => item.username === account.username && item.status === 'OPEN')
+      ? prev
+      : [{ id: `reset-${account.username}`, username: account.username, name: account.name, at: new Date().toISOString(), status: 'OPEN' as const }, ...prev]);
+    return { ok: true };
+  };
+
+  const resetPasswordToDefault = (username: string) => {
+    const account = accounts.find((item) => item.username === username);
+    if (!account) return { ok: false, error: 'Akun tidak ditemukan.' };
+    setAccounts((prev) => prev.map((item) => item.id === account.id
+      ? { ...item, password: item.username }
+      : item));
+    setPasswordResets((prev) => prev.map((item) => item.username === account.username ? { ...item, status: 'DONE' as const } : item));
+    pushAudit('UPDATE', 'Reset kata sandi', account.username);
+    return { ok: true };
+  };
+
+  const setAccountActive = (id: string, active: boolean) => {
+    setAccounts((prev) => prev.map((item) => item.id === id ? { ...item, active } : item));
+  };
+
+  const saveRoleAccess = (role: AppRole, modules: string[]) => {
+    const next = role === 'superadmin' && !modules.includes('access') ? [...modules, 'access'] : modules;
+    setRoleAccess((prev) => ({ ...prev, [role]: next }));
+  };
+
+  const markChannelRead = (id: string) => {
+    setChannelMessages((prev) => prev.map((item) => item.id === id ? { ...item, read: true } : item));
+  };
+
+  // Backward compatibility alias for activeTab -> activeModule
+  const activeTab = activeModule;
+  const setActiveTab = (tab: any) => setActiveModule(tab);
+
+  return {
+    // Navigation
+    activeModule,
+    setActiveModule,
+    activeSubmenu,
+    setActiveSubmenu,
+    activeTab,
+    setActiveTab,
+
+    // Settings & Master
+    currencySymbol,
+    setCurrencySymbol,
+    activePeriodId,
+    setActivePeriodId: (id: string) => {
+      setActivePeriodId(id);
+      pushAudit('UPDATE', 'Periode fiskal', periods.find((item) => item.id === id)?.name || id);
+    },
+    activePeriod,
+    setBranding: (next: BrandingSettings) => {
+      setBranding(next);
+      pushAudit('UPDATE', 'Identitas perusahaan', next.appName);
+    },
+    setBusinessPrefs: (next: BusinessPrefs) => {
+      setBusinessPrefs(next);
+      pushAudit('UPDATE', 'Parameter bisnis', `Pajak ${next.taxRate}% · ${next.invoicePrefix}`);
+    },
+    setWorkflowPrefs: (next: WorkflowPrefs) => {
+      setWorkflowPrefs(next);
+      pushAudit('UPDATE', 'Alur persetujuan', next.approvalSteps);
+    },
+    setGlassStyle: (style: 'frosted' | 'crystal' | 'deep') => {
+      setGlassStyle(style);
+      pushAudit('UPDATE', 'Tampilan', style === 'crystal' ? 'Kristal' : style === 'deep' ? 'Pekat' : 'Buram');
+    },
+
+    // Auto-Save Status
+    autoSaveStatus,
+    lastAutoSavedAt,
+
+    // Liquid Glass UI Personalization
+    glassStyle,
+    fontSize,
+    setFontSize,
+    language,
+    setLanguage,
+    dateFormat,
+    setDateFormat,
+    isDarkMode,
+    setIsDarkMode,
+    canvasMode,
+    setCanvasMode,
+    glassLevel,
+    setGlassLevel,
+    accounts,
+    passwordResets,
+    saveAccount,
+    requestPasswordReset,
+    resetPasswordToDefault,
+    setAccountActive,
+    roleAccess,
+    saveRoleAccess,
+    branding,
+    enabledModules,
+    setEnabledModules,
+    businessPrefs,
+    workflowPrefs,
+    waGroups,
+    channelMessages,
+    markChannelRead,
+    auditLog,
+    setAuditActor,
+    storageError,
+    dismissStorageError: () => setStorageError(null),
+
+    // Data Collections
+    coa,
+    periods,
+    partners,
+    invoices,
+    quotes,
+    salesOrders,
+    purchaseRequisitions,
+    workOrders,
+    purchaseOrders,
+    purchaseInvoices,
+    journals,
+    cashBankTxs,
+    cashAdvances,
+    bankReconciliations,
+    budgets,
+    products,
+    stockAdjustments,
+    fixedAssets,
+    fxItems,
+
+    // Analytics & Stats
+    dashboardStats,
+    agingAR,
+    agingAP,
+
+    // Operations / Mutations
+    createJournalEntry,
+    setPeriodStatus,
+    postApDebitNote,
+    postArCreditNote,
+    revalueFx,
+    runDepreciation,
+    writeOffAsset,
+    addFixedAsset,
+    toggleReconcile,
+    createSalesOrder,
+    deliverSalesOrder,
+    createSalesInvoice,
+    receiveInvoicePayment,
+    payPurchaseInvoice,
+    createCashBankTransaction,
+    createPurchaseRequisition,
+    createWorkOrder,
+    saveProduct,
+    setProductStatus,
+    deleteProduct,
+    adjustStock,
+
+    // Database Actions
+    downloadDatabaseSql,
+    downloadJsonBackup,
+    restoreFromJson,
+    resetToFactoryDefaults,
+  };
+}

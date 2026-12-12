@@ -1,0 +1,6 @@
+{
+  "name": "HYBRID ERP",
+  "description": "High-performance enterprise accounting & CRM ERP engine for PT Hybrid Enterprise Nusantara with double-entry general ledger, AP, AR, cash & bank, procurement, and B2B sales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

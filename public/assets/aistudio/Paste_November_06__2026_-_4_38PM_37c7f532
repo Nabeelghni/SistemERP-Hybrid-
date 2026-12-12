@@ -1,0 +1,967 @@
+Saya melihat ada perbedaan antara sekadar membuat dashboard Glassmorphism dan mereplikasi desain referensi yang kamu pilih.
+
+Targetmu bukan hanya memiliki dashboard yang sama-sama transparan dan berwarna mint. Targetmu adalah mempertahankan komposisi visual yang hampir identik.
+
+Ada lima aspek yang harus dikendalikan.
+Aspek	Yang harus dicapai
+Layout precision	Posisi, ukuran, dan proporsi komponen mengikuti referensi
+Visual effects	Blur, transparansi, refleksi, shadow, gradient
+Typography	Jenis font, ukuran, ketebalan, hierarki
+Components	Bentuk card, sidebar, tombol, ikon, grafik
+Micro-interaction	Hover, active state, dropdown, transisi
+
+Mengapa hasil Google AI Studio belum sama persis?
+Kemungkinan besarnya ada empat penyebab:
+1. AI hanya menggunakan gambar sebagai inspirasi, bukan sebagai acuan yang wajib diikuti.
+2. AI membuat ulang layout berdasarkan interpretasi, bukan mengukur proporsi komponen.
+3. AI mengubah styling setiap komponen secara terpisah, sehingga tidak konsisten.
+4. Tidak ada proses membandingkan screenshot hasil implementasi dengan screenshot referensi.
+Solusinya bukan sekadar menambahkan kata "make it exactly like the reference".
+
+Kamu harus menginstruksikan AI untuk melakukan reference-locked implementation dan visual regression checking.
+Prompt A: Visual Fidelity Lock
+Lampirkan kembali screenshot dashboard terakhir yang kamu kirim, kemudian berikan instruksi berikut.
+STRICT VISUAL REFERENCE REPLICATION - FINANCE ENGINE ERP
+You are acting as a Senior UI Engineer, Design Systems Architect, and Frontend Specialist.
+
+Your task is to transform the existing Finance Engine ERP interface to closely replicate the attached reference screenshot.
+
+IMPORTANT: The attached image is the PRIMARY VISUAL SPECIFICATION, not merely inspiration.
+
+Do not create a different interpretation of the design. Do not simplify, modernize, rearrange, or invent an alternative layout.
+
+The goal is maximum visual fidelity to the reference while preserving the existing application's actual functionality.
+1. REFERENCE LOCK
+Use the uploaded screenshot as the source of truth for:
+- Overall composition.
+- Sidebar dimensions and placement.
+- Header position.
+- Main content width.
+- Card dimensions and spacing.
+- Component alignment.
+- Typography hierarchy.
+- Colors and gradients.
+- Glass transparency.
+- Background lighting.
+- Border radius.
+- Shadows.
+- Icon style.
+- Chart proportions.
+- Navigation states.
+Do not independently redesign any of these elements.
+2. CANVAS AND GEOMETRY
+Use the reference screenshot's native dimensions of approximately 1640 x 925 pixels as the primary desktop comparison viewport.
+
+Set the browser zoom to 100% and maintain consistent viewport dimensions during visual testing.
+
+Measure and reproduce:
+- Sidebar width and height.
+- Main content starting position.
+- Header height.
+- Horizontal and vertical spacing.
+- Card width and height.
+- Grid proportions.
+- Chart container proportions.
+- Alignment between all sections.
+Use a consistent spacing and sizing system.
+
+Do not use arbitrary margins and padding independently for every component.
+
+Use CSS Grid and Flexbox appropriately.
+3. LIQUID GLASS MATERIAL SYSTEM
+Recreate the material characteristics of the reference.
+
+Background:
+- Soft ice blue.
+- White.
+- Mint green.
+- Teal gradient.
+- Soft abstract ambient lighting.
+Glass surfaces:
+- Translucent white background.
+- Backdrop blur.
+- Saturation enhancement.
+- Thin luminous white border.
+- Inner highlight.
+- Subtle depth shadow.
+- Controlled transparency.
+Use different glass intensity levels for:
+- Main background panels.
+- Dashboard cards.
+- Navigation.
+- Floating controls.
+- Dropdowns and modals.
+Do not apply identical blur and transparency to every element.
+
+Text and important numerical information must remain highly readable.
+4. COMPONENT-BY-COMPONENT REPLICATION
+Reproduce the visual hierarchy in this exact order:
+1. Left floating glass sidebar.
+2. Header and greeting.
+3. Main navigation.
+4. Administrator profile card.
+5. Financial summary card.
+6. Profit margin visualization.
+7. Financial KPI cards.
+8. Main financial performance chart.
+9. Expense distribution chart.
+10. Monthly financial trend.
+11. Top products.
+12. Recent activities.
+13. Business insights and recommendations.
+Maintain the same relative placement, component hierarchy, and visual proportions as the reference.
+
+Do not move components to different locations unless responsive behavior requires it.
+5. CHART VISUAL PRECISION
+The charts must retain the visual character of the reference:
+- Smooth line curves.
+- Consistent line thickness.
+- Clearly visible data points.
+- Subtle gradient area fills.
+- Precise legends.
+- Consistent color mapping.
+- Clean gridlines.
+- Readable axis labels.
+- Proper number formatting.
+Do not substitute professional financial charts with decorative generic charts.
+
+The charts must remain functional and use actual application data.
+6. TYPOGRAPHY AND ICONOGRAPHY
+Use the existing project's typography where appropriate, but reproduce the screenshot's visual hierarchy.
+
+Pay close attention to:
+- Font family.
+- Font size.
+- Font weight.
+- Line height.
+- Letter spacing.
+- Numerical alignment.
+Use one consistent icon library and matching icon weights.
+
+Do not mix unrelated icon styles.
+7. VISUAL VALIDATION
+Do not consider the task complete after the first implementation.
+
+Perform iterative visual validation.
+
+Step 1:
+Capture the existing application at the exact reference viewport.
+
+Step 2:
+Compare the result against the uploaded reference.
+
+Step 3:
+Identify differences in geometry, spacing, color, typography, transparency, effects, and component alignment.
+
+Step 4:
+Fix the differences.
+
+Step 5:
+Capture another screenshot and repeat.
+
+If screenshot comparison tools are available, use image overlays and pixel-difference analysis.
+
+Prioritize correcting:
+- Major geometry differences.
+- Component positioning.
+- Card dimensions.
+- Typography.
+- Colors.
+- Liquid Glass effects.
+- Small details.
+8. PRESERVATION RULES
+Do not:
+- Replace the application with a static screenshot.
+- Remove existing application features.
+- Replace existing data with hardcoded examples.
+- Break routes or database connections.
+- Replace functional components with decorative mockups.
+- Create multiple inconsistent versions of the same component.
+All visual changes must be implemented in the existing application.
+9. ACCEPTANCE CRITERIA
+The implementation is considered complete only when:
+- The overall layout closely matches the reference.
+- Card positions and proportions are consistent.
+- Glass materials reproduce the intended visual effect.
+- Typography and icons are consistent.
+- Charts retain their data functionality.
+- Existing application features remain operational.
+- No major visual inconsistencies remain.
+Do not claim 100% visual similarity without performing an actual screenshot comparison.
+
+Start by inspecting the existing components and styles. Then implement the redesign systematically.
+
+
+
+
+Catatan auditor: 100% pixel-perfect tidak bisa dijamin hanya dengan prompt. Perbedaan browser, font rendering, resolusi, ukuran layar, dan data dapat menghasilkan perbedaan meskipun desainnya sama. Yang bisa kita lakukan adalah menetapkan viewport, design tokens, dan proses screenshot comparison sehingga deviasinya sekecil mungkin.
+
+3. Audit tombol dan logika bisnis
+Menurut saya, ini lebih penting daripada mengejar tampilan 100%.
+
+Sistem ERP tidak boleh memiliki tombol yang hanya terlihat aktif tetapi tidak menjalankan tindakan. Demikian juga, sebuah grafik yang terlihat profesional tetapi salah mengambil data bisa menimbulkan keputusan bisnis yang salah.
+
+Saya ingin kamu memperlakukan setiap tombol sebagai sebuah functional contract.
+A. Standar audit setiap tombol
+Setiap elemen interaktif harus diperiksa berdasarkan:
+Komponen	Hal yang diperiksa
+Navigation	Apakah membuka halaman yang benar?
+Filter	Apakah mengubah data yang ditampilkan?
+Search	Apakah melakukan pencarian aktual?
+Save	Apakah data benar-benar tersimpan?
+Edit	Apakah perubahan masuk ke database?
+Delete	Apakah data dihapus atau diarsipkan sesuai aturan?
+Export	Apakah menghasilkan file yang benar?
+Modal	Apakah terbuka, tervalidasi, dan tertutup dengan benar?
+Chart	Apakah periode dan nilai benar-benar berubah?
+Notifications	Apakah berasal dari aktivitas aktual?
+
+Satu hal yang juga harus diperhatikan: tidak setiap elemen harus menjadi tombol. Informasi statis sebaiknya tidak dibuat seolah-olah bisa diklik.
+Prompt B: Audit total tombol dan fungsionalitas
+Gunakan prompt ini terlebih dahulu, sebelum meminta AI Studio memperbaiki seluruh aplikasi.
+COMPREHENSIVE ERP FUNCTIONALITY AND BUSINESS LOGIC AUDIT
+Act as a Senior ERP Software Engineer, QA Engineer, Database Architect, and Financial Systems Auditor.
+
+Your task is to conduct a comprehensive audit of the existing Finance Engine ERP application.
+
+This is a real ERP application, not a visual prototype.
+
+The primary objective is to identify all non-functional controls, broken interactions, incorrect business logic, data inconsistencies, and incomplete workflows.
+
+IMPORTANT: Perform the audit before modifying the source code.
+PHASE 1 - PROJECT DISCOVERY
+Inspect the entire project.
+
+Identify:
+- Frontend architecture.
+- Backend architecture.
+- Database schema.
+- API endpoints.
+- Authentication system.
+- Authorization and user roles.
+- State management.
+- Business logic services.
+- Financial calculation modules.
+- Existing integrations.
+- Existing application routes.
+Trace every important user interaction from the interface to the underlying data operation.
+
+Do not assume that a UI component is functional just because an onClick handler exists.
+PHASE 2 - INTERACTIVE ELEMENT AUDIT
+Find every:
+- Button.
+- Navigation item.
+- Dropdown.
+- Tab.
+- Search field.
+- Date picker.
+- Filter.
+- Form.
+- Modal.
+- Export control.
+- Chart interaction.
+- Action menu.
+Create a comprehensive inventory.
+
+For each element, document:
+1. Component name.
+2. Page or module.
+3. File location.
+4. Expected behavior.
+5. Current implementation.
+6. Actual execution result.
+7. API or database dependency.
+8. Permission requirements.
+9. Identified issues.
+10. Recommended correction.
+Classify each control as:
+- FUNCTIONAL.
+- PARTIALLY FUNCTIONAL.
+- PLACEHOLDER.
+- NO ACTION.
+- BROKEN.
+- NOT APPLICABLE.
+Do not invent functionality for controls without understanding their intended business purpose.
+PHASE 3 - FINANCIAL LOGIC AUDIT
+Inspect every financial calculation.
+
+Verify:
+- Revenue calculations.
+- Expense calculations.
+- Net profit.
+- Gross profit.
+- Profit margin.
+- Cash balance.
+- Accounts receivable.
+- Accounts payable.
+- Tax calculations.
+- Discounts.
+- Transaction totals.
+- Inventory valuation.
+- Financial reports.
+Use consistent accounting definitions.
+
+Validate formulas against actual transaction data.
+
+For example:
+
+Net Profit = Recognized Revenue - Recognized Expenses - Applicable Taxes
+
+Profit Margin = Net Profit / Revenue × 100%
+
+Do not confuse revenue recognition with cash receipts.
+PHASE 4 - DOUBLE-ENTRY ACCOUNTING
+The system claims to support automatic double-entry journaling.
+
+Verify:
+- Every posted journal is balanced.
+- Total debits equal total credits.
+- Journal entries originate from valid business transactions.
+- Journal duplication is prevented.
+- Draft and posted states are handled correctly.
+- Posted journals cannot be silently modified.
+- Corrections use properly linked reversal or adjustment entries.
+- Transaction cancellation reverses the appropriate accounting effect.
+- Each journal has a traceable source transaction.
+Do not accept a system that merely inserts journal records without enforcing accounting invariants.
+PHASE 5 - BUSINESS UNIT SEPARATION
+Verify that all relevant transactions are correctly associated with their Business Unit.
+
+Check:
+- Revenue by Business Unit.
+- Expenses by Business Unit.
+- Profit by Business Unit.
+- Inventory allocation.
+- Customer allocation.
+- Reporting filters.
+- Consolidated reporting.
+- User access restrictions.
+A consolidated report must not cause transactions to be duplicated.
+PHASE 6 - TRANSACTION WORKFLOW AUDIT
+Trace the entire lifecycle of each transaction.
+
+Check:
+- Creation.
+- Validation.
+- Approval.
+- Posting.
+- Payment.
+- Cancellation.
+- Refund.
+- Returns.
+- Journal generation.
+- Reporting impact.
+Ensure all state transitions are valid.
+PHASE 7 - DATABASE AND SECURITY
+Inspect:
+- Missing validation.
+- Duplicate records.
+- Race conditions.
+- Incorrect foreign keys.
+- Unauthorized mutations.
+- Missing permission checks.
+- Missing transaction boundaries.
+- Unsafe API key handling.
+- Cross-business-unit data leakage.
+Verify that sensitive financial actions are authorized on the server, not just hidden in the frontend.
+PHASE 8 - REQUIRED AUDIT REPORTS
+Generate the following reports:
+1. ERP_AUDIT_REPORT.md
+2. BUTTON_FUNCTIONALITY_MATRIX.md
+3. FINANCIAL_LOGIC_AUDIT.md
+4. BUSINESS_WORKFLOW_MAP.md
+5. DATABASE_AND_API_AUDIT.md
+6. BUG_AND_RISK_REGISTER.md
+7. FEATURE_COMPLETION_MATRIX.md
+Each finding must contain:
+- Severity.
+- Evidence.
+- Affected component.
+- Business impact.
+- Recommended solution.
+- Testing requirements.
+Use severity levels:
+- CRITICAL.
+- HIGH.
+- MEDIUM.
+- LOW.
+Do not label an issue as fixed unless it has been implemented and verified.
+IMPORTANT RESTRICTIONS
+During this initial audit:
+- Do not redesign the interface.
+- Do not delete existing code.
+- Do not modify the database schema.
+- Do not replace existing integrations.
+- Do not fabricate test results.
+- Do not use dummy data to conceal missing functionality.
+If something cannot be verified, explicitly state that it requires further inspection.
+
+Finish with an executive summary of the actual application condition.
+
+
+
+
+B. Setelah audit, baru berikan prompt perbaikan
+Jangan meminta AI langsung memperbaiki semuanya dalam satu proses tanpa daftar temuan. Itu berisiko membuat AI mengganti logika yang sebenarnya sudah benar.
+ERP FUNCTIONALITY REPAIR AND IMPLEMENTATION
+Based on the completed ERP audit reports, systematically repair the existing Finance Engine ERP.
+
+Your role is to act as a Senior Software Engineer responsible for production-grade ERP reliability.
+PRIORITY 1 - CRITICAL FINANCIAL ISSUES
+Fix issues involving:
+- Incorrect financial calculations.
+- Unbalanced journal entries.
+- Duplicate journal generation.
+- Incorrect revenue recognition.
+- Incorrect expense recognition.
+- Business Unit data leakage.
+- Unauthorized financial operations.
+- Incorrect inventory valuation.
+These issues have the highest priority.
+PRIORITY 2 - BUTTONS AND INTERACTIONS
+Implement every button and interactive element according to its intended business function.
+
+Requirements:
+- Navigation opens the correct page.
+- Save persists valid data.
+- Edit updates the correct record.
+- Delete follows the correct deletion policy.
+- Search returns actual results.
+- Filters modify real query results.
+- Export generates actual downloadable files.
+- Forms validate all required fields.
+- Modals perform their intended actions.
+- Notifications reflect actual operations.
+- Chart controls change the underlying data query.
+Never implement fake success notifications.
+
+Never make a button appear functional when its operation is not implemented.
+
+If functionality requires an external service that is not configured, show a clear error or unavailable state.
+PRIORITY 3 - DATABASE CONSISTENCY
+Preserve existing database relationships.
+
+Use transactions where multiple financial records must be changed together.
+
+Implement appropriate server-side validation.
+
+Prevent duplicate submissions and accidental repeated financial postings.
+
+Use safe and traceable correction procedures.
+PRIORITY 4 - BUSINESS WORKFLOWS
+Ensure each module follows its actual business workflow.
+
+Use explicit transaction states.
+
+Prevent invalid state transitions.
+
+Maintain traceability between operational transactions and accounting records.
+PRIORITY 5 - TESTING
+For each repaired function:
+- Test normal execution.
+- Test invalid input.
+- Test missing required fields.
+- Test insufficient permissions.
+- Test database errors.
+- Test duplicate submissions.
+- Test related report updates.
+Run the existing build and test commands.
+
+Add automated tests where appropriate.
+DELIVERY REQUIREMENTS
+After implementation, produce:
+- List of fixed issues.
+- List of remaining issues.
+- Changed files.
+- Database changes.
+- New API endpoints.
+- Test results.
+- Known limitations.
+Never claim that an issue is fixed without verification.
+
+Preserve all existing working features.
+
+Work incrementally, starting from CRITICAL issues, then HIGH, MEDIUM, and LOW.
+
+
+
+
+C. Standar khusus yang saya wajibkan untuk sistem keuangan
+Ada beberapa aturan yang sebaiknya tidak bisa dinegosiasikan:
+
+1. Double-entry harus benar-benar seimbang.
+
+Total debit harus sama dengan total kredit untuk setiap jurnal yang diposting.
+
+2. Tidak boleh ada jurnal ganda.
+
+Misalnya satu transaksi penjualan menghasilkan dua jurnal karena pengguna menekan tombol simpan dua kali.
+
+3. Transaksi yang sudah diposting tidak boleh diubah diam-diam.
+
+Gunakan reversal atau adjustment journal yang tetap menyimpan riwayat.
+
+4. Pendapatan tidak sama dengan uang masuk.
+
+Penjualan kredit menghasilkan pendapatan dan piutang. Penerimaan pembayaran mengurangi piutang dan meningkatkan kas. Jangan mencampurkan keduanya.
+
+5. Business Unit tidak boleh tercampur.
+
+Laporan konsolidasi boleh menggabungkan beberapa unit, tetapi laporan masing-masing unit harus tetap terpisah dan dapat ditelusuri.
+
+Ini adalah persyaratan dasar untuk sistem akuntansi, bukan fitur tambahan yang bisa dipertimbangkan belakangan.
+
+4. Fitur tambahan yang saya rekomendasikan untuk ERP
+Berdasarkan deskripsi resmi sistem dalam metadata.json, saya melihat dua lini bisnis utama:
+- Penjualan material/barang.
+- Penjualan jasa sanitasi dan pest control.
+Karena itu, saya tidak menyarankan kamu membuat ERP generik yang memiliki terlalu banyak menu tetapi tidak memiliki proses bisnis yang lengkap.
+
+Saya lebih menyarankan ERP hybrid dengan dua jalur operasional yang masuk ke satu mesin keuangan dan akuntansi.
+A. Arsitektur fitur yang disarankan
+HYBRID ERP MANAGEMENT
+Satu platform, dua lini operasional bisnis
+Material Sales
+Produk, stok, pembelian, penjualan, distribusi
+
+Service Management
+Pesanan jasa, teknisi, jadwal, pekerjaan lapangan
+
+
+
+SHARED BUSINESS ENGINE
+Customer • Supplier • Pricing • Business Unit • Approval • Users
+
+FINANCE & ACCOUNTING ENGINE
+Double Entry • General Ledger • AR/AP • Cashflow • Tax • Financial Reporting
+
+BUSINESS INTELLIGENCE
+Dashboard • Profitability • Performance • Analytics • Business Insights
+
+B. Daftar fitur dan prioritas implementasi
+Saya kelompokkan menjadi empat prioritas.
+P0 · Wajib sebelum penyerahan
+Fondasi dan keandalan sistem
+Fitur	Manfaat
+User & Role Management	Pembatasan akses
+Permission Management	Hak akses per tindakan
+Audit Trail	Riwayat aktivitas
+Double-entry Accounting	Akurasi pencatatan
+Business Unit Separation	Pemisahan lini bisnis
+Transaction Approval	Kontrol transaksi
+Financial Period Lock	Mencegah perubahan periode tertutup
+Backup & Recovery	Perlindungan data
+Error Logging	Pelacakan kesalahan
+
+Ini merupakan fondasi. Jangan menjual ERP ke klien sebelum fitur-fitur kritisnya dapat dibuktikan berfungsi.
+P1 · Fitur operasional inti
+Material Sales
+Fitur	Keterangan
+Product Management	Master produk, SKU, kategori
+Inventory Management	Persediaan barang
+Stock Movement	Barang masuk dan keluar
+Purchase Management	Pembelian ke supplier
+Purchase Order	Pemesanan barang
+Sales Order	Pesanan pelanggan
+Sales Invoice	Tagihan penjualan
+Sales Return	Retur penjualan
+Stock Adjustment	Penyesuaian stok
+Inventory Valuation	Nilai persediaan dan HPP
+
+Service Management
+Fitur	Keterangan
+Service Catalog	Katalog jasa
+Service Request	Permintaan layanan
+Service Quotation	Penawaran harga
+Work Order	Perintah kerja
+Technician Scheduling	Jadwal teknisi
+Service Checklist	Daftar pemeriksaan pekerjaan
+Material Usage	Pemakaian material
+Proof of Service	Dokumentasi pekerjaan
+Customer Approval	Persetujuan pelanggan
+Service Invoice	Tagihan jasa
+Recurring Service	Jadwal layanan berkala
+
+Contoh alurnya:
+Service Management Workflow
+1. Customer membuat permintaan jasa.
+2. Admin membuat quotation.
+3. Quotation disetujui pelanggan.
+4. Work order diterbitkan.
+5. Teknisi dan jadwal ditentukan.
+6. Teknisi melakukan pekerjaan dan mencatat pemakaian material.
+7. Hasil pekerjaan didokumentasikan dan disetujui.
+8. Invoice diterbitkan dan transaksi masuk ke Finance Engine.
+
+Ini penting karena bisnis pest control bukan hanya jual barang. Ada biaya teknisi, transportasi, bahan kimia, jadwal pekerjaan, serta kemungkinan kunjungan berulang.
+P2 · Manajemen dan analitik
+Financial & Business Intelligence
+- Profit and Loss Statement.
+- Balance Sheet.
+- Cash Flow Statement.
+- General Ledger.
+- Trial Balance.
+- Accounts Receivable Aging.
+- Accounts Payable Aging.
+- Profitability per Business Unit.
+- Profitability per Customer.
+- Profitability per Service.
+- Revenue Forecasting.
+- Expense Analysis.
+- Inventory Turnover.
+- Technician Performance.
+Saya sangat menyarankan tambahan Job Costing, yaitu menghitung biaya aktual untuk setiap pekerjaan jasa.
+
+Contohnya:
+
+Pendapatan jasa Rp5.000.000, biaya bahan Rp750.000, tenaga kerja Rp500.000, transportasi Rp250.000.
+
+Maka:
+\[
+\text{Gross Profit}=5.000.000-1.500.000
+\]
+
+\[
+=\text{Rp3.500.000}
+\]
+
+Dari sini perusahaan bisa mengetahui jasa mana yang paling menguntungkan, bukan hanya layanan mana yang paling banyak dipesan.
+P3 · Pengembangan lanjutan
+- WhatsApp Business notifications.
+- Payment gateway.
+- Bank reconciliation integration.
+- E-invoice dan integrasi perpajakan sesuai kebutuhan dan ketentuan.
+- AI-assisted financial insights.
+- Automated recurring invoices.
+- Multi-branch management.
+- Customer portal.
+- Supplier portal.
+- Advanced forecasting.
+Fitur AI sebaiknya menjadi lapisan analisis, bukan menggantikan perhitungan akuntansi yang deterministik.
+C. Rangkuman kondisi: sudah dan belum
+Berikut status yang bisa saya pertanggungjawabkan berdasarkan bukti yang ada sekarang.
+Modul	Status audit
+Konsep Hybrid ERP	Terdefinisi
+Material Sales	Dideklarasikan
+Service / Pest Control	Dideklarasikan
+Double-entry accounting	Dideklarasikan
+Business Unit separation	Dideklarasikan
+Gemini API	Dideklarasikan
+Liquid Glass UI	Referensi desain tersedia
+Implementasi dashboard	Belum diverifikasi
+Tombol dan interaksi	Belum diverifikasi
+Database	Belum diverifikasi
+Business logic	Belum diverifikasi
+Financial reports	Belum diverifikasi
+Security & permissions	Belum diverifikasi
+Testing	Bukti tidak ditemukan
+Customization system	Belum diverifikasi
+
+Perlu saya tekankan: status "belum diverifikasi" tidak sama dengan "belum dibuat". Source code yang diperlukan belum ada dalam ZIP, sehingga saya tidak akan memberi klaim bahwa modul-modul tersebut sudah atau belum terimplementasi.
+
+5. Permintaan klien: sistem harus bisa di-custom
+Ini bagian yang menurut saya perlu kamu pikirkan sebagai pemilik produk, bukan sekadar programmer.
+
+Jangan menerjemahkan customization sebagai membuat ulang kode setiap kali klien meminta perubahan.
+
+Kalau setiap klien mempunyai versi aplikasi yang berbeda, kamu akan menghadapi masalah pemeliharaan. Ketika ada pembaruan, kamu harus mengurus setiap versi secara terpisah.
+
+Solusi yang saya rekomendasikan adalah Configuration-Driven ERP Architecture.
+A. Lima tingkat customization
+Level 1 · Branding
+Mudah
+
+
+
+
+
+
+
+
+workdo.io
+
+
+Logo perusahaan, nama aplikasi, warna utama, favicon, tema terang/gelap, serta identitas perusahaan pada dokumen.
+
+Level 2 · Module Configuration
+Mudah
+
+Mengaktifkan atau menonaktifkan modul sesuai paket atau kebutuhan klien. Contohnya, perusahaan hanya membeli Finance dan Material Sales tanpa Service Management.
+
+Level 3 · Business Configuration
+Menengah
+
+Pengaturan Business Unit, kategori transaksi, chart of accounts, nomor invoice, pajak, satuan barang, metode pembayaran, dan aturan approval.
+
+Level 4 · Workflow Customization
+Menengah–tinggi
+
+Menambahkan status transaksi, tahapan persetujuan, alur quotation, work order, hingga aturan operasional yang berbeda untuk setiap perusahaan.
+
+Level 5 · Advanced Custom Development
+Khusus
+
+Custom report, integrasi API, field khusus, dashboard khusus, dan fungsi yang tidak tersedia dalam sistem standar.
+
+B. Fitur Customization Center yang saya sarankan
+Tambahkan sebuah modul khusus dengan nama System Configuration / Customization Center.
+
+Isi modul tersebut:
+Menu	Fungsi
+Company Profile	Identitas perusahaan
+Branding	Logo, warna, tema
+Module Manager	Aktif/nonaktif modul
+Menu Configuration	Susunan menu
+Custom Fields	Field tambahan
+Workflow Builder	Pengaturan alur kerja
+Approval Settings	Tingkat persetujuan
+Document Templates	Template invoice, quotation, dll.
+Dashboard Builder	Pengaturan widget dashboard
+Roles & Permissions	Hak akses
+Localization	Bahasa, mata uang, format tanggal
+
+C. Arsitektur teknis yang saya sarankan
+Untuk customization, jangan menyimpan semuanya sebagai kondisi hardcoded di komponen UI.
+
+Pisahkan konfigurasi dari business logic.
+
+Contoh struktur konseptual:
+ERP SYSTEM
+│
+├── Core Engine
+│   ├── Accounting
+│   ├── Transactions
+│   ├── Inventory
+│   └── Service Engine
+│
+├── Configuration Layer
+│   ├── Company Settings
+│   ├── Branding
+│   ├── Module Settings
+│   ├── Custom Fields
+│   ├── Workflows
+│   └── Document Templates
+│
+├── Permission Layer
+│   ├── Roles
+│   ├── Permissions
+│   └── Approval Rules
+│
+└── Presentation Layer
+    ├── Dynamic Navigation
+    ├── Dashboard Widgets
+    └── Custom Reports
+
+
+Beberapa contoh konfigurasi:
+{
+  "company": {
+    "name": "Client Enterprise",
+    "theme": "liquid-glass",
+    "primaryColor": "#0DAB89"
+  },
+  "modules": {
+    "finance": true,
+    "inventory": true,
+    "materialSales": true,
+    "serviceManagement": false
+  },
+  "dashboard": {
+    "widgets": [
+      "revenue",
+      "expenses",
+      "netProfit",
+      "cashflow"
+    ]
+  }
+}
+
+
+Ini hanya contoh bentuk konfigurasi. Implementasi sebenarnya harus mengikuti skema database dan sistem konfigurasi existing.
+D. Hal yang wajib diperhatikan
+Ada empat risiko besar dalam fitur custom:
+1. Data isolation: konfigurasi dan data satu perusahaan tidak boleh memengaruhi perusahaan lain.
+2. Permission: pengguna tidak boleh bisa mengaktifkan fitur yang tidak menjadi haknya.
+3. Upgrade compatibility: pembaruan aplikasi tidak boleh menghilangkan konfigurasi klien.
+4. Auditability: setiap perubahan konfigurasi perlu mencatat siapa yang mengubah, kapan, dan apa yang berubah.
+Saya juga menyarankan membedakan dua hal:
+- Customization oleh administrator perusahaan melalui pengaturan.
+- Custom development oleh pengembang untuk kebutuhan khusus.
+Jangan berikan kemampuan mengubah arbitrary code atau menjalankan script bebas kepada administrator klien. Fleksibilitas bukan berarti memberikan akses untuk merusak sistem sendiri.
+Prompt C: Implementasi Customization Center
+FINANCE ENGINE ERP - CONFIGURATION-DRIVEN CUSTOMIZATION ARCHITECTURE
+Act as a Senior ERP Software Architect and Multi-Tenant SaaS Specialist.
+
+Implement a scalable customization system for the existing Finance Engine ERP.
+
+The system must allow each client/company to configure their ERP without creating a separate source code fork.
+1. COMPANY CONFIGURATION
+Allow authorized administrators to manage:
+- Company name.
+- Company logo.
+- Company address.
+- Company identity.
+- Theme.
+- Primary colors.
+- Currency.
+- Date and number formats.
+- Localization preferences.
+2. MODULE MANAGEMENT
+Create a configurable module manager.
+
+Modules should be enabled or disabled based on company configuration and subscription entitlements.
+
+Examples:
+- Finance.
+- Accounting.
+- Material Sales.
+- Inventory.
+- Service Management.
+- Procurement.
+- CRM.
+- Reporting.
+- Business Intelligence.
+Disabled modules must be inaccessible through both navigation and protected application endpoints.
+
+Do not treat hidden frontend navigation as sufficient authorization.
+3. CUSTOM FIELD MANAGEMENT
+Allow administrators to define custom fields for supported business entities.
+
+Support:
+- Text.
+- Number.
+- Date.
+- Boolean.
+- Single selection.
+- Multiple selection.
+Each field must have:
+- Unique identifier.
+- Field label.
+- Data type.
+- Validation rules.
+- Required status.
+- Display order.
+- Applicable entity.
+- Active/inactive status.
+Never allow arbitrary SQL or unsafe code execution through custom field definitions.
+4. WORKFLOW CONFIGURATION
+Build a configurable workflow system for supported processes.
+
+Allow configuration of:
+- Workflow name.
+- Triggering event.
+- Available statuses.
+- Approval levels.
+- Authorized roles.
+- Transition conditions.
+- Notifications.
+Prevent invalid workflow state transitions.
+
+Ensure posted financial transactions follow immutable accounting rules regardless of custom workflow settings.
+5. DOCUMENT CUSTOMIZATION
+Allow administrators to configure:
+- Invoice templates.
+- Quotation templates.
+- Purchase orders.
+- Service reports.
+- Work orders.
+- Payment receipts.
+Support logo, company identity, document numbering, and configurable display fields.
+6. DASHBOARD CUSTOMIZATION
+Allow users with appropriate permissions to:
+- Enable or disable dashboard widgets.
+- Rearrange widgets.
+- Configure displayed metrics.
+- Select reporting periods.
+- Choose Business Unit filters.
+All widgets must use actual authorized business data.
+7. CONFIGURATION ARCHITECTURE
+Separate configuration data from core business logic.
+
+Use a consistent configuration model.
+
+Support:
+- Company-specific settings.
+- Module entitlements.
+- Versioned configurations.
+- Safe default settings.
+- Configuration validation.
+- Backup and restoration.
+Preserve existing application compatibility.
+
+Do not introduce unnecessary architectural changes.
+8. SECURITY AND AUDIT
+Every configuration change must be auditable.
+
+Record:
+- Company identifier.
+- User identifier.
+- Changed configuration.
+- Previous value.
+- New value.
+- Timestamp.
+Implement server-side permission checks and company data isolation.
+9. DELIVERY
+First inspect the existing architecture and determine the safest implementation strategy.
+
+Produce a technical design before modifying the core database.
+
+Implement incrementally and test configuration isolation.
+
+Do not break existing company operations or financial records.
+
+The final result should allow multiple clients to use the same application core with different configurations and business requirements.
+
+
+
+
+
+6. Strategi pengembangan dan komersialisasi
+Saya menyarankan kamu tidak langsung mengerjakan seluruh fitur P0 sampai P3 sekaligus.
+
+Gunakan urutan berikut:
+Roadmap Finance Engine ERP
+1. Tahap 1: Technical Audit
+   
+   Temukan seluruh tombol mati, bug, kesalahan logika, ketidaksesuaian data, dan masalah arsitektur.
+   Prioritas tertinggi
+2. Tahap 2: Core Stabilization
+   
+   Perbaiki akuntansi, transaksi, database, Business Unit, hak akses, dan laporan.
+3. Tahap 3: UI/UX Redesign
+   
+   Implementasikan Liquid Glass, samakan referensi visual, serta pastikan semua komponen responsif.
+4. Tahap 4: ERP Expansion
+   
+   Lengkapi modul Material Sales, Service Management, Inventory, dan Business Intelligence berdasarkan kebutuhan klien.
+5. Tahap 5: Customization Center
+   
+   Bangun sistem konfigurasi perusahaan, module manager, custom fields, workflow, dan dashboard builder.
+6. Tahap 6: UAT & Deployment
+   
+   Jalankan pengujian bersama klien, dokumentasi, backup, security review, dan deployment.
+
+Bagaimana customization sebaiknya dijual?
+Saya menyarankan membagi penawaran menjadi tiga jenis.
+Jenis layanan	Cakupan
+Standard ERP	Fitur dan konfigurasi standar
+ERP Customization	Branding, modul, field, workflow, laporan
+Custom Development	Fitur baru, integrasi, dan perubahan business logic
+
+Biayanya juga sebaiknya dipisahkan antara lisensi sistem, biaya implementasi, pengembangan khusus, hosting/database jika disediakan, serta maintenance.
+
+Dengan begitu, ketika klien meminta penambahan fitur, kamu tidak perlu memberikan seluruh pengembangan secara gratis hanya karena mereka sudah membeli sistem.
+
+7. Penilaian akhir saya sebagai auditor
+Ada tiga hal yang menurut saya harus kamu prioritaskan.
+Prioritas 1: Keandalan ERP
+
+Jangan menjual sistem akuntansi sebelum perhitungan dan jurnalnya benar-benar teruji.
+
+Prioritas 2: Visual Quality
+
+Capai konsistensi visual seperti referensi tanpa mengorbankan keterbacaan dan fungsi.
+
+Prioritas 3: Customization Architecture
+
+Bangun sistem yang bisa melayani beberapa klien dengan kebutuhan berbeda tanpa memelihara banyak versi kode.
