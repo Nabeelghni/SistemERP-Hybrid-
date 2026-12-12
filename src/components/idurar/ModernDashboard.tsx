@@ -29,7 +29,6 @@ interface ModernDashboardProps {
   journals?: JournalEntry[];
   cashBankTxs?: CashBankTransaction[];
   onNavigate?: (module: string, submenu?: string) => void;
-  onOpenScanner?: () => void;
   activeSubmenu?: string;
   currentUser?: {
     username: string;
@@ -390,10 +389,6 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </div>
           </div>
 
-          <div className="pt-6 relative z-10 text-[10px] text-slate-400 flex items-center gap-1.5 font-medium">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-            <span>Terakhir Login: 5 Nov 2026 • 09:24 WIB</span>
-          </div>
         </div>
 
         {/* Card 2: Ringkasan Keuangan (30 Hari Terakhir, 3 Columns with Mini Sparklines) (Cols 5) */}
@@ -460,9 +455,6 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             <h3 className="text-xs font-black text-slate-700 tracking-tight">
               {activeTab === 'Pengeluaran' ? 'Rasio Beban' : activeTab === 'Pendapatan' ? 'Margin Pendapatan' : activeTab === 'Produk' ? 'Porsi Barang' : 'Profit Margin'}
             </h3>
-            <span className="text-[10px] font-bold text-emerald-600 px-2 py-0.5 rounded-full bg-emerald-50">
-              Target 40%
-            </span>
           </div>
 
           {/* Radial Donut Gauge SVG (Image 4 exact) */}
@@ -497,10 +489,6 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-[10px] font-semibold text-slate-400">Profit Margin</span>
               <span className="text-2xl font-black text-slate-900 tracking-tight">{gaugePct.toFixed(1)}%</span>
-              <div className="flex items-center gap-0.5 text-[11px] font-bold text-emerald-600">
-                <ArrowUpRight className="w-3 h-3" />
-                <span>+2.1%</span>
-              </div>
             </div>
           </div>
 

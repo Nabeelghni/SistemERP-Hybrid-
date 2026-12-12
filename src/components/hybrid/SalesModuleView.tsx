@@ -15,7 +15,8 @@ import {
   AlertCircle,
   Building,
 } from 'lucide-react';
-import { SalesOrder, Quote, Partner, BusinessUnit, SalesInvoice } from '../../types/idurarErp';
+import { SalesOrder, Quote, Partner, BusinessUnit, SalesInvoice, CatalogProduct } from '../../types/idurarErp';
+import { ProductPicker } from '../erp/ProductPicker';
 import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
 import { salesOrderStatus, soInvoiceStatus } from '../../store/hybridErpStore';
 
@@ -31,6 +32,7 @@ import { todayIso } from '../../utils/dateUtils';
 
 interface SalesModuleViewProps {
   activeSubmenu: string;
+  products?: CatalogProduct[];
   salesOrders: SalesOrder[];
   quotes: Quote[];
   partners: Partner[];
@@ -53,6 +55,7 @@ interface SalesModuleViewProps {
 
 export function SalesModuleView({
   activeSubmenu,
+  products = [],
   salesOrders,
   quotes,
   partners,
@@ -102,9 +105,9 @@ export function SalesModuleView({
   const [department, setDepartment] = useState('SALES');
   const [project, setProject] = useState('');
   const [itemName, setItemName] = useState('');
-  const [itemSku, setItemSku] = useState('SRV-COMM-01');
+  const [itemSku, setItemSku] = useState('');
   const [itemQty, setItemQty] = useState(1);
-  const [itemPrice, setItemPrice] = useState(1500000);
+  const [itemPrice, setItemPrice] = useState(0);
   const [itemBu, setItemBu] = useState<BusinessUnit>('SERVICE');
 
   const handleOpenDelivery = (order: SalesOrder) => {
@@ -127,10 +130,18 @@ export function SalesModuleView({
   const handleCreateOrderSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const partner = partners.find((p) => p.id === customerId);
+    if (!partner) {
+      setFormError('Pelanggan wajib dipilih.');
+      return;
+    }
+    if (!itemName.trim() || !itemSku.trim()) {
+      setFormError('Pilih produk dari katalog, atau isi nama dan SKU item baru.');
+      return;
+    }
     try {
       onCreateSalesOrder({
       customer_id: customerId,
-      customer_name: partner?.name || 'Pelanggan Enterprise',
+      customer_name: partner.name,
       order_date: orderDate,
       delivery_date: deliveryDate,
       division,
@@ -138,14 +149,13 @@ export function SalesModuleView({
       project,
       items: [
         {
-          name: itemName || 'Layanan Jasa Sanitasi & Pest Control',
-          sku: itemSku,
+          name: itemName.trim(),
+          sku: itemSku.trim(),
           qty: Number(itemQty),
           unit_price: Number(itemPrice),
           bu: itemBu,
         },
       ],
-      notes: 'Pesanan resmi terdaftar melalui Sales Order Wizard.',
       });
     } catch (err) {
       setFormError((err as Error).message);
@@ -575,17 +585,18 @@ export function SalesModuleView({
                 <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
                   Item Pesanan Penjualan
                 </p>
-                <div>
-                  <label className="text-xs text-zinc-600 block mb-1">Deskripsi Item</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Contoh: Paket Sanitasi Rodent & Termite Control"
-                    value={itemName}
-                    onChange={(e) => setItemName(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
+                <ProductPicker
+                  id="so-product"
+                  products={products}
+                  side="sell"
+                  value={{ name: itemName, sku: itemSku }}
+                  onChange={(line) => {
+                    setItemName(line.name);
+                    setItemSku(line.sku);
+                    if (line.unit_price !== undefined) setItemPrice(line.unit_price);
+                    if (line.bu) setItemBu(line.bu);
+                  }}
+                />
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className="text-xs text-zinc-600 block mb-1">Jumlah (Qty)</label>

@@ -17,7 +17,8 @@ import {
   Activity,
   Layers,
 } from 'lucide-react';
-import { CashBankTransaction, ChartOfAccount, BusinessUnit, CashInAdvance, BankReconciliationRecord } from '../../types/idurarErp';
+import { CashBankTransaction, ChartOfAccount, BusinessUnit, CashInAdvance, BankReconciliationRecord, JournalEntry } from '../../types/idurarErp';
+import { monthlyCashFlow } from '../../store/hybridErpStore';
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
@@ -29,6 +30,7 @@ interface CashBankViewProps {
   cashAdvances?: CashInAdvance[];
   bankReconciliations?: BankReconciliationRecord[];
   coa: ChartOfAccount[];
+  journals?: JournalEntry[];
   currencySymbol: string;
   onToggleReconcile?: (id: string) => void;
   onCreateTransaction: (payload: {
@@ -50,12 +52,13 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
   cashAdvances = [],
   bankReconciliations = [],
   coa,
+  journals = [],
   currencySymbol = 'Rp',
   onCreateTransaction,
   onToggleReconcile,
 }) => {
   const [showModal, setShowModal] = useState(false);
-  const [statementBalance, setStatementBalance] = useState(85200000);
+  const [statementBalance, setStatementBalance] = useState(0);
   const [txType, setTxType] = useState<'IN' | 'OUT'>('OUT');
   const [bankAccount, setBankAccount] = useState('1-1100'); // Kas Operasional
   const [offsetAccount, setOffsetAccount] = useState('6-2000'); // Beban Listrik
@@ -75,14 +78,12 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
   const formatVal = (val: number) => formatMoneyRealtime(val, currencySymbol);
 
   // Cashflow comparison data (Requested: grafik perbandingan kas & bank)
-  const monthlyCashflowCompare = [
-    { month: 'Jun', inFlow: 42500000, outFlow: 28900000 },
-    { month: 'Jul', inFlow: 48200000, outFlow: 32400000 },
-    { month: 'Agu', inFlow: 53600000, outFlow: 36100000 },
-    { month: 'Sep', inFlow: 49700000, outFlow: 31800000 },
-    { month: 'Okt', inFlow: 61500000, outFlow: 38200000 },
-    { month: 'Nov', inFlow: 69600000, outFlow: 41500000 },
-  ];
+  const lastMonth = journals.reduce((max, j) => (j.date.slice(0, 7) > max ? j.date.slice(0, 7) : max), todayIso().slice(0, 7));
+  const monthlyCashflowCompare = monthlyCashFlow(journals, lastMonth);
+  const chartMax = Math.max(1, ...monthlyCashflowCompare.flatMap((m) => [m.inFlow, m.outFlow]));
+  const avgNet = monthlyCashflowCompare.reduce((sum, m) => sum + m.inFlow - m.outFlow, 0) / monthlyCashflowCompare.length;
+  const avgOut = monthlyCashflowCompare.reduce((sum, m) => sum + m.outFlow, 0) / monthlyCashflowCompare.length;
+  const monthName = (ym: string) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'short' });
 
   const handleOpenModal = (type: 'IN' | 'OUT') => {
     setTxType(type);
@@ -323,23 +324,23 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
                   <div className="w-full flex items-end justify-center gap-1 h-28">
                     <div
                       className="w-4 bg-emerald-500 rounded-t-sm transition-all hover:brightness-110"
-                      style={{ height: `${(m.inFlow / 75000000) * 100}%` }}
+                      style={{ height: `${(m.inFlow / chartMax) * 100}%` }}
                       title={`Masuk: ${formatVal(m.inFlow)}`}
                     />
                     <div
                       className="w-4 bg-rose-400 rounded-t-sm transition-all hover:brightness-110"
-                      style={{ height: `${(m.outFlow / 75000000) * 100}%` }}
+                      style={{ height: `${(m.outFlow / chartMax) * 100}%` }}
                       title={`Keluar: ${formatVal(m.outFlow)}`}
                     />
                   </div>
-                  <span className="text-[10px] font-bold text-zinc-600">{m.month}</span>
+                  <span className="text-[10px] font-bold text-zinc-600">{monthName(m.month)}</span>
                 </div>
               ))}
             </div>
 
             <div className="pt-2 flex items-center justify-between text-xs text-zinc-600">
-              <span>Ketahanan Kas Operasional: <strong className="text-emerald-600">4.2 Bulan Aman</strong></span>
-              <span className="text-[11px] text-zinc-400">Rata-rata Surplus: +{formatVal(20900000)}/bln</span>
+              <span>Ketahanan kas: <strong className="text-emerald-600">{avgOut > 0 ? `${(totalLiquid / avgOut).toFixed(1)} bulan pengeluaran` : 'belum ada pengeluaran'}</strong></span>
+              <span className="text-[11px] text-zinc-400">Rata-rata bersih 6 bulan: {avgNet >= 0 ? '+' : ''}{formatVal(avgNet)}/bln</span>
             </div>
           </div>
         </div>

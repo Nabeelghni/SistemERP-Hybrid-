@@ -359,3 +359,18 @@ test('Recurring journals: monthly dates keep the day, clamp at month end, and po
   assert.deepStrictEqual(dueRecurringRuns({ ...schedule, next_run: '2027-02-28', day: 31 }, '2027-04-01'), ['2027-02-28', '2027-03-31']);
   assert.strictEqual(dueRecurringRuns({ ...schedule, next_run: '2020-01-01' }, '2026-12-12').length, 12);
 });
+
+import { monthlyCashFlow } from '../src/store/hybridErpStore';
+
+test('Cash flow chart: monthly in/out from posted journals, transfers between cash accounts not counted', () => {
+  const j = (date: string, lines: [string, number, number][]) => ({ date, is_posted: true, lines: lines.map(([account_code, debit, credit]) => ({ account_code, debit, credit })) }) as any;
+  const rows = monthlyCashFlow([
+    j('2026-11-05', [['1-1200', 1_000_000, 0], ['1-1300', 0, 1_000_000]]),
+    j('2026-11-10', [['6-1000', 300_000, 0], ['1-1100', 0, 300_000]]),
+    j('2026-11-12', [['1-1100', 200_000, 0], ['1-1200', 0, 200_000]]),
+    j('2026-04-01', [['1-1200', 9, 0], ['4-1000', 0, 9]]),
+  ], '2026-11', 6);
+  assert.deepStrictEqual(rows.map((r) => r.month), ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']);
+  assert.deepStrictEqual(rows[5], { month: '2026-11', inFlow: 1_000_000, outFlow: 300_000 });
+  assert.strictEqual(rows.reduce((s, r) => s + r.inFlow, 0), 1_000_000);
+});

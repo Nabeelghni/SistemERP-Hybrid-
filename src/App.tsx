@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useIdurarErp } from './store/hybridErpStore';
+import { useIdurarErp, agingReportDate } from './store/hybridErpStore';
+import { todayIso } from './utils/dateUtils';
 import { displaySymbol, setDisplayRate, useForexExchangeRates } from './utils/currencyUtils';
 import { GlassSidebar } from './components/hybrid/GlassSidebar';
 import { GlassHeader } from './components/hybrid/GlassHeader';
@@ -16,13 +17,13 @@ import { ProcurementView } from './components/hybrid/ProcurementView';
 import { SalesModuleView } from './components/hybrid/SalesModuleView';
 import { DatabaseView } from './components/hybrid/DatabaseView';
 import { CustomizationHub } from './components/idurar/CustomizationHub';
+import { AppLauncher, visibleApps } from './components/erp/AppLauncher';
 import { AccessAdmin } from './components/auth/AccessAdmin';
 import { ProfileView } from './components/auth/ProfileView';
 import { AuditLogView } from './components/auth/AuditLogView';
 import { ProductsView } from './components/hybrid/ProductsView';
 import { SearchRecord } from './components/hybrid/SearchPalette';
 import { ROLE_LABEL, canUseEmail, normalizeRole } from './auth/access';
-import { SmartScannerModal } from './components/idurar/SmartScannerModal';
 import { LoginView } from './components/auth/LoginView';
 import { SystemGuideView } from './components/guide/SystemGuideView';
 import { stockOnHand } from './store/productCatalog';
@@ -170,7 +171,6 @@ export default function App() {
     };
   });
 
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const role = normalizeRole(currentUser.role);
 
@@ -373,6 +373,7 @@ export default function App() {
 
         {/* View Router */}
         <main className="flex-1 min-w-0 overflow-x-hidden pb-16">
+          {activeModule === 'dashboard' && <AppLauncher apps={visibleApps(allowedNav, packageIds)} onOpen={handleNavigate} />}
           {activeModule === 'dashboard' && (
             <ModernDashboard
               currencySymbol={currencySymbol}
@@ -384,7 +385,6 @@ export default function App() {
               glassStyle={glassStyle}
               onSelectGlassStyle={setGlassStyle}
               onNavigate={handleNavigate}
-              onOpenScanner={() => setIsScannerOpen(true)}
               activeSubmenu={activeSubmenu}
               currentUser={{
                 username: currentUser.username,
@@ -459,11 +459,13 @@ export default function App() {
               fxItems={fxItems}
               onPostDebitNote={postApDebitNote}
               onRevalueFx={revalueFx}
+              reportDate={agingReportDate(activePeriod, todayIso())}
             />
           )}
 
           {activeModule === 'ar' && (
             <ReceivablesView
+              products={products}
               activeSubmenu={activeSubmenu}
               invoices={invoices}
               partners={partners}
@@ -477,12 +479,14 @@ export default function App() {
               fxItems={fxItems}
               onPostCreditNote={postArCreditNote}
               onRevalueFx={revalueFx}
+              reportDate={agingReportDate(activePeriod, todayIso())}
             />
           )}
 
           {activeModule === 'cb' && (
             <CashBankView
               activeSubmenu={activeSubmenu}
+              journals={journals}
               cashBankTxs={cashBankTxs}
               cashAdvances={cashAdvances}
               bankReconciliations={bankReconciliations}
@@ -517,6 +521,7 @@ export default function App() {
           {activeModule === 'sales' && (
             <SalesModuleView
               activeSubmenu={activeSubmenu}
+              products={products}
               salesOrders={salesOrders}
               quotes={quotes}
               partners={partners}
@@ -669,16 +674,6 @@ export default function App() {
         context={copilotBooks}
       />
 
-      {/* OCR Scanner Modal */}
-      <SmartScannerModal
-        isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
-        coa={coa}
-        currencySymbol={currencySymbol}
-        onSaveDocument={(_doc) => {
-          setIsScannerOpen(false);
-        }}
-      />
     </div>
   );
 }

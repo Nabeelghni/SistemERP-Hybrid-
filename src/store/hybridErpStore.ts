@@ -938,6 +938,28 @@ export const dueRecurringRuns = (schedule: RecurringJournal, today: string, cap 
   return runs;
 };
 
+// Cash and bank accounts (1-1100 .. 1-1299). Monthly inflow/outflow from posted journals; a transfer between two
+// cash accounts nets to zero inside its journal and is not counted.
+export const isCashAccount = (code: string) => /^1-1[12]\d\d$/.test(code);
+export const monthlyCashFlow = (journals: JournalEntry[], endMonth: string, months = 6) => {
+  const keys: string[] = [];
+  const [y, m] = endMonth.split('-').map(Number);
+  for (let i = months - 1; i >= 0; i -= 1) {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    keys.push(d.toISOString().slice(0, 7));
+  }
+  const rows = keys.map((month) => ({ month, inFlow: 0, outFlow: 0 }));
+  journals.forEach((j) => {
+    if (!j.is_posted) return;
+    const row = rows.find((r) => r.month === j.date.slice(0, 7));
+    if (!row) return;
+    const net = j.lines.filter((l) => isCashAccount(l.account_code)).reduce((sum, l) => sum + l.debit - l.credit, 0);
+    if (net > 0) row.inFlow = roundMoney(row.inFlow + net);
+    else if (net < 0) row.outFlow = roundMoney(row.outFlow - net);
+  });
+  return rows;
+};
+
 // Reversal: same accounts, debit and credit swapped.
 export const reversalLines = (lines: { account_code: string; debit: number; credit: number; bu_code?: BusinessUnit; memo?: string }[]) =>
   lines.map((l) => ({ account_code: l.account_code, bu_code: l.bu_code, memo: l.memo, debit: l.credit, credit: l.debit }));

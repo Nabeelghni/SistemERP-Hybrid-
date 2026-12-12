@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   FileText,
 } from 'lucide-react';
-import { SalesInvoice, Partner, AgingBucket, BusinessUnit, FxOpenItem } from '../../types/idurarErp';
+import { SalesInvoice, Partner, AgingBucket, BusinessUnit, FxOpenItem, CatalogProduct } from '../../types/idurarErp';
+import { ProductPicker } from '../erp/ProductPicker';
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
@@ -27,6 +28,7 @@ import { CashBankTransaction, JournalEntry } from '../../types/idurarErp';
 
 interface ReceivablesViewProps {
   activeSubmenu?: string;
+  products?: CatalogProduct[];
   invoices: SalesInvoice[];
   partners: Partner[];
   agingAR: AgingBucket;
@@ -47,10 +49,12 @@ interface ReceivablesViewProps {
   journals?: JournalEntry[];
   onCancelInvoice?: (invoiceId: string, reason: string, date: string) => { ok: boolean; error?: string };
   onRevalueFx?: (side: 'AP' | 'AR', rate: number, date: string) => { ok: boolean; error?: string };
+  reportDate?: string; // aging and revaluation date: end of the active period, or today while it is open
 }
 
 export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   activeSubmenu = 'ar-invoices',
+  products = [],
   invoices,
   partners,
   agingAR,
@@ -63,6 +67,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   journals = [],
   onCancelInvoice,
   onRevalueFx,
+  reportDate = todayIso(),
 }) => {
   const [cancelDoc, setCancelDoc] = useState<SalesInvoice | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -83,7 +88,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   const [invDate, setInvDate] = useState(() => todayIso());
   const [invDueDate, setInvDueDate] = useState(() => todayIso(30));
   const [invItems, setInvItems] = useState([
-    { name: 'Paket Termite Elimination Treatment', sku: 'SRV-TERM-01', qty: 1, unit_price: 2500000, bu: 'SERVICE' as BusinessUnit },
+    { name: '', sku: '', qty: 1, unit_price: 0, bu: 'SERVICE' as BusinessUnit },
   ]);
 
   // Credit notes are read from the ledger: every posted 'Nota kredit piutang' journal.
@@ -136,14 +141,21 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const partner = partners.find((p) => p.id === clientId);
+    if (!partner) {
+      setFormError('Pelanggan wajib dipilih.');
+      return;
+    }
+    if (invItems.some((it) => !it.name.trim() || !it.sku.trim())) {
+      setFormError('Pilih produk dari katalog, atau isi nama dan SKU item baru.');
+      return;
+    }
     try {
       onCreateInvoice({
         client_id: clientId,
-        client_name: partner?.name || 'Pelanggan Enterprise',
+        client_name: partner.name,
         date: invDate,
         due_date: invDueDate,
-        items: invItems,
-        notes: 'Faktur Penjualan diterbitkan via HYBRID ERP.',
+        items: invItems.map((it) => ({ ...it, name: it.name.trim(), sku: it.sku.trim() })),
       });
     } catch (err) {
       setFormError((err as Error).message);
@@ -351,7 +363,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
               <tbody className="divide-y divide-zinc-100">
                 {Array.from(invoices.filter((item) => item.due_amount > 0).reduce((map, item) => {
                   const row = map.get(item.client_name) || { current: 0, d30: 0, d60: 0, d90: 0, d90p: 0 };
-                  const diff = Math.floor((new Date('2026-11-06').getTime() - new Date(item.due_date).getTime()) / 86400000);
+                  const diff = Math.floor((new Date(reportDate).getTime() - new Date(item.due_date).getTime()) / 86400000);
                   if (diff <= 0) row.current += item.due_amount;
                   else if (diff <= 30) row.d30 += item.due_amount;
                   else if (diff <= 60) row.d60 += item.due_amount;
@@ -391,7 +403,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
             <button
               onClick={() => {
                 try {
-                  const result = onRevalueFx?.('AR', fxRate, '2026-11-30');
+                  const result = onRevalueFx?.('AR', fxRate, reportDate);
                   setActionMessage(result?.ok ? 'Jurnal revaluasi piutang USD masuk ke 1-1300, 7-1100, dan 8-1100.' : result?.error || 'Revaluasi ditolak.');
                 } catch (error) {
                   setActionMessage(error instanceof Error ? error.message : 'Revaluasi ditolak.');
@@ -601,21 +613,19 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                  Item Layanan / Barang
-                </label>
-                <input
-                  type="text"
-                  value={invItems[0].name}
-                  onChange={(e) => {
-                    const updated = [...invItems];
-                    updated[0].name = e.target.value;
-                    setInvItems(updated);
-                  }}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200"
-                />
-              </div>
+              <ProductPicker
+                id="inv-product"
+                products={products}
+                side="sell"
+                value={{ name: invItems[0].name, sku: invItems[0].sku }}
+                onChange={(line) => setInvItems([{
+                  ...invItems[0],
+                  name: line.name,
+                  sku: line.sku,
+                  unit_price: line.unit_price ?? invItems[0].unit_price,
+                  bu: line.bu ?? invItems[0].bu,
+                }])}
+              />
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
@@ -624,9 +634,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                     type="number"
                     value={invItems[0].qty}
                     onChange={(e) => {
-                      const updated = [...invItems];
-                      updated[0].qty = Number(e.target.value);
-                      setInvItems(updated);
+                      setInvItems([{ ...invItems[0], qty: Number(e.target.value) }]);
                     }}
                     min={1}
                     className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 font-mono"
@@ -640,9 +648,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                     type="number"
                     value={invItems[0].unit_price}
                     onChange={(e) => {
-                      const updated = [...invItems];
-                      updated[0].unit_price = Number(e.target.value);
-                      setInvItems(updated);
+                      setInvItems([{ ...invItems[0], unit_price: Number(e.target.value) }]);
                     }}
                     className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 font-mono"
                   />
@@ -652,9 +658,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                   <select
                     value={invItems[0].bu}
                     onChange={(e) => {
-                      const updated = [...invItems];
-                      updated[0].bu = e.target.value as BusinessUnit;
-                      setInvItems(updated);
+                      setInvItems([{ ...invItems[0], bu: e.target.value as BusinessUnit }]);
                     }}
                     className="w-full text-xs px-2 py-2 rounded-xl border border-zinc-200 bg-white"
                   >

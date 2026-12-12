@@ -38,6 +38,7 @@ interface PayablesViewProps {
   fxItems?: FxOpenItem[];
   onPostDebitNote?: (billId: string, amount: number, reason: string) => { ok: boolean; error?: string };
   onRevalueFx?: (side: 'AP' | 'AR', rate: number, date: string) => { ok: boolean; error?: string };
+  reportDate?: string; // aging and revaluation date: end of the active period, or today while it is open
   coa?: ChartOfAccount[];
   taxRate?: number;
   paymentTermDays?: number;
@@ -58,6 +59,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
   fxItems = [],
   onPostDebitNote,
   onRevalueFx,
+  reportDate = todayIso(),
   coa = [],
   taxRate = 11,
   paymentTermDays = 30,
@@ -323,7 +325,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
               <tbody className="divide-y divide-zinc-100 font-mono">
                 {Array.from(purchaseInvoices.filter((item) => item.due_amount > 0).reduce((map, item) => {
                   const row = map.get(item.vendor_name) || { current: 0, d30: 0, d60: 0, d90: 0, d90p: 0 };
-                  const diff = Math.floor((new Date('2026-11-06').getTime() - new Date(item.due_date).getTime()) / 86400000);
+                  const diff = Math.floor((new Date(reportDate).getTime() - new Date(item.due_date).getTime()) / 86400000);
                   if (diff <= 0) row.current += item.due_amount;
                   else if (diff <= 30) row.d30 += item.due_amount;
                   else if (diff <= 60) row.d60 += item.due_amount;
@@ -365,7 +367,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
             <button
               onClick={() => {
                 try {
-                  const result = onRevalueFx?.('AP', fxRate, '2026-11-30');
+                  const result = onRevalueFx?.('AP', fxRate, reportDate);
                   setActionMessage(result?.ok ? 'Jurnal revaluasi utang USD masuk ke 2-1100, 7-1100, dan 8-1100.' : result?.error || 'Revaluasi ditolak.');
                 } catch (error) {
                   setActionMessage(error instanceof Error ? error.message : 'Revaluasi ditolak.');

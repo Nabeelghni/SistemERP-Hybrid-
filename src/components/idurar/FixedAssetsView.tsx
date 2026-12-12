@@ -25,7 +25,7 @@ export const FixedAssetsView: React.FC<FixedAssetsViewProps> = ({ assets, curren
     cost: 0,
     salvage: 0,
     usefulLifeMonths: 60,
-    acquired_date: '2026-11-06',
+    acquired_date: todayIso(),
   });
 
   const act = (work: () => { ok: boolean; error?: string; amount?: number }, success: string) => {
