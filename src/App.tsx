@@ -428,6 +428,7 @@ export default function App() {
               agingAP={agingAP}
               currencySymbol={currencySymbol}
               onPayBill={payPurchaseInvoice}
+              cashBankTxs={cashBankTxs}
               coa={coa}
               taxRate={businessPrefs.taxRate}
               paymentTermDays={businessPrefs.paymentTermDays}
@@ -447,6 +448,7 @@ export default function App() {
               currencySymbol={currencySymbol}
               onCreateInvoice={createSalesInvoice}
               onReceivePayment={receiveInvoicePayment}
+              cashBankTxs={cashBankTxs}
               fxItems={fxItems}
               onPostCreditNote={postArCreditNote}
               onRevalueFx={revalueFx}

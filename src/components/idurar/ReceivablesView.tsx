@@ -20,6 +20,8 @@ import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
 import { todayIso } from '../../utils/dateUtils';
+import { PartnerStatement } from './PartnerStatement';
+import { CashBankTransaction } from '../../types/idurarErp';
 
 interface ReceivablesViewProps {
   activeSubmenu?: string;
@@ -39,6 +41,7 @@ interface ReceivablesViewProps {
   onReceivePayment: (invoiceId: string, amount: number, paymentAccount: string, paymentDate?: string) => { ok: boolean; error?: string };
   fxItems?: FxOpenItem[];
   onPostCreditNote?: (invoiceId: string, amount: number, reason: string) => { ok: boolean; error?: string };
+  cashBankTxs?: CashBankTransaction[];
   onRevalueFx?: (side: 'AP' | 'AR', rate: number, date: string) => { ok: boolean; error?: string };
 }
 
@@ -52,6 +55,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   onReceivePayment,
   fxItems = [],
   onPostCreditNote,
+  cashBankTxs = [],
   onRevalueFx,
 }) => {
   const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
@@ -339,76 +343,19 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
 
       {/* VIEW SUB-MENU: STATEMENT OF ACCOUNT (Pelanggan) */}
       {activeSubmenu === 'ar-statement' && (
-        <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-xs p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
-            <div>
-              <h3 className="text-sm font-bold text-zinc-900">Statement of Account (Rekening Koran Pelanggan)</h3>
-              <p className="text-xs text-zinc-400">Kartu piutang, mutasi penagihan dan histori pembayaran per klien</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-zinc-500 font-medium">Pilih Pelanggan:</span>
-              <select
-                value={selectedClientForStatement}
-                onChange={(e) => setSelectedClientForStatement(e.target.value)}
-                className="text-xs px-3 py-1.5 rounded-xl border border-zinc-200 font-semibold text-zinc-800"
-              >
-                {partners.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 p-3 rounded-xl bg-zinc-50 border border-zinc-200/60 text-xs font-mono">
-            <div>
-              <span className="text-[10px] text-zinc-400 block uppercase font-sans">Saldo Piutang Awal</span>
-              <span className="font-bold text-zinc-800">{fmt(0)}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-zinc-400 block uppercase font-sans">Total Faktur Diterbitkan</span>
-              <span className="font-bold text-emerald-600">{fmt(14500000)}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-zinc-400 block uppercase font-sans">Sisa Piutang Berjalan</span>
-              <span className="font-bold text-amber-600">{fmt(8250000)}</span>
-            </div>
-          </div>
-
-          <div className="border border-zinc-100 rounded-xl overflow-hidden">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px] font-sans">
-                <tr>
-                  <th className="py-2.5 px-3">Tanggal</th>
-                  <th className="py-2.5 px-3">No. Dokumen</th>
-                  <th className="py-2.5 px-3">Deskripsi Transaksi</th>
-                  <th className="py-2.5 px-3 text-right">Debit (Penagihan)</th>
-                  <th className="py-2.5 px-3 text-right">Kredit (Pelunasan)</th>
-                  <th className="py-2.5 px-3 text-right">Saldo Piutang</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                <tr>
-                  <td className="py-2.5 px-3 text-zinc-600">2026-10-18</td>
-                  <td className="py-2.5 px-3 font-bold text-emerald-700">INV-2026-001</td>
-                  <td className="py-2.5 px-3 font-sans text-zinc-700">Penjualan Pest Control Chemical Drum 200L</td>
-                  <td className="py-2.5 px-3 text-right text-emerald-600 font-bold">14.500.000</td>
-                  <td className="py-2.5 px-3 text-right text-zinc-400">-</td>
-                  <td className="py-2.5 px-3 text-right font-bold text-zinc-900">14.500.000</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 px-3 text-zinc-600">2026-10-28</td>
-                  <td className="py-2.5 px-3 font-bold text-blue-700">REC-2026-081</td>
-                  <td className="py-2.5 px-3 font-sans text-zinc-700">Penerimaan Kas Termin 1 Rekening Mandiri</td>
-                  <td className="py-2.5 px-3 text-right text-zinc-400">-</td>
-                  <td className="py-2.5 px-3 text-right text-blue-600 font-bold">6.250.000</td>
-                  <td className="py-2.5 px-3 text-right font-bold text-zinc-900">8.250.000</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <PartnerStatement
+          title="Rekening pelanggan"
+          subtitle="Faktur, pelunasan, dan sisa piutang per pelanggan"
+          partnerLabel="Pelanggan"
+          chargeLabel="Ditagih"
+          settleLabel="Diterima"
+          partners={partners.filter((p) => p.type === 'CUSTOMER')}
+          selectedId={selectedClientForStatement}
+          onSelect={setSelectedClientForStatement}
+          docs={invoices.filter((i) => i.client_id === selectedClientForStatement)}
+          cashRows={cashBankTxs.filter((tx) => tx.type === 'IN')}
+          fmt={fmt}
+        />
       )}
 
       {/* VIEW SUB-MENU: AGING ANALYSIS SCHEDULE (Matrix Table) */}

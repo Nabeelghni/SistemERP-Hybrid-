@@ -22,6 +22,8 @@ import { formatMoneyRealtime } from '../../utils/currencyUtils';
 import { todayIso } from '../../utils/dateUtils';
 import { ChartOfAccount } from '../../types/idurarErp';
 import { DirectBillModal, DirectBillPayload } from './DirectBillModal';
+import { PartnerStatement } from './PartnerStatement';
+import { CashBankTransaction } from '../../types/idurarErp';
 
 interface PayablesViewProps {
   activeSubmenu?: string;
@@ -38,6 +40,7 @@ interface PayablesViewProps {
   taxRate?: number;
   paymentTermDays?: number;
   onCreateDirectBill?: (payload: DirectBillPayload) => { ok: boolean; error?: string };
+  cashBankTxs?: CashBankTransaction[];
 }
 
 export const PayablesView: React.FC<PayablesViewProps> = ({
@@ -55,6 +58,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
   taxRate = 11,
   paymentTermDays = 30,
   onCreateDirectBill,
+  cashBankTxs = [],
 }) => {
   const [showDirectBill, setShowDirectBill] = useState(false);
   const [billNotice, setBillNotice] = useState<string | null>(null);
@@ -308,76 +312,19 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
 
       {/* VIEW SUB-MENU: STATEMENT OF ACCOUNT (Rekening Pemasok) */}
       {activeSubmenu === 'ap-statement' && (
-        <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-xs p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
-            <div>
-              <h3 className="text-sm font-bold text-zinc-900">Statement of Account (Rekening Koran Pemasok)</h3>
-              <p className="text-xs text-zinc-400">Riwayat transaksi faktur, pembayaran, dan saldo berjalan per vendor</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-zinc-500 font-medium">Pilih Vendor:</span>
-              <select
-                value={selectedVendorForStatement}
-                onChange={(e) => setSelectedVendorForStatement(e.target.value)}
-                className="text-xs px-3 py-1.5 rounded-xl border border-zinc-200 font-semibold text-zinc-800"
-              >
-                {partners.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 p-3 rounded-xl bg-zinc-50 border border-zinc-200/60 text-xs">
-            <div>
-              <span className="text-[10px] text-zinc-400 block uppercase">Saldo Awal</span>
-              <span className="font-mono font-bold text-zinc-800">{fmt(0)}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-zinc-400 block uppercase">Total Faktur Pembelian</span>
-              <span className="font-mono font-bold text-rose-600">{fmt(14700000)}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-zinc-400 block uppercase">Saldo Akhir Terutang</span>
-              <span className="font-mono font-bold text-zinc-900">{fmt(8500000)}</span>
-            </div>
-          </div>
-
-          <div className="border border-zinc-100 rounded-xl overflow-hidden">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
-                <tr>
-                  <th className="py-2.5 px-3">Tanggal</th>
-                  <th className="py-2.5 px-3">Dokumen</th>
-                  <th className="py-2.5 px-3">Keterangan</th>
-                  <th className="py-2.5 px-3 text-right">Debit (Bayar)</th>
-                  <th className="py-2.5 px-3 text-right">Kredit (Tagihan)</th>
-                  <th className="py-2.5 px-3 text-right">Saldo Terutang</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 font-mono">
-                <tr>
-                  <td className="py-2.5 px-3 text-zinc-600">2026-10-15</td>
-                  <td className="py-2.5 px-3 font-bold text-rose-700">BILL-2026-001</td>
-                  <td className="py-2.5 px-3 text-zinc-700 font-sans">Pengadaan Bahan Kimia Termisida</td>
-                  <td className="py-2.5 px-3 text-right text-zinc-400">-</td>
-                  <td className="py-2.5 px-3 text-right text-rose-600">14.700.000</td>
-                  <td className="py-2.5 px-3 text-right font-bold text-zinc-900">14.700.000</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 px-3 text-zinc-600">2026-10-25</td>
-                  <td className="py-2.5 px-3 font-bold text-emerald-700">PAY-2026-092</td>
-                  <td className="py-2.5 px-3 text-zinc-700 font-sans">Pelunasan Termin 1 via Transfer Bank BCA</td>
-                  <td className="py-2.5 px-3 text-right text-emerald-600">6.200.000</td>
-                  <td className="py-2.5 px-3 text-right text-zinc-400">-</td>
-                  <td className="py-2.5 px-3 text-right font-bold text-zinc-900">8.500.000</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <PartnerStatement
+          title="Rekening pemasok"
+          subtitle="Tagihan, pembayaran, dan saldo berjalan per pemasok"
+          partnerLabel="Pemasok"
+          chargeLabel="Tagihan"
+          settleLabel="Dibayar"
+          partners={partners.filter((p) => p.type === 'VENDOR')}
+          selectedId={selectedVendorForStatement}
+          onSelect={setSelectedVendorForStatement}
+          docs={purchaseInvoices.filter((b) => b.vendor_id === selectedVendorForStatement)}
+          cashRows={cashBankTxs.filter((tx) => tx.type === 'OUT')}
+          fmt={fmt}
+        />
       )}
 
       {/* VIEW SUB-MENU: AGING ANALYSIS REPORT TABLE */}

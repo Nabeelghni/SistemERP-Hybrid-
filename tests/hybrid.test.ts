@@ -227,3 +227,16 @@ test('F-03: stock counts goods at receipt, not again when the receipt is billed'
   };
   assert.strictEqual(stockOnHand(product, sources, []), 6 + 2 - 3);
 });
+
+import { partnerStatement } from '../src/store/hybridErpStore';
+
+test('F-05: partner statement runs from real documents, payments and notes', () => {
+  const docs = [{ number: 'INV-1', date: '2026-12-01', total: 1000, due_amount: 500 }];
+  const cash = [{ tx_number: 'BKM-1', date: '2026-12-05', amount: 400, reference: 'INV-1' }];
+  const st = partnerStatement(docs, cash);
+  assert.deepStrictEqual(st.rows.map((r) => r.balance), [1000, 600, 500]);
+  assert.strictEqual(st.rows[2].settle, 100);
+  assert.strictEqual(st.balance, 500);
+  assert.strictEqual(st.charged, 1000);
+  assert.strictEqual(st.settled, 500);
+});

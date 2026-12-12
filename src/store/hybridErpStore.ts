@@ -815,6 +815,34 @@ export const unbilledReceipt = <T extends PoLine>(items: T[]) => {
   return { lines, subtotal: roundMoney(lines.reduce((sum, it) => sum + it.billQty * it.unit_price, 0)) };
 };
 
+export type StatementRow = { date: string; doc: string; desc: string; charge: number; settle: number; balance: number };
+
+// Statement of account built from the documents themselves, so it always ends at what is still owed.
+// Settlements come from cash rows referencing the document; anything else that reduced it (credit/debit notes) shows as an adjustment.
+export const partnerStatement = (
+  docs: { number: string; date: string; total: number; due_amount: number }[],
+  cashRows: { tx_number: string; date: string; amount: number; reference?: string }[],
+) => {
+  const events: Omit<StatementRow, 'balance'>[] = [];
+  docs.forEach((doc) => {
+    events.push({ date: doc.date, doc: doc.number, desc: 'Faktur / tagihan', charge: doc.total, settle: 0 });
+    const paid = cashRows.filter((r) => r.reference === doc.number);
+    paid.forEach((r) => events.push({ date: r.date, doc: r.tx_number, desc: `Pembayaran ${doc.number}`, charge: 0, settle: r.amount }));
+    const other = roundMoney(doc.total - doc.due_amount - paid.reduce((sum, r) => sum + r.amount, 0));
+    if (Math.abs(other) >= 0.01) {
+      const last = [doc.date, ...paid.map((r) => r.date)].sort().at(-1)!;
+      events.push({ date: last, doc: doc.number, desc: other > 0 ? `Nota / penyesuaian ${doc.number}` : `Koreksi ${doc.number}`, charge: other < 0 ? -other : 0, settle: other > 0 ? other : 0 });
+    }
+  });
+  events.sort((a, b) => a.date.localeCompare(b.date));
+  let balance = 0;
+  const rows: StatementRow[] = events.map((e) => {
+    balance = roundMoney(balance + e.charge - e.settle);
+    return { ...e, balance };
+  });
+  return { rows, charged: roundMoney(events.reduce((s2, e) => s2 + e.charge, 0)), settled: roundMoney(events.reduce((s2, e) => s2 + e.settle, 0)), balance };
+};
+
 let idCounter = 0;
 const uid = (prefix: string) => `${prefix}-${Date.now()}-${(idCounter += 1)}`;
 
