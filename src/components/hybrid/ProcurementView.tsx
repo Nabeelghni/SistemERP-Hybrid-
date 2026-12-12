@@ -20,6 +20,7 @@ import { ExportDropdown } from './ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
 import { todayIso } from '../../utils/dateUtils';
+import { PurchaseOrderActions } from './PurchaseOrderActions';
 
 interface ProcurementViewProps {
   activeSubmenu: string;
@@ -43,6 +44,10 @@ interface ProcurementViewProps {
     amount: number;
     description: string;
   }) => void;
+  taxRate?: number;
+  paymentTermDays?: number;
+  onReceivePO?: (poId: string, qtyMap: Record<string, number>, date: string) => { ok: boolean; error?: string; number?: string };
+  onBillPO?: (poId: string, payload: { number: string; date: string; due_date: string; withTax: boolean }) => { ok: boolean; error?: string };
 }
 
 export function ProcurementView({
@@ -54,7 +59,13 @@ export function ProcurementView({
   currencySymbol,
   onCreatePR,
   onCreateWO,
+  taxRate = 11,
+  paymentTermDays = 30,
+  onReceivePO,
+  onBillPO,
 }: ProcurementViewProps) {
+  const [poAction, setPoAction] = useState<{ po: PurchaseOrder; mode: 'receive' | 'bill' } | null>(null);
+  const [poNotice, setPoNotice] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isPRModalOpen, setIsPRModalOpen] = useState(false);
   const [isWOModalOpen, setIsWOModalOpen] = useState(false);
@@ -493,6 +504,7 @@ export function ProcurementView({
                   <th className="py-3 px-4">Target Pengiriman</th>
                   <th className="py-3 px-4 text-right">Nilai Total</th>
                   <th className="py-3 px-4 text-center">Status PO</th>
+                  <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -510,12 +522,40 @@ export function ProcurementView({
                         {po.status}
                       </span>
                     </td>
+                    <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                      {onReceivePO && po.status !== 'CANCELLED' && po.items.some((it) => (it.received_qty || 0) < it.qty) && (
+                        <button type="button" onClick={() => setPoAction({ po, mode: 'receive' })} className="px-2.5 py-1 rounded-lg border border-zinc-200 font-semibold text-[11px] cursor-pointer">Terima barang</button>
+                      )}
+                      {onBillPO && po.items.some((it) => (it.received_qty || 0) > (it.billed_qty || 0)) && (
+                        <button type="button" onClick={() => setPoAction({ po, mode: 'bill' })} className="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-semibold text-[11px] cursor-pointer">Catat tagihan</button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </div>
+      )}
+
+      {poNotice && (
+        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-xl bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 shadow-lg flex items-center gap-3">
+          {poNotice}
+          <button type="button" className="text-zinc-300 hover:text-white" onClick={() => setPoNotice(null)}>Tutup</button>
+        </div>
+      )}
+      {poAction && onReceivePO && onBillPO && (
+        <PurchaseOrderActions
+          po={poAction.po}
+          mode={poAction.mode}
+          currencySymbol={currencySymbol}
+          taxRate={taxRate}
+          paymentTermDays={paymentTermDays}
+          onReceive={onReceivePO}
+          onBill={onBillPO}
+          onDone={(message) => { setPoNotice(message); setPoAction(null); }}
+          onCancel={() => setPoAction(null)}
+        />
       )}
 
       {/* VIEW SUB-MENU: WORK ORDERS */}

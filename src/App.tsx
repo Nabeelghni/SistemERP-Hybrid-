@@ -123,6 +123,9 @@ export default function App() {
     invoiceSalesOrder,
     receiveInvoicePayment,
     payPurchaseInvoice,
+    receivePurchaseOrder,
+    billPurchaseOrder,
+    createDirectBill,
     createCashBankTransaction,
     createPurchaseRequisition,
     createWorkOrder,
@@ -425,6 +428,10 @@ export default function App() {
               agingAP={agingAP}
               currencySymbol={currencySymbol}
               onPayBill={payPurchaseInvoice}
+              coa={coa}
+              taxRate={businessPrefs.taxRate}
+              paymentTermDays={businessPrefs.paymentTermDays}
+              onCreateDirectBill={createDirectBill}
               fxItems={fxItems}
               onPostDebitNote={postApDebitNote}
               onRevalueFx={revalueFx}
@@ -469,6 +476,10 @@ export default function App() {
               currencySymbol={currencySymbol}
               onCreatePR={createPurchaseRequisition}
               onCreateWO={createWorkOrder}
+              taxRate={businessPrefs.taxRate}
+              paymentTermDays={businessPrefs.paymentTermDays}
+              onReceivePO={receivePurchaseOrder}
+              onBillPO={billPurchaseOrder}
             />
           )}
 

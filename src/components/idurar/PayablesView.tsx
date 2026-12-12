@@ -20,6 +20,8 @@ import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
 import { todayIso } from '../../utils/dateUtils';
+import { ChartOfAccount } from '../../types/idurarErp';
+import { DirectBillModal, DirectBillPayload } from './DirectBillModal';
 
 interface PayablesViewProps {
   activeSubmenu?: string;
@@ -32,6 +34,10 @@ interface PayablesViewProps {
   fxItems?: FxOpenItem[];
   onPostDebitNote?: (billId: string, amount: number, reason: string) => { ok: boolean; error?: string };
   onRevalueFx?: (side: 'AP' | 'AR', rate: number, date: string) => { ok: boolean; error?: string };
+  coa?: ChartOfAccount[];
+  taxRate?: number;
+  paymentTermDays?: number;
+  onCreateDirectBill?: (payload: DirectBillPayload) => { ok: boolean; error?: string };
 }
 
 export const PayablesView: React.FC<PayablesViewProps> = ({
@@ -45,7 +51,13 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
   fxItems = [],
   onPostDebitNote,
   onRevalueFx,
+  coa = [],
+  taxRate = 11,
+  paymentTermDays = 30,
+  onCreateDirectBill,
 }) => {
+  const [showDirectBill, setShowDirectBill] = useState(false);
+  const [billNotice, setBillNotice] = useState<string | null>(null);
   const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
   const [search, setSearch] = useState('');
   const [payModalBill, setPayModalBill] = useState<PurchaseInvoice | null>(null);
@@ -508,9 +520,15 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
             <p className="text-xs text-zinc-400">
               Pengelolaan kewajiban pembayaran tempo kepada mitra vendor
             </p>
+            {billNotice && <p role="status" className="text-xs font-semibold text-emerald-700 mt-1">{billNotice}</p>}
           </div>
 
           <div className="flex items-center gap-2">
+            {onCreateDirectBill && (
+              <button type="button" onClick={() => { setBillNotice(null); setShowDirectBill(true); }} className="px-3 py-2 rounded-xl bg-zinc-900 text-white text-xs font-semibold cursor-pointer whitespace-nowrap">
+                Tagihan tanpa PO
+              </button>
+            )}
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -651,6 +669,17 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
             </form>
           </div>
         </div>
+      )}
+      {showDirectBill && onCreateDirectBill && (
+        <DirectBillModal
+          partners={partners}
+          coa={coa}
+          currencySymbol={currencySymbol}
+          taxRate={taxRate}
+          paymentTermDays={paymentTermDays}
+          onSubmit={onCreateDirectBill}
+          onClose={(message) => { setShowDirectBill(false); if (message) setBillNotice(message); }}
+        />
       )}
     </div>
   );

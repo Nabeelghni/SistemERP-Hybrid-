@@ -323,13 +323,14 @@ export const initialPurchaseOrders: PurchaseOrder[] = [
     vendor_name: 'PT Bayer CropScience Indonesia',
     date: '2026-11-02',
     expected_date: '2026-11-08',
-    status: 'ORDERED',
+    // Seed: received and billed (BILL-2026-042) before the opening balance date.
+    status: 'BILLED',
     subtotal: 8500000,
     tax: 0,
     total: 8500000,
-    received_status: 'PENDING',
+    received_status: 'COMPLETE',
     items: [
-      { id: 'poi-1', name: 'Insektisida Premise 200 SC (1 Liter)', sku: 'BOM-CHM-01', qty: 10, unit_price: 850000, total: 8500000, bu: 'MATERIAL' }
+      { id: 'poi-1', name: 'Insektisida Premise 200 SC (1 Liter)', sku: 'BOM-CHM-01', qty: 10, unit_price: 850000, total: 8500000, bu: 'MATERIAL', received_qty: 10, billed_qty: 10 }
     ]
   }
 ];
@@ -353,7 +354,8 @@ export const initialPurchaseInvoices: PurchaseInvoice[] = [
     items: [
       { id: 'pii-1', name: 'Insektisida Premise 200 SC (1 Liter)', sku: 'BOM-CHM-01', qty: 10, unit_price: 850000, total: 8500000, bu: 'MATERIAL' }
     ],
-    created_at: '2026-11-02T14:00:00Z'
+    created_at: '2026-11-02T14:00:00Z',
+    from_receipt: true,
   },
   {
     id: 'pi-302',
@@ -647,6 +649,8 @@ const SYSTEM_ACCOUNTS: ChartOfAccount[] = [
   { code: '6-5100', name: 'Beban Penyusutan', category: 'EXPENSE', normal_balance: 'DEBIT', parent_code: '6-0000', division: 'OPERATIONS', requires_bu: false, level: 3, balance: 0 },
   { code: '6-5200', name: 'Rugi Pelepasan Aset', category: 'EXPENSE', normal_balance: 'DEBIT', parent_code: '6-0000', division: 'OPERATIONS', requires_bu: false, level: 3, balance: 0 },
   { code: '7-1100', name: 'Rugi Selisih Kurs', category: 'EXPENSE', normal_balance: 'DEBIT', parent_code: '6-0000', division: 'FINANCE', requires_bu: false, level: 3, balance: 0 },
+  { code: '1-1500', name: 'PPN Masukan', category: 'ASSET', normal_balance: 'DEBIT', parent_code: '1-1000', division: 'FINANCE', requires_bu: false, level: 3, balance: 0 },
+  { code: '2-1150', name: 'Barang Diterima Belum Ditagih', category: 'LIABILITY', normal_balance: 'CREDIT', parent_code: '2-1000', division: 'PROCUREMENT', requires_bu: false, level: 3, balance: 0 },
   { code: '5-1900', name: 'Selisih Persediaan (Penyesuaian Stok)', category: 'COGS', normal_balance: 'DEBIT', parent_code: '5-0000', division: 'SUPPLY_CHAIN', requires_bu: false, level: 2, balance: 0 },
   { code: '8-1100', name: 'Laba Selisih Kurs', category: 'REVENUE', normal_balance: 'CREDIT', parent_code: '4-0000', division: 'FINANCE', requires_bu: false, level: 3, balance: 0 },
 ];
@@ -786,6 +790,29 @@ export const checkSoInvoiceQty = (items: (SoLine & { id: string; name: string })
     if (q > 0) any = true;
   }
   return any ? null : 'Isi jumlah yang akan difakturkan.';
+};
+
+type PoLine = { id: string; name: string; qty: number; unit_price: number; received_qty?: number; billed_qty?: number };
+
+// Quantities to receive per PO line, checked against what is still outstanding.
+export const checkReceiptQty = (items: PoLine[], qtyMap: Record<string, number>) => {
+  let any = false;
+  for (const it of items) {
+    const q = Number(qtyMap[it.id]) || 0;
+    const left = it.qty - (it.received_qty || 0);
+    if (q < 0) return `Jumlah ${it.name} tidak boleh negatif.`;
+    if (q > left + 1e-9) return `${it.name}: sisa yang belum diterima hanya ${left}.`;
+    if (q > 0) any = true;
+  }
+  return any ? null : 'Isi jumlah barang yang diterima.';
+};
+
+// Received but not yet billed, per line and in value.
+export const unbilledReceipt = <T extends PoLine>(items: T[]) => {
+  const lines = items
+    .map((it) => ({ ...it, billQty: (it.received_qty || 0) - (it.billed_qty || 0) }))
+    .filter((it) => it.billQty > 0);
+  return { lines, subtotal: roundMoney(lines.reduce((sum, it) => sum + it.billQty * it.unit_price, 0)) };
 };
 
 let idCounter = 0;
@@ -1634,6 +1661,124 @@ export function useIdurarErp() {
     return { ok: true };
   };
 
+  // Goods receipt (GRN): stock in at PO price, owed to the supplier but not billed yet (PSAK 14).
+  const receivePurchaseOrder = (poId: string, qtyMap: Record<string, number>, date: string): { ok: boolean; error?: string; number?: string } => {
+    const po = purchaseOrders.find((item) => item.id === poId);
+    if (!po) return { ok: false, error: 'Purchase order tidak ditemukan.' };
+    if (po.status === 'CANCELLED') return { ok: false, error: 'PO sudah dibatalkan.' };
+    const check = checkReceiptQty(po.items, qtyMap);
+    if (check) return { ok: false, error: check };
+    const value = roundMoney(po.items.reduce((sum, it) => sum + (Number(qtyMap[it.id]) || 0) * it.unit_price, 0));
+    const grn = nextDocNumber(`GRN-${date.slice(0, 7).replace('-', '')}`, journals.map((j) => j.source_ref || ''));
+    try {
+      createJournalEntry(date, `Penerimaan barang ${grn} dari ${po.number} (${po.vendor_name})`, [
+        { account_code: '1-1400', debit: value, credit: 0 },
+        { account_code: '2-1150', debit: 0, credit: value },
+      ], 'PURCHASE', grn);
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    setPurchaseOrders((prev) => prev.map((item) => {
+      if (item.id !== poId) return item;
+      const items = item.items.map((it) => ({ ...it, received_qty: (it.received_qty || 0) + (Number(qtyMap[it.id]) || 0) }));
+      const complete = items.every((it) => (it.received_qty || 0) >= it.qty);
+      return { ...item, items, received_status: complete ? 'COMPLETE' as const : 'PARTIAL' as const, status: complete ? 'RECEIVED' as const : item.status };
+    }));
+    pushAudit('CREATE', 'Penerimaan barang', `${grn} · ${po.number}`);
+    return { ok: true, number: grn };
+  };
+
+  // Supplier bill for what was received: clears the receipt accrual, books input VAT, raises the payable.
+  const billPurchaseOrder = (poId: string, payload: { number: string; date: string; due_date: string; withTax: boolean }): { ok: boolean; error?: string } => {
+    const po = purchaseOrders.find((item) => item.id === poId);
+    if (!po) return { ok: false, error: 'Purchase order tidak ditemukan.' };
+    if (!payload.number.trim()) return { ok: false, error: 'Nomor tagihan pemasok wajib diisi.' };
+    if (purchaseInvoices.some((b) => b.vendor_id === po.vendor_id && b.number === payload.number.trim())) return { ok: false, error: 'Nomor tagihan ini sudah tercatat untuk pemasok yang sama.' };
+    if (payload.due_date < payload.date) return { ok: false, error: 'Jatuh tempo tidak boleh sebelum tanggal tagihan.' };
+    const { lines, subtotal } = unbilledReceipt(po.items);
+    if (!lines.length) return { ok: false, error: 'Belum ada barang diterima yang belum ditagih. Catat penerimaan barang dulu.' };
+    const tax = payload.withTax ? roundMoney(subtotal * (Number(businessPrefs.taxRate) || 0) / 100) : 0;
+    const total = roundMoney(subtotal + tax);
+    try {
+      createJournalEntry(payload.date, `Tagihan pemasok ${payload.number.trim()} atas ${po.number}`, [
+        { account_code: '2-1150', debit: subtotal, credit: 0 },
+        { account_code: '1-1500', debit: tax, credit: 0 },
+        { account_code: '2-1100', debit: 0, credit: total },
+      ], 'PURCHASE', payload.number.trim());
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    const bill: PurchaseInvoice = {
+      id: uid('pi'),
+      number: payload.number.trim(),
+      vendor_id: po.vendor_id,
+      vendor_name: po.vendor_name,
+      po_ref: po.number,
+      date: payload.date,
+      due_date: payload.due_date,
+      status: 'UNPAID',
+      subtotal,
+      tax,
+      total,
+      paid_amount: 0,
+      due_amount: total,
+      currency: 'IDR',
+      items: lines.map((it) => ({ id: it.id, name: it.name, sku: it.sku, qty: it.billQty, unit_price: it.unit_price, total: roundMoney(it.billQty * it.unit_price), bu: it.bu })),
+      created_at: new Date().toISOString(),
+      from_receipt: true,
+    };
+    setPurchaseInvoices((prev) => [bill, ...prev]);
+    setPurchaseOrders((prev) => prev.map((item) => {
+      if (item.id !== poId) return item;
+      const items = item.items.map((it) => ({ ...it, billed_qty: it.received_qty || 0 }));
+      return { ...item, items, status: items.every((it) => (it.billed_qty || 0) >= it.qty) ? 'BILLED' as const : item.status };
+    }));
+    pushAudit('CREATE', 'Tagihan pemasok', `${bill.number} · ${po.number}`);
+    return { ok: true };
+  };
+
+  // Bill without a PO (rent, utilities, services): expense or asset account chosen by the user.
+  const createDirectBill = (payload: { vendor_id: string; number: string; date: string; due_date: string; account_code: string; amount: number; withTax: boolean; description: string }): { ok: boolean; error?: string } => {
+    const vendor = partners.find((p) => p.id === payload.vendor_id && p.type === 'VENDOR');
+    if (!vendor) return { ok: false, error: 'Pilih pemasok.' };
+    if (!payload.number.trim()) return { ok: false, error: 'Nomor tagihan pemasok wajib diisi.' };
+    if (purchaseInvoices.some((b) => b.vendor_id === vendor.id && b.number === payload.number.trim())) return { ok: false, error: 'Nomor tagihan ini sudah tercatat untuk pemasok yang sama.' };
+    if (!(payload.amount > 0)) return { ok: false, error: 'Nilai tagihan harus lebih dari nol.' };
+    if (payload.due_date < payload.date) return { ok: false, error: 'Jatuh tempo tidak boleh sebelum tanggal tagihan.' };
+    if (payload.account_code === '2-1100' || CASH_ACCOUNT.test(payload.account_code)) return { ok: false, error: 'Pilih akun beban atau aset, bukan hutang atau kas.' };
+    const subtotal = roundMoney(payload.amount);
+    const tax = payload.withTax ? roundMoney(subtotal * (Number(businessPrefs.taxRate) || 0) / 100) : 0;
+    const total = roundMoney(subtotal + tax);
+    try {
+      createJournalEntry(payload.date, `Tagihan pemasok ${payload.number.trim()}: ${payload.description}`, [
+        { account_code: payload.account_code, debit: subtotal, credit: 0 },
+        { account_code: '1-1500', debit: tax, credit: 0 },
+        { account_code: '2-1100', debit: 0, credit: total },
+      ], 'PURCHASE', payload.number.trim());
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    setPurchaseInvoices((prev) => [{
+      id: uid('pi'),
+      number: payload.number.trim(),
+      vendor_id: vendor.id,
+      vendor_name: vendor.name,
+      date: payload.date,
+      due_date: payload.due_date,
+      status: 'UNPAID',
+      subtotal,
+      tax,
+      total,
+      paid_amount: 0,
+      due_amount: total,
+      currency: 'IDR',
+      items: [{ id: 'pii-0', name: payload.description || 'Tagihan', sku: '', qty: 1, unit_price: subtotal, total: subtotal, bu: 'COMMON' }],
+      created_at: new Date().toISOString(),
+    }, ...prev]);
+    pushAudit('CREATE', 'Tagihan pemasok', payload.number.trim());
+    return { ok: true };
+  };
+
   // Point E: Cash & Bank Actions
   const createCashBankTransaction = (payload: {
     type: 'IN' | 'OUT';
@@ -2104,6 +2249,9 @@ export function useIdurarErp() {
     invoiceSalesOrder,
     receiveInvoicePayment,
     payPurchaseInvoice,
+    receivePurchaseOrder,
+    billPurchaseOrder,
+    createDirectBill,
     createCashBankTransaction,
     createPurchaseRequisition,
     createWorkOrder,

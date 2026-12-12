@@ -204,3 +204,26 @@ test('F-02: an SO cannot be billed beyond what is left unbilled', () => {
   assert.match(checkSoInvoiceQty(items, { x: 3 })!, /hanya 2/);
   assert.match(checkSoInvoiceQty(items, { x: 0 })!, /Isi jumlah/);
 });
+
+import { checkReceiptQty, unbilledReceipt } from '../src/store/hybridErpStore';
+import { stockOnHand } from '../src/store/productCatalog';
+
+test('F-03: receipts cannot exceed the PO and bills cover only received, unbilled goods', () => {
+  const items = [{ id: 'a', name: 'Kain', qty: 10, unit_price: 50, received_qty: 4, billed_qty: 1 }];
+  assert.strictEqual(checkReceiptQty(items, { a: 6 }), null);
+  assert.match(checkReceiptQty(items, { a: 7 })!, /hanya 6/);
+  const unbilled = unbilledReceipt(items);
+  assert.strictEqual(unbilled.lines[0].billQty, 3);
+  assert.strictEqual(unbilled.subtotal, 150);
+});
+
+test('F-03: stock counts goods at receipt, not again when the receipt is billed', () => {
+  const product = { sku: 'KAIN', item_type: 'MATERIAL' } as never;
+  const line = { id: 'l', name: 'Kain', sku: 'KAIN', qty: 10, unit_price: 50, total: 500, bu: 'MATERIAL' as const };
+  const sources = {
+    purchaseOrders: [{ items: [{ ...line, received_qty: 6 }] }],
+    purchaseInvoices: [{ items: [{ ...line, qty: 6 }], from_receipt: true }, { items: [{ ...line, qty: 2 }] }],
+    invoices: [{ items: [{ ...line, qty: 3 }] }],
+  };
+  assert.strictEqual(stockOnHand(product, sources, []), 6 + 2 - 3);
+});

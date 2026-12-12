@@ -6,7 +6,7 @@ export interface CatalogSources {
   salesOrders?: { items?: InvoiceItem[] }[];
   purchaseRequisitions?: { items?: InvoiceItem[] }[];
   purchaseOrders?: { items?: InvoiceItem[] }[];
-  purchaseInvoices?: { items?: InvoiceItem[] }[];
+  purchaseInvoices?: { items?: InvoiceItem[]; from_receipt?: boolean }[];
 }
 
 interface Bucket {
@@ -99,7 +99,13 @@ export function stockOnHand(
   adjustments: StockAdjustment[],
 ): number | null {
   if (product.item_type === 'SERVICE') return null;
-  const inbound = (sources.purchaseInvoices || []).reduce(
+  // Goods arrive by receipt (GRN on a PO) or by a bill entered without one; never both.
+  const key = product.sku.trim().toUpperCase();
+  const received = (sources.purchaseOrders || []).reduce(
+    (sum, po) => sum + (po.items || []).filter((it) => (it.sku || '').trim().toUpperCase() === key).reduce((s, it) => s + (Number(it.received_qty) || 0), 0),
+    0,
+  );
+  const inbound = received + (sources.purchaseInvoices || []).filter((doc) => !doc.from_receipt).reduce(
     (sum, doc) => sum + quantityMoved(product.sku, doc.items),
     0,
   );

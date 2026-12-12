@@ -123,6 +123,8 @@ export interface InvoiceItem {
   unit_price: number;
   total: number;
   bu: BusinessUnit;
+  received_qty?: number; // purchase order lines: quantity received into stock (GRN)
+  billed_qty?: number; // purchase order lines: quantity already on a supplier bill
 }
 
 export interface SalesInvoice {
@@ -253,6 +255,7 @@ export interface PurchaseInvoice {
   currency: string;
   items: InvoiceItem[];
   created_at: string;
+  from_receipt?: boolean; // billed from a goods receipt: stock already counted at receipt
 }
 
 /* -------------------------------------------------------------
