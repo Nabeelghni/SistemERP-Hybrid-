@@ -160,6 +160,13 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   OVERDUE: { label: 'Lewat tempo', tone: 'bg-rose-50 text-rose-700' },
   PAID: { label: 'Lunas', tone: 'bg-emerald-50 text-emerald-700' },
   CANCELLED: { label: 'Dibatalkan', tone: 'bg-zinc-100 text-zinc-500 line-through' },
+  CONFIRMED: { label: 'Dikonfirmasi', tone: 'bg-sky-50 text-sky-800' },
+  PARTIALLY_DELIVERED: { label: 'Dikirim sebagian', tone: 'bg-amber-50 text-amber-800' },
+  DELIVERED: { label: 'Terkirim', tone: 'bg-sky-50 text-sky-800' },
+  BILLED: { label: 'Ditagih', tone: 'bg-emerald-50 text-emerald-700' },
+  CLOSED: { label: 'Selesai', tone: 'bg-zinc-100 text-zinc-600' },
+  ORDERED: { label: 'Dipesan', tone: 'bg-sky-50 text-sky-800' },
+  RECEIVED: { label: 'Diterima', tone: 'bg-amber-50 text-amber-800' },
 };
 
 export const statusLabel = (status: string) => STATUS[status]?.label || status;

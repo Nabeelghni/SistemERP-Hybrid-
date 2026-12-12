@@ -504,6 +504,7 @@ export default function App() {
               onCreateSalesOrder={createSalesOrder}
               onDeliverOrder={deliverSalesOrder}
               onInvoiceOrder={invoiceSalesOrder}
+              invoices={invoices}
             />
           )}
 

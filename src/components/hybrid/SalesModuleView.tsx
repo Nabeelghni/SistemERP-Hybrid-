@@ -15,7 +15,9 @@ import {
   AlertCircle,
   Building,
 } from 'lucide-react';
-import { SalesOrder, Quote, Partner, BusinessUnit } from '../../types/idurarErp';
+import { SalesOrder, Quote, Partner, BusinessUnit, SalesInvoice } from '../../types/idurarErp';
+import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
+import { SalesOrderForm } from './SalesOrderForm';
 import { ExportDropdown } from './ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
@@ -40,6 +42,7 @@ interface SalesModuleViewProps {
   }) => void;
   onDeliverOrder: (orderId: string, deliveryMap: Record<string, number>, doNumber: string) => void;
   onInvoiceOrder?: (orderId: string, qtyMap: Record<string, number>, date: string) => { ok: boolean; error?: string; number?: string };
+  invoices?: SalesInvoice[];
 }
 
 export function SalesModuleView({
@@ -51,7 +54,11 @@ export function SalesModuleView({
   onCreateSalesOrder,
   onDeliverOrder,
   onInvoiceOrder,
+  invoices = [],
 }: SalesModuleViewProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openOrder = salesOrders.find((so) => so.id === openId) || null;
+  const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
   const [invoiceOrder, setInvoiceOrder] = useState<SalesOrder | null>(null);
   const [invoiceQty, setInvoiceQty] = useState<Record<string, number>>({});
   const [invoiceDate, setInvoiceDate] = useState(() => todayIso());
@@ -75,7 +82,6 @@ export function SalesModuleView({
     setNotice(`Faktur ${result.number} dibuat dari ${invoiceOrder.order_number}.`);
     setInvoiceOrder(null);
   };
-  const [searchTerm, setSearchTerm] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [deliveryModalOrder, setDeliveryModalOrder] = useState<SalesOrder | null>(null);
   const [deliveryQtyInput, setDeliveryQtyInput] = useState<Record<string, number>>({});
@@ -94,14 +100,6 @@ export function SalesModuleView({
   const [itemQty, setItemQty] = useState(1);
   const [itemPrice, setItemPrice] = useState(1500000);
   const [itemBu, setItemBu] = useState<BusinessUnit>('SERVICE');
-
-  // Filtered Orders
-  const filteredOrders = salesOrders.filter(
-    (so) =>
-      so.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      so.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (so.project && so.project.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
 
   const handleOpenDelivery = (order: SalesOrder) => {
     setDeliveryModalOrder(order);
@@ -210,155 +208,45 @@ export function SalesModuleView({
 
       {/* Submenu 1: Monitoring SO Against DO (The Core requirement from screenshot) */}
       {(activeSubmenu === 'so-monitoring' || activeSubmenu === 'so-orders') && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-xs">
-            <div className="flex items-center gap-2 flex-1 max-w-md">
-              <Search className="w-4 h-4 text-zinc-400" />
-              <input
-                type="text"
-                placeholder="Cari No. SO, Pelanggan, atau Nama Proyek..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full text-xs bg-transparent focus:outline-none text-zinc-800"
-              />
-            </div>
-            <div className="flex items-center gap-2 text-xs text-zinc-500">
-              <Filter className="w-3.5 h-3.5" />
-              <span>Total SO: <strong className="text-zinc-900">{filteredOrders.length}</strong></span>
-            </div>
-          </div>
-
-          {/* Table */}
-          <div className="bg-white rounded-2xl border border-zinc-200/80 overflow-hidden shadow-xs">
-            <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-zinc-900">
-                  {activeSubmenu === 'so-monitoring'
-                    ? 'Monitoring SO Against Delivery Order (DO)'
-                    : 'Daftar Sales Order (Pesanan Penjualan)'}
-                </h3>
-                <p className="text-xs text-zinc-400">
-                  Pelacakan realisasi kuantitas pesanan vs kuantitas surat jalan pengiriman fisik
-                </p>
-              </div>
-              <div className="text-xs text-zinc-400">
-                Multi-Divisi: <span className="font-semibold text-zinc-700">COMMERCIAL</span>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
-                    <th className="py-3 px-4">No. Order / Tanggal</th>
-                    <th className="py-3 px-4">Pelanggan & Proyek</th>
-                    <th className="py-3 px-4">Divisi / Dept</th>
-                    <th className="py-3 px-4 text-right">Nilai Total</th>
-                    <th className="py-3 px-4 text-center">Realisasi Kirim (DO)</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-center">Aksi DO</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100">
-                  {filteredOrders.map((so) => {
-                    const percentDelivered = so.total_amount > 0 ? Math.round((so.delivered_amount / so.total_amount) * 100) : 0;
-                    return (
-                      <tr key={so.id} className="hover:bg-zinc-50/80 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="font-semibold text-zinc-900">{so.order_number}</div>
-                          <div className="text-[11px] text-zinc-400 flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {so.order_date}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="font-medium text-zinc-800">{so.customer_name}</div>
-                          {so.project && (
-                            <div className="text-[11px] text-blue-600 font-medium">
-                              📁 {so.project}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 text-zinc-600">
-                          <div>{so.division}</div>
-                          <div className="text-[10px] text-zinc-400">{so.department}</div>
-                        </td>
-                        <td className="py-3.5 px-4 text-right font-mono font-semibold text-zinc-900">
-                          {formatMoneyRealtime(so.total_amount, currencySymbol)}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="w-36 mx-auto">
-                            <div className="flex justify-between text-[10px] mb-1">
-                              <span className="font-medium text-zinc-700">{percentDelivered}%</span>
-                              <span className="text-zinc-400 font-mono">
-                                {formatMoneyRealtime(so.delivered_amount, currencySymbol)}
-                              </span>
-                            </div>
-                            <div className="w-full h-2 rounded-full bg-zinc-100 overflow-hidden">
-                              <div
-                                className={`h-full transition-all duration-300 rounded-full ${
-                                  percentDelivered === 100
-                                    ? 'bg-emerald-500'
-                                    : percentDelivered > 0
-                                    ? 'bg-amber-500'
-                                    : 'bg-zinc-300'
-                                }`}
-                                style={{ width: `${Math.min(100, percentDelivered)}%` }}
-                              />
-                            </div>
-                            {so.delivery_order_ref && (
-                              <div className="text-[9px] text-zinc-400 mt-0.5 text-center">
-                                Ref: {so.delivery_order_ref}
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-center">
-                          <span
-                            className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                              so.status === 'DELIVERED' || so.status === 'BILLED'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : so.status === 'PARTIALLY_DELIVERED'
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : 'bg-blue-50 text-blue-700 border border-blue-200'
-                            }`}
-                          >
-                            {so.status}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-center space-y-1">
-                          {onInvoiceOrder && so.items.some((it) => it.invoiced_qty < it.qty) && (
-                            <button
-                              onClick={() => openInvoice(so)}
-                              className="px-2.5 py-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-medium text-[11px] transition-colors inline-flex items-center gap-1"
-                            >
-                              <FileText className="w-3 h-3" />
-                              <span>Buat faktur</span>
-                            </button>
-                          )}
-                          {so.items.some((it) => it.remaining_qty > 0) ? (
-                            <button
-                              onClick={() => handleOpenDelivery(so)}
-                              className="px-2.5 py-1 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-medium text-[11px] transition-colors inline-flex items-center gap-1"
-                            >
-                              <Truck className="w-3 h-3 text-zinc-500" />
-                              <span>Catat DO</span>
-                            </button>
-                          ) : (
-                            <span className="text-emerald-600 inline-flex items-center gap-1 text-[11px] font-medium">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Lengkap
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        openOrder ? (
+          <SalesOrderForm
+            order={openOrder}
+            invoices={invoices}
+            fmt={fmt}
+            onBack={() => setOpenId(null)}
+            onInvoice={onInvoiceOrder && openOrder.items.some((it) => it.invoiced_qty < it.qty) ? () => openInvoice(openOrder) : undefined}
+            onDeliver={openOrder.items.some((it) => it.remaining_qty > 0) ? () => handleOpenDelivery(openOrder) : undefined}
+          />
+        ) : (
+          <ListView
+            key={activeSubmenu}
+            title="Sales order"
+            rows={salesOrders}
+            rowKey={(so) => so.id}
+            searchText={(so) => `${so.order_number} ${so.customer_name} ${so.project || ''}`}
+            filters={[
+              { id: 'to-deliver', label: 'Perlu dikirim', test: (so) => so.items.some((it) => it.remaining_qty > 0) },
+              { id: 'to-invoice', label: 'Perlu ditagih', test: (so) => so.items.some((it) => it.invoiced_qty < it.qty) },
+            ]}
+            initialFilters={activeSubmenu === 'so-monitoring' ? ['to-deliver'] : []}
+            groups={[
+              { id: 'customer', label: 'Pelanggan', key: (so) => so.customer_name },
+              { id: 'status', label: 'Status', key: (so) => statusLabel(so.status) },
+              { id: 'month', label: 'Bulan', key: (so) => so.order_date.slice(0, 7) },
+            ]}
+            columns={[
+              { key: 'number', label: 'Nomor', render: (so) => <span className="font-mono font-semibold text-zinc-900">{so.order_number}</span> },
+              { key: 'customer', label: 'Pelanggan', render: (so) => <span className="text-zinc-800">{so.customer_name}</span> },
+              { key: 'date', label: 'Tanggal', render: (so) => <span className="text-zinc-600">{so.order_date}</span> },
+              { key: 'delivered', label: 'Terkirim', render: (so) => <span className="text-zinc-600 tabular-nums">{so.total_amount > 0 ? Math.round((so.delivered_amount / so.total_amount) * 100) : 0}%</span> },
+              { key: 'status', label: 'Status', render: (so) => <StatusBadge status={so.status} /> },
+              { key: 'total', label: 'Total', render: (so) => fmt(so.total_amount), amount: (so) => so.total_amount },
+            ]}
+            onOpen={(so) => setOpenId(so.id)}
+            formatAmount={fmt}
+            emptyText="Tidak ada sales order yang cocok."
+          />
+        )
       )}
 
       {/* Submenu 2: Sales Quotation (Penawaran Penjualan) */}
