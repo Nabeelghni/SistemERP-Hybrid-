@@ -43,3 +43,49 @@ test('CoA 9-Levels: Header, parent codes, and balances are consistent', () => {
   assert.strictEqual(cashAcc?.category, 'ASSET');
   assert.strictEqual(cashAcc?.division, 'FINANCE');
 });
+
+// Regression tests against the store the app mounts (BL-005), not src/services/*.
+import { calculateAging, agingReportDate, validateJournalPost } from '../src/store/hybridErpStore';
+import { buildSeries } from '../src/components/idurar/ModernDashboard';
+
+test('BL-005: mounted store rejects a post into a closed period', () => {
+  const lines = [{ account_code: '1-1100', debit: 100, credit: 0 }, { account_code: '4-1000', debit: 0, credit: 100 }];
+  assert.throws(() => validateJournalPost('2026-10-15', lines, initialPeriods), /sudah ditutup/);
+  assert.throws(() => validateJournalPost('2027-01-15', lines, initialPeriods), /Tidak ada periode/);
+  assert.throws(() => validateJournalPost('2026-11-15', [{ account_code: '1-1100', debit: 100, credit: 0 }], initialPeriods), /Tidak Seimbang/);
+  assert.strictEqual(validateJournalPost('2026-11-15', lines, initialPeriods).period.id, 'period-2026-11');
+});
+
+test('BL-004: aging buckets move with the reporting date', () => {
+  const items = [{ due_date: '2026-11-10', due_amount: 500 }];
+  assert.strictEqual(calculateAging(items, '2026-11-05').current, 500);
+  assert.strictEqual(calculateAging(items, '2026-11-20').days30, 500);
+  assert.strictEqual(calculateAging(items, '2026-12-20').days60, 500);
+});
+
+test('BL-004: reporting date is the active period end, capped at today', () => {
+  const nov = initialPeriods[1];
+  assert.strictEqual(agingReportDate(nov, '2026-12-12'), '2026-11-30');
+  assert.strictEqual(agingReportDate(nov, '2026-11-15'), '2026-11-15');
+});
+
+test('BL-001: dashboard series shows only posted journals, no simulated revenue', () => {
+  const journal = {
+    ...initialJournals[0],
+    date: '2026-11-06',
+    is_posted: true,
+    lines: [
+      { id: 'a', account_code: '1-1100', account_name: 'Kas', debit: 100, credit: 0 },
+      { id: 'b', account_code: '4-1000', account_name: 'Penjualan', debit: 0, credit: 100 },
+    ],
+  };
+  const end = new Date(2026, 10, 6);
+  for (const detail of [1, 3]) {
+    const rows = buildSeries(end, 7, detail, 'day', [journal]);
+    assert.strictEqual(rows.reduce((s, r) => s + r.rev, 0), 100);
+    assert.strictEqual(rows.reduce((s, r) => s + r.cashIn, 0), 100);
+    assert.strictEqual(rows.reduce((s, r) => s + r.exp, 0), 0);
+  }
+  const draft = buildSeries(end, 7, 1, 'day', [{ ...journal, is_posted: false }]);
+  assert.strictEqual(draft.reduce((s, r) => s + r.rev, 0), 0);
+});

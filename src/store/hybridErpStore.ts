@@ -525,6 +525,50 @@ export interface AuditEvent {
   detail: string;
 }
 
+type AgingItem = { due_date: string; due_amount: number };
+export type AgingBuckets = { current: number; days30: number; days60: number; days90: number; days90Plus: number };
+
+// Age open items as of the reporting date (YYYY-MM-DD), not a fixed calendar day.
+export const calculateAging = (items: AgingItem[], asOf: string): AgingBuckets => {
+  const reportDay = new Date(asOf);
+  const buckets = { current: 0, days30: 0, days60: 0, days90: 0, days90Plus: 0 };
+  items.forEach((item) => {
+    const dueDate = new Date(item.due_date);
+    const diffDays = Math.floor((reportDay.getTime() - dueDate.getTime()) / (1000 * 3600 * 24));
+    if (diffDays <= 0) buckets.current += item.due_amount;
+    else if (diffDays <= 30) buckets.days30 += item.due_amount;
+    else if (diffDays <= 60) buckets.days60 += item.due_amount;
+    else if (diffDays <= 90) buckets.days90 += item.due_amount;
+    else buckets.days90Plus += item.due_amount;
+  });
+  return buckets;
+};
+
+// Reporting date = end of the selected period, but never later than today.
+export const agingReportDate = (period: FiscalPeriod | undefined, today: string): string =>
+  period && period.end_date < today ? period.end_date : today;
+
+type PostLine = { account_code: string; debit: number; credit: number };
+
+// Rules every journal post must pass in the mounted store: balanced, dated in an open period.
+export const validateJournalPost = (date: string, lines: PostLine[], periods: FiscalPeriod[]) => {
+  const totalDebit = lines.reduce((acc, l) => acc + (l.debit || 0), 0);
+  const totalCredit = lines.reduce((acc, l) => acc + (l.credit || 0), 0);
+
+  if (Math.abs(totalDebit - totalCredit) > 0.01) {
+    throw new Error(`Jurnal Tidak Seimbang! Total Debit (${totalDebit.toLocaleString()}) != Total Kredit (${totalCredit.toLocaleString()})`);
+  }
+
+  const period = periods.find((p) => date >= p.start_date && date <= p.end_date);
+  if (!period) {
+    throw new Error(`Tidak ada periode fiskal untuk tanggal ${date}.`);
+  }
+  if (period.status === 'CLOSED') {
+    throw new Error(`Periode ${period.name} sudah ditutup. Jurnal tanggal ${date} ditolak.`);
+  }
+  return { totalDebit, totalCredit, period };
+};
+
 export function useIdurarErp() {
   // Auto-Save Status Tracking
   const [autoSaveStatus, setAutoSaveStatus] = useState<'saved' | 'saving'>('saved');
@@ -886,23 +930,11 @@ export function useIdurarErp() {
   }, [invoices, quotes]);
 
   // Aging Calculations for AR & AP
-  const calculateAging = (items: { due_date: string; due_amount: number; client_name?: string; vendor_name?: string }[]) => {
-    const today = new Date('2026-11-03');
-    const buckets = { current: 0, days30: 0, days60: 0, days90: 0, days90Plus: 0 };
-    items.forEach((item) => {
-      const dueDate = new Date(item.due_date);
-      const diffDays = Math.floor((today.getTime() - dueDate.getTime()) / (1000 * 3600 * 24));
-      if (diffDays <= 0) buckets.current += item.due_amount;
-      else if (diffDays <= 30) buckets.days30 += item.due_amount;
-      else if (diffDays <= 60) buckets.days60 += item.due_amount;
-      else if (diffDays <= 90) buckets.days90 += item.due_amount;
-      else buckets.days90Plus += item.due_amount;
-    });
-    return buckets;
-  };
+  const today = new Date().toISOString().slice(0, 10);
+  const reportDate = agingReportDate(activePeriod, today);
 
-  const agingAR = useMemo(() => calculateAging(invoices), [invoices]);
-  const agingAP = useMemo(() => calculateAging(purchaseInvoices), [purchaseInvoices]);
+  const agingAR = useMemo(() => calculateAging(invoices, reportDate), [invoices, reportDate]);
+  const agingAP = useMemo(() => calculateAging(purchaseInvoices, reportDate), [purchaseInvoices, reportDate]);
 
   // General Ledger: Double-Entry Journal Creation
   const createJournalEntry = (
@@ -913,20 +945,7 @@ export function useIdurarErp() {
     sourceRef?: string,
     isRecurring = false
   ) => {
-    const totalDebit = lines.reduce((acc, l) => acc + (l.debit || 0), 0);
-    const totalCredit = lines.reduce((acc, l) => acc + (l.credit || 0), 0);
-
-    if (Math.abs(totalDebit - totalCredit) > 0.01) {
-      throw new Error(`Jurnal Tidak Seimbang! Total Debit (${totalDebit.toLocaleString()}) != Total Kredit (${totalCredit.toLocaleString()})`);
-    }
-
-    const assignedPeriod = periods.find((p) => date >= p.start_date && date <= p.end_date);
-    if (!assignedPeriod) {
-      throw new Error(`Tidak ada periode fiskal untuk tanggal ${date}.`);
-    }
-    if (assignedPeriod.status === 'CLOSED') {
-      throw new Error(`Periode ${assignedPeriod.name} sudah ditutup. Jurnal tanggal ${date} ditolak.`);
-    }
+    const { totalDebit, totalCredit, period: assignedPeriod } = validateJournalPost(date, lines, periods);
 
     const journalNum = `JV-${date.slice(0, 7).replace('-', '')}-${Math.floor(1000 + Math.random() * 9000)}`;
     const newEntry: JournalEntry = {
