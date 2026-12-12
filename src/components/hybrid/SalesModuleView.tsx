@@ -192,9 +192,6 @@ export function SalesModuleView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-50 text-[#FF5B22] border border-orange-200/60">
-              Modul H
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Penjualan B2B (Sales Module)
             </h2>
@@ -214,7 +211,7 @@ export function SalesModuleView({
           />
           <button
             onClick={() => { setFormError(null); setIsCreateModalOpen(true); }}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand hover:brightness-110 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Buat Sales Order</span>
@@ -281,7 +278,7 @@ export function SalesModuleView({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
+                  <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4">No. Penawaran</th>
                     <th className="py-3 px-4">Klien / Perusahaan</th>
                     <th className="py-3 px-4">Tgl Penawaran</th>
@@ -301,7 +298,7 @@ export function SalesModuleView({
                         {formatMoneyRealtime(q.total, currencySymbol)}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-50 text-blue-700">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-blue-50 text-blue-700">
                           {q.status}
                         </span>
                       </td>
@@ -322,14 +319,14 @@ export function SalesModuleView({
             <h3 className="text-2xl font-extrabold text-zinc-900 mt-1">
               {formatMoneyRealtime(salesOrders.reduce((acc, so) => acc + so.total_amount, 0), currencySymbol)}
             </h3>
-            <p className="text-[11px] text-emerald-600 mt-2 font-medium">↑ 100% dari kontrak B2B resmi</p>
+            <p className="text-xs text-emerald-600 mt-2 font-medium">↑ 100% dari kontrak B2B resmi</p>
           </div>
           <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-xs">
             <p className="text-xs text-zinc-400 font-medium">Realisasi Pengiriman (DO)</p>
             <h3 className="text-2xl font-extrabold text-blue-600 mt-1">
               {formatMoneyRealtime(salesOrders.reduce((acc, so) => acc + so.delivered_amount, 0), currencySymbol)}
             </h3>
-            <p className="text-[11px] text-zinc-400 mt-2 font-medium">Fisik barang & jasa terlaksana</p>
+            <p className="text-xs text-zinc-400 mt-2 font-medium">Fisik barang & jasa terlaksana</p>
           </div>
           <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-xs">
             <p className="text-xs text-zinc-400 font-medium">Outstanding Backlog Kirim</p>
@@ -340,7 +337,7 @@ export function SalesModuleView({
                 currencySymbol,
               )}
             </h3>
-            <p className="text-[11px] text-amber-600 mt-2 font-medium">Menunggu jadwal pengiriman armada</p>
+            <p className="text-xs text-amber-600 mt-2 font-medium">Menunggu jadwal pengiriman armada</p>
           </div>
         </div>
       )}
@@ -362,7 +359,7 @@ export function SalesModuleView({
                   </div>
                   <div>
                     <div className="font-semibold text-zinc-900">{so.order_number} • {so.customer_name}</div>
-                    <div className="text-[11px] text-zinc-400">
+                    <div className="text-xs text-zinc-400">
                       Tgl: {so.order_date} • Divisi: {so.division} • Proyek: {so.project || '-'}
                     </div>
                   </div>
@@ -411,7 +408,7 @@ export function SalesModuleView({
                   <div key={it.id} className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3 text-xs">
                     <div>
                       <div className="font-semibold text-zinc-800">{it.name}</div>
-                      <div className="text-[10px] text-zinc-500">Pesan {it.qty} · Terkirim {it.delivered_qty} · Sudah difakturkan {it.invoiced_qty}</div>
+                      <div className="text-[11px] text-zinc-500">Pesan {it.qty} · Terkirim {it.delivered_qty} · Sudah difakturkan {it.invoiced_qty}</div>
                     </div>
                     <input
                       type="number"
@@ -468,12 +465,12 @@ export function SalesModuleView({
                   <div key={it.id} className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3 text-xs">
                     <div>
                       <div className="font-semibold text-zinc-800">{it.name}</div>
-                      <div className="text-[10px] text-zinc-400">
+                      <div className="text-[11px] text-zinc-400">
                         Total Pesan: {it.qty} • Sisa Kirim: {it.remaining_qty}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-zinc-500 text-[11px]">Kirim:</span>
+                      <span className="text-zinc-500 text-xs">Kirim:</span>
                       <input
                         type="number"
                         min="0"
@@ -582,7 +579,7 @@ export function SalesModuleView({
               </div>
 
               <div className="p-3 bg-zinc-50 rounded-2xl border border-zinc-200/80 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                   Item Pesanan Penjualan
                 </p>
                 <ProductPicker

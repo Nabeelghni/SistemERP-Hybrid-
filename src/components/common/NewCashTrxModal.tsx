@@ -75,7 +75,7 @@ export const NewCashTrxModal: React.FC<NewCashTrxModalProps> = ({
                 <h3 className="font-semibold text-zinc-900 text-sm">
                   Transaksi Kas &amp; Bank
                 </h3>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-xs text-zinc-500">
                   Pencatatan kas masuk, kas keluar, dan beban operasional
                 </p>
               </div>

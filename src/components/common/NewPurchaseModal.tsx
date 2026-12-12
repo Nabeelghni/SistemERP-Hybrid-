@@ -120,7 +120,7 @@ export const NewPurchaseModal: React.FC<NewPurchaseModalProps> = ({
                 <h3 className="font-semibold text-zinc-900 text-sm">
                   Buat Faktur Pembelian (Purchase Invoice)
                 </h3>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-xs text-zinc-500">
                   Stok barang bertambah &amp; harga rata-rata (Moving Average) dihitung ulang otomatis
                 </p>
               </div>
@@ -214,7 +214,7 @@ export const NewPurchaseModal: React.FC<NewPurchaseModalProps> = ({
                 <button
                   type="button"
                   onClick={addLine}
-                  className="flex items-center gap-1 text-[11px] font-semibold text-zinc-900 hover:text-zinc-600 px-2 py-1 rounded-lg bg-zinc-100"
+                  className="flex items-center gap-1 text-xs font-semibold text-zinc-900 hover:text-zinc-600 px-2 py-1 rounded-lg bg-zinc-100"
                 >
                   <Plus className="w-3 h-3" /> Tambah Baris
                 </button>
@@ -227,7 +227,7 @@ export const NewPurchaseModal: React.FC<NewPurchaseModalProps> = ({
                     className="p-3 rounded-2xl bg-zinc-50 border border-zinc-200/80 grid grid-cols-12 gap-2 items-center"
                   >
                     <div className="col-span-5">
-                      <label className="text-[10px] text-zinc-400 block mb-0.5">Item Barang</label>
+                      <label className="text-[11px] text-zinc-400 block mb-0.5">Item Barang</label>
                       <select
                         value={line.itemId}
                         onChange={(e) => updateLine(idx, 'itemId', e.target.value)}
@@ -242,7 +242,7 @@ export const NewPurchaseModal: React.FC<NewPurchaseModalProps> = ({
                     </div>
 
                     <div className="col-span-2">
-                      <label className="text-[10px] text-zinc-400 block mb-0.5">Qty</label>
+                      <label className="text-[11px] text-zinc-400 block mb-0.5">Qty</label>
                       <input
                         type="number"
                         min="1"
@@ -253,7 +253,7 @@ export const NewPurchaseModal: React.FC<NewPurchaseModalProps> = ({
                     </div>
 
                     <div className="col-span-4">
-                      <label className="text-[10px] text-zinc-400 block mb-0.5">Harga Beli Satuan (Rp)</label>
+                      <label className="text-[11px] text-zinc-400 block mb-0.5">Harga Beli Satuan (Rp)</label>
                       <input
                         type="number"
                         min="0"
@@ -293,7 +293,7 @@ export const NewPurchaseModal: React.FC<NewPurchaseModalProps> = ({
           {/* Footer */}
           <div className="p-4 border-t border-zinc-100 flex items-center justify-between bg-zinc-50/50">
             <div>
-              <span className="text-[11px] text-zinc-500">Total Pembelian:</span>
+              <span className="text-xs text-zinc-500">Total Pembelian:</span>
               <p className="text-base font-bold text-zinc-900">
                 Rp {totalGrand.toLocaleString('id-ID')}
               </p>

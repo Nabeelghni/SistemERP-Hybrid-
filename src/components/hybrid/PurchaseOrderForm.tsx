@@ -48,7 +48,7 @@ export const PurchaseOrderForm: React.FC<Props> = ({ order, bills, fmt, onBack, 
     >
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <p className="text-[11px] text-zinc-500">Purchase order</p>
+          <p className="text-xs text-zinc-500">Purchase order</p>
           <h2 className="text-2xl font-bold text-zinc-900 font-mono">{order.number}</h2>
         </div>
         <StatusBadge status={order.status} />

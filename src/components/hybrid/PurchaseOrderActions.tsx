@@ -77,7 +77,7 @@ export function PurchaseOrderActions({ po, mode, currencySymbol, taxRate, paymen
                 <div key={it.id} className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3 text-xs">
                   <div>
                     <div className="font-semibold text-zinc-800">{it.name}</div>
-                    <div className="text-[10px] text-zinc-500">Pesan {it.qty} · Sudah diterima {it.received_qty || 0}</div>
+                    <div className="text-[11px] text-zinc-500">Pesan {it.qty} · Sudah diterima {it.received_qty || 0}</div>
                   </div>
                   <input type="number" min="0" step="any" aria-label={`Jumlah diterima ${it.name}`} value={qty[it.id] ?? 0} onChange={(e) => setQty({ ...qty, [it.id]: Number(e.target.value) })} className="w-20 text-xs px-2 py-1 rounded-lg border border-zinc-300 text-center font-bold" />
                 </div>

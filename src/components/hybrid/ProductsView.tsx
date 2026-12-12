@@ -186,7 +186,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Master Produk</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Master Produk</p>
           <h2 className="text-xl font-black text-slate-900 tracking-tight">{title}</h2>
           <p className="text-xs text-slate-500 mt-1">Katalog berasal dari SKU yang sudah dipakai transaksi, lalu disimpan di basis data lokal yang sama.</p>
         </div>
@@ -267,7 +267,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
           ['Nilai persediaan', metrics.hasStock ? money(metrics.value) : 'Tidak ada stok'],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-2xl glass-apple-card p-3">
-            <p className="text-[10px] uppercase tracking-wide text-slate-500 font-bold">{label}</p>
+            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-bold">{label}</p>
             <p className="text-sm font-black text-slate-900 mt-1 truncate">{value}</p>
           </div>
         ))}
@@ -324,7 +324,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-xs">
-              <thead className="text-[10px] uppercase tracking-wide text-slate-500">
+              <thead className="text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="py-2 pr-3">Produk</th>
                   <th className="py-2 pr-3">SKU</th>
@@ -350,7 +350,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                     <td className="py-2.5 pr-3">{stock === null ? '—' : stock}</td>
                     <td className="py-2.5 pr-3">{product.item_type === 'SERVICE' ? '—' : product.min_stock}</td>
                     <td className="py-2.5 pr-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${product.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${product.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
                         {product.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif'}
                       </span>
                     </td>
@@ -416,31 +416,31 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               <button type="button" onClick={() => setForm(null)} className="p-1 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             {formError && <p className="text-xs text-rose-700 bg-rose-50 rounded-xl p-2">{formError}</p>}
-            <label className="block text-[11px] font-bold text-slate-600">Nama
+            <label className="block text-xs font-bold text-slate-600">Nama
               <input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
             </label>
-            <label className="block text-[11px] font-bold text-slate-600">SKU
+            <label className="block text-xs font-bold text-slate-600">SKU
               <input required value={form.sku} onChange={(event) => setForm({ ...form, sku: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono" />
             </label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="block text-[11px] font-bold text-slate-600">Kategori
+              <label className="block text-xs font-bold text-slate-600">Kategori
                 <input value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
               </label>
-              <label className="block text-[11px] font-bold text-slate-600">Satuan
+              <label className="block text-xs font-bold text-slate-600">Satuan
                 <input value={form.uom} onChange={(event) => setForm({ ...form, uom: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
               </label>
             </div>
-            <label className="block text-[11px] font-bold text-slate-600">Deskripsi
+            <label className="block text-xs font-bold text-slate-600">Deskripsi
               <textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" rows={2} />
             </label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="block text-[11px] font-bold text-slate-600">Jenis
+              <label className="block text-xs font-bold text-slate-600">Jenis
                 <select value={form.item_type} onChange={(event) => setForm({ ...form, item_type: event.target.value as FormState['item_type'], business_unit: event.target.value === 'SERVICE' ? 'SERVICE' : 'MATERIAL' })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
                   <option value="MATERIAL">Material</option>
                   <option value="SERVICE">Jasa</option>
                 </select>
               </label>
-              <label className="block text-[11px] font-bold text-slate-600">Status
+              <label className="block text-xs font-bold text-slate-600">Status
                 <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as FormState['status'] })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
                   <option value="ACTIVE">Aktif</option>
                   <option value="INACTIVE">Nonaktif</option>
@@ -448,17 +448,17 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               </label>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              <label className="block text-[11px] font-bold text-slate-600">Harga beli
+              <label className="block text-xs font-bold text-slate-600">Harga beli
                 <input type="number" min="0" value={form.purchase_price} onChange={(event) => setForm({ ...form, purchase_price: Number(event.target.value) })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
               </label>
-              <label className="block text-[11px] font-bold text-slate-600">Harga jual
+              <label className="block text-xs font-bold text-slate-600">Harga jual
                 <input type="number" min="0" value={form.sell_price} onChange={(event) => setForm({ ...form, sell_price: Number(event.target.value) })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
               </label>
-              <label className="block text-[11px] font-bold text-slate-600">Stok minimum
+              <label className="block text-xs font-bold text-slate-600">Stok minimum
                 <input type="number" min="0" disabled={form.item_type === 'SERVICE'} value={form.min_stock} onChange={(event) => setForm({ ...form, min_stock: Number(event.target.value) })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs disabled:opacity-50" />
               </label>
             </div>
-            <p className="text-[10px] text-slate-500">Stok saat ini tidak diubah di formulir ini. Gunakan penyesuaian stok, pembelian, atau penjualan.</p>
+            <p className="text-[11px] text-slate-500">Stok saat ini tidak diubah di formulir ini. Gunakan penyesuaian stok, pembelian, atau penjualan.</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setForm(null)} className="px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
               <button type="submit" className="px-3 py-2 rounded-xl glass-apple-active text-xs font-bold cursor-pointer">Simpan</button>
@@ -475,7 +475,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             <div className="flex justify-between items-start">
               <div>
                 <h3 className="text-sm font-black text-slate-900">{detail.name}</h3>
-                <p className="font-mono text-[11px]">{detail.sku}</p>
+                <p className="font-mono text-xs">{detail.sku}</p>
               </div>
               <button type="button" onClick={() => setDetail(null)} className="cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
@@ -493,12 +493,12 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
           <button type="button" className="absolute inset-0 bg-slate-900/30" aria-label="Tutup penyesuaian" onClick={() => setAdjustFor(null)} />
           <form onSubmit={submitAdjust} className="relative w-full max-w-md rounded-3xl glass-apple-card p-5 space-y-3">
             <h3 className="text-sm font-black text-slate-900">Penyesuaian stok · {adjustFor.sku}</h3>
-            <p className="text-[11px] text-slate-500">Catatan ini menambah atau mengurangi stok. Jurnal akuntansi tidak diubah otomatis.</p>
+            <p className="text-xs text-slate-500">Catatan ini menambah atau mengurangi stok. Jurnal akuntansi tidak diubah otomatis.</p>
             {actionError && <p className="text-xs text-rose-700">{actionError}</p>}
-            <label className="block text-[11px] font-bold text-slate-600">Perubahan jumlah
+            <label className="block text-xs font-bold text-slate-600">Perubahan jumlah
               <input required type="number" step="any" value={adjustQty} onChange={(event) => setAdjustQty(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
             </label>
-            <label className="block text-[11px] font-bold text-slate-600">Alasan
+            <label className="block text-xs font-bold text-slate-600">Alasan
               <input required value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
             </label>
             <div className="flex justify-end gap-2">

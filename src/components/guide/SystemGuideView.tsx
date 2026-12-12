@@ -504,10 +504,10 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
             <ChevronRight className="w-3.5 h-3.5" />
             <span className="text-zinc-600 font-semibold">{currentSubChapter.chapter.titleId.split('.')[1] || currentSubChapter.chapter.titleId}</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-[#FF5B22] font-bold">{currentSubChapter.sub.titleId}</span>
+            <span className="text-[var(--brand,#2563EB)] font-bold">{currentSubChapter.sub.titleId}</span>
           </div>
           <h1 className="text-2xl font-black text-zinc-900 tracking-tight flex items-center gap-2.5">
-            <BookOpen className="w-6 h-6 text-[#FF5B22]" />
+            <BookOpen className="w-6 h-6 text-[var(--brand,#2563EB)]" />
             <span>Buku Panduan Operasional Sistem ERP (Enterprise Manual)</span>
           </h1>
         </div>
@@ -518,7 +518,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
             <button
               onClick={() => setActiveTab('DOCS')}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'DOCS' ? 'bg-[#FF5B22] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
+                activeTab === 'DOCS' ? 'bg-brand text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -527,7 +527,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
             <button
               onClick={() => setActiveTab('ERD')}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'ERD' ? 'bg-[#FF5B22] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
+                activeTab === 'ERD' ? 'bg-brand text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
               <Database className="w-3.5 h-3.5" />
@@ -536,7 +536,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
             <button
               onClick={() => setActiveTab('BPMN')}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'BPMN' ? 'bg-[#FF5B22] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
+                activeTab === 'BPMN' ? 'bg-brand text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
               <Workflow className="w-3.5 h-3.5" />
@@ -549,7 +549,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
             <button
               onClick={() => setLang('ID')}
               className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                lang === 'ID' ? 'bg-[#FF5B22] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
+                lang === 'ID' ? 'bg-brand text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
               ID
@@ -557,7 +557,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
             <button
               onClick={() => setLang('EN')}
               className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                lang === 'EN' ? 'bg-[#FF5B22] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
+                lang === 'EN' ? 'bg-brand text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
               EN
@@ -590,7 +590,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari sub bab panduan..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-[#FF5B22]"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-[var(--brand,#2563EB)]"
                 />
               </div>
             </div>
@@ -623,7 +623,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
                               }}
                               className={`w-full text-left py-1.5 px-2.5 rounded-xl text-xs transition-all cursor-pointer truncate block ${
                                 isActive
-                                  ? 'bg-orange-50 text-[#FF5B22] font-bold border border-orange-200/80 shadow-2xs'
+                                  ? 'bg-orange-50 text-[var(--brand,#2563EB)] font-bold border border-orange-200/80 shadow-2xs'
                                   : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
                               }`}
                             >
@@ -642,7 +642,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
           {/* Right Article Documentation Content */}
           <div className="lg:col-span-8 rounded-3xl bg-white border border-zinc-200/80 shadow-xs p-6 sm:p-8 space-y-6">
             <div>
-              <span className="text-xs font-bold text-[#FF5B22] uppercase tracking-wider block mb-1">
+              <span className="text-xs font-bold text-[var(--brand,#2563EB)] uppercase tracking-wider block mb-1">
                 {lang === 'ID' ? currentSubChapter.chapter.titleId : currentSubChapter.chapter.titleEn}
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 tracking-tight">
@@ -658,7 +658,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
             {/* SOP Steps */}
             <div className="space-y-4">
               <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#FF5B22]" />
+                <CheckCircle2 className="w-4 h-4 text-[var(--brand,#2563EB)]" />
                 <span>{lang === 'ID' ? 'Instruksi Kerja Standar (SOP)' : 'Standard Operating Procedures (SOP)'}</span>
               </h3>
 
@@ -668,7 +668,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
                     <h4 className="text-xs font-bold text-zinc-900">{st.title}</h4>
                     <p className="text-xs text-zinc-600 leading-relaxed">{st.action}</p>
                     {st.note && (
-                      <div className="mt-2 p-2 rounded-xl bg-orange-50 border border-orange-200 text-[11px] text-orange-800">
+                      <div className="mt-2 p-2 rounded-xl bg-orange-50 border border-orange-200 text-xs text-orange-800">
                         <strong>Catatan Khusus:</strong> {st.note}
                       </div>
                     )}
@@ -687,7 +687,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
 
                 <div className="overflow-x-auto border border-zinc-200/80 rounded-2xl">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-zinc-50 text-zinc-500 font-bold text-[10px] uppercase border-b border-zinc-200">
+                    <thead className="bg-zinc-50 text-zinc-500 font-bold text-[11px] uppercase border-b border-zinc-200">
                       <tr>
                         <th className="p-3">Nama Field</th>
                         <th className="p-3">Tipe Data</th>
@@ -699,8 +699,8 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
                       {currentSubChapter.sub.fieldSpecs.map((f, i) => (
                         <tr key={i} className="hover:bg-zinc-50/60">
                           <td className="p-3 font-semibold text-zinc-900">{f.field}</td>
-                          <td className="p-3 font-mono text-zinc-500 text-[11px]">{f.type}</td>
-                          <td className="p-3 text-[#FF5B22] font-semibold">{f.validation}</td>
+                          <td className="p-3 font-mono text-zinc-500 text-xs">{f.type}</td>
+                          <td className="p-3 text-[var(--brand,#2563EB)] font-semibold">{f.validation}</td>
                           <td className="p-3 text-zinc-600">{f.rule}</td>
                         </tr>
                       ))}
@@ -735,7 +735,7 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-200/60">
             <div>
               <h2 className="text-xl font-black text-zinc-900 tracking-tight flex items-center gap-2">
-                <Database className="w-5 h-5 text-[#FF5B22]" />
+                <Database className="w-5 h-5 text-[var(--brand,#2563EB)]" />
                 <span>Visual Entity Relationship Diagram (ERD Relasional Sistem ERP)</span>
               </h2>
               <p className="text-xs text-zinc-500 mt-0.5">

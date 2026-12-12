@@ -70,7 +70,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="font-semibold text-zinc-900 tracking-tight text-base">
                 Finance Engine
               </span>
-              <span className="text-[10px] font-medium tracking-wide uppercase px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
+              <span className="text-[11px] font-medium tracking-wide uppercase px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
                 ERP v1.0
               </span>
             </div>
@@ -125,7 +125,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : (
               <Lock className="w-3.5 h-3.5 text-rose-600 shrink-0" />
             )}
-            <span className="text-zinc-400 text-[11px] hidden sm:inline">Periode:</span>
+            <span className="text-zinc-400 text-xs hidden sm:inline">Periode:</span>
             <select
               aria-label="Pilih Periode Fiskal"
               value={activePeriodId}

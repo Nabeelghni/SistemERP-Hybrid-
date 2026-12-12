@@ -48,7 +48,7 @@ export const PeriodCloseView: React.FC<PeriodCloseViewProps> = ({ periods, journ
       <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse text-xs">
         <thead>
-          <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
+          <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[11px]">
             <th className="py-3 px-4">Periode</th>
             <th className="py-3 px-4">Tanggal</th>
             <th className="py-3 px-4 text-right">Jurnal</th>
@@ -69,9 +69,9 @@ export const PeriodCloseView: React.FC<PeriodCloseViewProps> = ({ periods, journ
                 <td className="py-3 px-4 font-mono text-zinc-500">{period.start_date} s.d. {period.end_date}</td>
                 <td className="py-3 px-4 text-right font-mono">{count}</td>
                 <td className="py-3 px-4">
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${open ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>{open ? 'Terbuka' : 'Ditutup'}</span>
+                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${open ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>{open ? 'Terbuka' : 'Ditutup'}</span>
                 </td>
-                <td className="py-3 px-4 text-[11px]">
+                <td className="py-3 px-4 text-xs">
                   {check.blockers.map((b) => <p key={b} className="text-rose-700">{b}</p>)}
                   {check.warnings.map((w) => <p key={w} className="text-amber-700">{w}</p>)}
                   {open && !check.blockers.length && !check.warnings.length && <p className="text-emerald-700">Siap ditutup.</p>}

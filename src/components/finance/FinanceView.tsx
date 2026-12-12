@@ -223,7 +223,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       <td className="py-2.5 px-4 font-mono font-medium text-zinc-900">
                         {inv.number}
                         {inv.notes && (
-                          <div className="text-[10px] text-zinc-400 truncate max-w-xs">
+                          <div className="text-[11px] text-zinc-400 truncate max-w-xs">
                             {inv.notes}
                           </div>
                         )}
@@ -234,7 +234,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                             inv.businessUnitId === 'MATERIAL'
                               ? 'bg-blue-50 text-blue-700 border border-blue-200'
                               : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -244,7 +244,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-center">
-                        <span className="text-[10px] text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-md">
+                        <span className="text-[11px] text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-md">
                           {inv.paymentMethod}
                         </span>
                       </td>
@@ -256,7 +256,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                             isVoid
                               ? 'bg-rose-100 text-rose-800'
                               : inv.paymentStatus === 'PAID'
@@ -344,7 +344,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       <td className="py-2.5 px-4 font-mono font-medium text-zinc-900">
                         {inv.number}
                         {inv.notes && (
-                          <div className="text-[10px] text-zinc-400 truncate max-w-xs">
+                          <div className="text-[11px] text-zinc-400 truncate max-w-xs">
                             {inv.notes}
                           </div>
                         )}
@@ -362,7 +362,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                             inv.paymentStatus === 'PAID'
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-amber-100 text-amber-800'
@@ -421,7 +421,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       <td className="py-2.5 px-4 font-medium text-zinc-900">
                         {srv?.name}
                         {so.location && (
-                          <div className="text-[10px] text-zinc-400">Lokasi: {so.location}</div>
+                          <div className="text-[11px] text-zinc-400">Lokasi: {so.location}</div>
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-zinc-600 font-mono">v{so.bomVersion}</td>
@@ -437,7 +437,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                             isDone
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-amber-100 text-amber-800'
@@ -450,13 +450,13 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                         {!isDone ? (
                           <button
                             onClick={() => onCompleteServiceOrder(so.id)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700 transition-all flex items-center gap-1 mx-auto cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-all flex items-center gap-1 mx-auto cursor-pointer"
                           >
                             <CheckCircle2 className="w-3 h-3" />
                             Eksekusi BOM &amp; HPP
                           </button>
                         ) : (
-                          <span className="text-[10px] text-emerald-700 font-medium">
+                          <span className="text-[11px] text-emerald-700 font-medium">
                             Telah Dijurnal
                           </span>
                         )}
@@ -480,19 +480,19 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                 className="bg-white rounded-2xl p-4 border border-zinc-200/80 shadow-xs flex items-center justify-between"
               >
                 <div>
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider">
+                  <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">
                     {c.code} • {c.type}
                   </span>
                   <h4 className="font-semibold text-zinc-900 text-sm">{c.name}</h4>
                   {c.bankName && (
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-xs text-zinc-500">
                       {c.bankName} - {c.accountNumber}
                     </p>
                   )}
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[11px] text-zinc-400">Saldo Kas/Bank:</span>
+                  <span className="text-xs text-zinc-400">Saldo Kas/Bank:</span>
                   <p className="text-base font-bold text-zinc-900 font-mono">
                     Rp {c.balance.toLocaleString('id-ID')}
                   </p>
@@ -542,7 +542,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       <td className="py-2.5 px-3 text-zinc-600">{trx.trxDate}</td>
                       <td className="py-2.5 px-3">
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                             trx.type === 'IN'
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-rose-100 text-rose-800'
@@ -555,7 +555,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                         {trx.description}
                       </td>
                       <td className="py-2.5 px-3 text-center">
-                        <span className="text-[10px] font-semibold text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-md">
+                        <span className="text-[11px] font-semibold text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-md">
                           {trx.businessUnitId || 'COMMON'}
                         </span>
                       </td>
@@ -601,7 +601,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                     <span className="font-mono font-bold text-xs text-zinc-900">
                       {jrn.journalNo}
                     </span>
-                    <span className="text-[10px] text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-md">
+                    <span className="text-[11px] text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-md">
                       {jrn.sourceType}
                     </span>
                     <span className="text-xs text-zinc-500">Tgl: {jrn.journalDate}</span>
@@ -612,7 +612,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       Total: Rp {jrn.totalDebit.toLocaleString('id-ID')}
                     </span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                         jrn.status === 'POSTED'
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-rose-100 text-rose-800'
@@ -627,7 +627,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
 
                 {/* Journal lines breakdown */}
                 <div className="bg-zinc-50 rounded-xl p-2.5 border border-zinc-200/60 overflow-x-auto">
-                  <table className="w-full text-[11px] text-left">
+                  <table className="w-full text-xs text-left">
                     <thead>
                       <tr className="text-zinc-500 border-b border-zinc-200 pb-1">
                         <th className="py-1 px-2">Akun CoA</th>
@@ -710,7 +710,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                     </td>
                     <td className="py-2 px-3">
                       <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                           account.type === 'ASSET'
                             ? 'bg-blue-50 text-blue-700'
                             : account.type === 'LIABILITY'
@@ -732,15 +732,15 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                     </td>
                     <td className="py-2 px-3 text-center">
                       {account.requiresBu ? (
-                        <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                        <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
                           YA (BU Wajib)
                         </span>
                       ) : (
-                        <span className="text-[10px] text-zinc-400">-</span>
+                        <span className="text-[11px] text-zinc-400">-</span>
                       )}
                     </td>
                     <td className="py-2 px-3 text-center">
-                      <span className="text-[10px] font-medium text-emerald-700">
+                      <span className="text-[11px] font-medium text-emerald-700">
                         {account.isPostable ? 'Postable' : 'Header'}
                       </span>
                     </td>

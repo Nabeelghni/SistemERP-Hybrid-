@@ -139,7 +139,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                 <p className="text-xs font-semibold text-emerald-900">
                   Laporan Laba/Rugi Terpisah per BU Presisi (PRD Target 1.2: Selisih Rp 0)
                 </p>
-                <p className="text-[11px] text-emerald-700">
+                <p className="text-xs text-emerald-700">
                   Total Laba Bersih Material (Rp {pnlData.materialBu.netProfit.toLocaleString('id-ID')}) + Jasa (Rp {pnlData.serviceBu.netProfit.toLocaleString('id-ID')}) = Konsolidasi (Rp {pnlData.totalNetProfit.toLocaleString('id-ID')}).
                 </p>
               </div>
@@ -155,7 +155,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
             <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
                 <div>
-                  <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                  <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
                     BU: MATERIAL
                   </span>
                   <h3 className="font-semibold text-zinc-900 text-base mt-1">
@@ -212,7 +212,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
             <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
                 <div>
-                  <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                     BU: SERVICE
                   </span>
                   <h3 className="font-semibold text-zinc-900 text-base mt-1">
@@ -281,7 +281,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
             <div className="bg-zinc-950 text-white rounded-2xl p-5 shadow-md space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
                 <div>
-                  <span className="text-[10px] font-semibold text-zinc-300 bg-zinc-800 px-2 py-0.5 rounded-full border border-zinc-700">
+                  <span className="text-[11px] font-semibold text-zinc-300 bg-zinc-800 px-2 py-0.5 rounded-full border border-zinc-700">
                     KONSOLIDASI
                   </span>
                   <h3 className="font-semibold text-white text-base mt-1">
@@ -329,7 +329,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                     Rp {pnlData.totalNetProfit.toLocaleString('id-ID')}
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-400 italic pt-1">
+                <p className="text-xs text-zinc-400 italic pt-1">
                   * Beban umum dialokasikan ke Material &amp; Jasa berdasarkan proporsi omzet penjualan.
                 </p>
               </div>
@@ -430,31 +430,31 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-              <span className="text-[11px] text-zinc-500">Current (Belum Jth Tempo)</span>
+              <span className="text-xs text-zinc-500">Current (Belum Jth Tempo)</span>
               <p className="text-base font-bold text-zinc-900 mt-1">
                 Rp {arAging.current.toLocaleString('id-ID')}
               </p>
             </div>
             <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-              <span className="text-[11px] text-zinc-500">1 - 30 Hari</span>
+              <span className="text-xs text-zinc-500">1 - 30 Hari</span>
               <p className="text-base font-bold text-amber-700 mt-1">
                 Rp {arAging.days1To30.toLocaleString('id-ID')}
               </p>
             </div>
             <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-              <span className="text-[11px] text-zinc-500">31 - 60 Hari</span>
+              <span className="text-xs text-zinc-500">31 - 60 Hari</span>
               <p className="text-base font-bold text-amber-800 mt-1">
                 Rp {arAging.days31To60.toLocaleString('id-ID')}
               </p>
             </div>
             <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-              <span className="text-[11px] text-zinc-500">61 - 90 Hari</span>
+              <span className="text-xs text-zinc-500">61 - 90 Hari</span>
               <p className="text-base font-bold text-rose-600 mt-1">
                 Rp {arAging.days61To90.toLocaleString('id-ID')}
               </p>
             </div>
             <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-              <span className="text-[11px] text-zinc-500">&gt; 90 Hari (Macet)</span>
+              <span className="text-xs text-zinc-500">&gt; 90 Hari (Macet)</span>
               <p className="text-base font-bold text-rose-700 mt-1">
                 Rp {arAging.daysOver90.toLocaleString('id-ID')}
               </p>
@@ -480,7 +480,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                       <span className="font-mono font-bold text-zinc-900">
                         Rp {inv.balance.toLocaleString('id-ID')}
                       </span>
-                      <span className="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full ml-2 border border-amber-200">
+                      <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full ml-2 border border-amber-200">
                         {inv.paymentStatus}
                       </span>
                     </div>
@@ -511,7 +511,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                   1. Persediaan Material Dagang (1-1400)
                 </span>
                 <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                  className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                     diffMaterial < 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                   }`}
                 >
@@ -546,7 +546,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                   2. Persediaan Bahan Jasa (1-1410)
                 </span>
                 <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                  className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                     diffService < 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                   }`}
                 >

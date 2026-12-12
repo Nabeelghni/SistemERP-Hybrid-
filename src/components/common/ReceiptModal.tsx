@@ -65,14 +65,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <p className="text-xs text-zinc-500">
                 Material Bangunan &amp; Jasa Sanitasi Pest Control
               </p>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-xs text-zinc-400">
                 Jl. Sudirman No. 102, Jakarta • Telp: (021) 555-8822
               </p>
             </div>
 
             <div className="text-right space-y-1">
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                   invoice.paymentStatus === 'PAID'
                     ? 'bg-emerald-100 text-emerald-800'
                     : 'bg-amber-100 text-amber-800'
@@ -83,7 +83,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <p className="text-xs font-mono font-semibold text-zinc-900">
                 {invoice.number}
               </p>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-xs text-zinc-500">
                 Tgl: {invoice.invoiceDate}
               </p>
             </div>
@@ -94,8 +94,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             <div>
               <span className="text-zinc-400 font-medium">Ditagihkan Kepada:</span>
               <p className="font-semibold text-zinc-900 mt-0.5">{customer?.name || 'Pelanggan Tunai'}</p>
-              <p className="text-zinc-500 text-[11px]">{customer?.phone}</p>
-              <p className="text-zinc-500 text-[11px]">{customer?.address}</p>
+              <p className="text-zinc-500 text-xs">{customer?.phone}</p>
+              <p className="text-zinc-500 text-xs">{customer?.address}</p>
             </div>
 
             <div className="text-right">
@@ -103,7 +103,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <p className="font-semibold text-zinc-900 mt-0.5">
                 {invoice.paymentMethod === 'CASH' ? 'Tunai / Kasir Langsung' : 'Kredit (Termin Piutang)'}
               </p>
-              <span className="text-[11px] text-zinc-500">
+              <span className="text-xs text-zinc-500">
                 BU: <strong>{invoice.businessUnitId}</strong>
               </span>
             </div>
@@ -127,7 +127,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                     <tr key={l.id} className="py-2">
                       <td className="py-2 text-zinc-900 font-medium">
                         {it?.name || 'Item'}
-                        <div className="text-[10px] font-mono text-zinc-400">{it?.sku}</div>
+                        <div className="text-[11px] font-mono text-zinc-400">{it?.sku}</div>
                       </td>
                       <td className="py-2 text-center text-zinc-700 font-mono">
                         {l.qty} {it?.uom}
@@ -180,9 +180,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
 
           {/* Footer Note */}
-          <div className="pt-4 border-t border-dashed border-zinc-200 text-center text-[11px] text-zinc-400 space-y-1">
+          <div className="pt-4 border-t border-dashed border-zinc-200 text-center text-xs text-zinc-400 space-y-1">
             <p>Terima kasih atas kepercayaan Anda bertransaksi dengan kami.</p>
-            <p className="font-mono text-[10px]">
+            <p className="font-mono text-[11px]">
               Jurnal Otomatis Terbentuk • System ID: {invoice.id}
             </p>
           </div>

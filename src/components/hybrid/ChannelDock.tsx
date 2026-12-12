@@ -64,14 +64,14 @@ export const ChannelDock: React.FC<ChannelDockProps> = ({ showEmail, division, g
           className="block rounded-xl bg-white/70 px-3 py-2 hover:bg-emerald-50"
         >
           <span className="font-bold block">{group.name}</span>
-          <span className="text-[11px] text-slate-500">Buka percakapan WhatsApp</span>
+          <span className="text-xs text-slate-500">Buka percakapan WhatsApp</span>
         </a>
       ))}
       {messages.filter((item) => item.channel === open && item.toDivision === division).map((item) => (
         <button key={item.id} type="button" onClick={() => onRead(item.id)} className="w-full text-left rounded-xl bg-white/70 px-3 py-2 cursor-pointer">
           <span className="font-bold block">{item.subject}</span>
-          <span className="text-[11px] text-slate-600 block">{item.fromDivision}: {item.body}</span>
-          {!item.read && <span className="text-[10px] font-bold text-emerald-700">Belum dibaca</span>}
+          <span className="text-xs text-slate-600 block">{item.fromDivision}: {item.body}</span>
+          {!item.read && <span className="text-[11px] font-bold text-emerald-700">Belum dibaca</span>}
         </button>
       ))}
       {open === 'email' && (
@@ -85,12 +85,12 @@ export const ChannelDock: React.FC<ChannelDockProps> = ({ showEmail, division, g
     <>
       <button ref={waRef} type="button" aria-label="WhatsApp divisi" onClick={() => { place(waRef.current); onOpen(open === 'wa' ? null : 'wa'); }} className="relative p-2.5 rounded-2xl glass-pill text-slate-700 cursor-pointer" title="WhatsApp divisi">
         <MessageCircle className="w-4 h-4" />
-        {waUnread > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center">{waUnread}</span>}
+        {waUnread > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center">{waUnread}</span>}
       </button>
       {showEmail && (
         <button ref={mailRef} type="button" aria-label="Email" onClick={() => { place(mailRef.current); onOpen(open === 'email' ? null : 'email'); }} className="relative p-2.5 rounded-2xl glass-pill text-slate-700 cursor-pointer" title="Email">
           <Mail className="w-4 h-4" />
-          {mailUnread > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-sky-600 text-white text-[9px] font-bold flex items-center justify-center">{mailUnread}</span>}
+          {mailUnread > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-sky-600 text-white text-[11px] font-bold flex items-center justify-center">{mailUnread}</span>}
         </button>
       )}
       {panel}

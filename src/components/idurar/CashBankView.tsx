@@ -142,9 +142,6 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60">
-              Kas &amp; Bank
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Kas, Bank &amp; Rekonsiliasi (Cash &amp; Bank)
             </h2>
@@ -183,9 +180,9 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white/80 backdrop-blur-xl p-5 rounded-2xl border border-zinc-200/80 shadow-xs flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase text-zinc-400">Kas Operasional &amp; Kasir</span>
+            <span className="text-xs font-bold uppercase text-zinc-400">Kas Operasional &amp; Kasir</span>
             <p className="text-lg font-bold text-zinc-900 font-mono mt-1">{formatVal(kasBalance)}</p>
-            <span className="text-[10px] text-zinc-400">Akun: 1-1100 • Petty Cash</span>
+            <span className="text-[11px] text-zinc-400">Akun: 1-1100 • Petty Cash</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <Wallet className="w-5 h-5" />
@@ -194,9 +191,9 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
 
         <div className="bg-white/80 backdrop-blur-xl p-5 rounded-2xl border border-zinc-200/80 shadow-xs flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase text-zinc-400">Bank BCA Utama (IDR)</span>
+            <span className="text-xs font-bold uppercase text-zinc-400">Bank BCA Utama (IDR)</span>
             <p className="text-lg font-bold text-zinc-900 font-mono mt-1">{formatVal(bankBcaBalance)}</p>
-            <span className="text-[10px] text-zinc-400">Akun: 1-1200 • Rek. Operasional</span>
+            <span className="text-[11px] text-zinc-400">Akun: 1-1200 • Rek. Operasional</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
             <Building2 className="w-5 h-5" />
@@ -205,9 +202,9 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
 
         <div className="bg-white/80 backdrop-blur-xl p-5 rounded-2xl border border-zinc-200/80 shadow-xs flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase text-zinc-400">Bank Mandiri Escrow</span>
+            <span className="text-xs font-bold uppercase text-zinc-400">Bank Mandiri Escrow</span>
             <p className="text-lg font-bold text-zinc-900 font-mono mt-1">{formatVal(bankMandiriBalance)}</p>
-            <span className="text-[10px] text-zinc-400">Akun: 1-1210 • Dana Talangan</span>
+            <span className="text-[11px] text-zinc-400">Akun: 1-1210 • Dana Talangan</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
             <Building2 className="w-5 h-5" />
@@ -220,7 +217,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-[#FF5B22]" />
+              <BarChart3 className="w-5 h-5 text-[var(--brand,#2563EB)]" />
               <h3 className="text-base font-bold text-zinc-900">
                 Visualisasi Komparasi Likuiditas Rekening &amp; Arus Kas
               </h3>
@@ -273,7 +270,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
                 </div>
                 <div className="text-right font-mono">
                   <span className="font-bold text-zinc-900">{formatVal(bankBcaBalance)}</span>
-                  <span className="text-[10px] text-zinc-400 block">{Math.round((bankBcaBalance / totalLiquid) * 100)}%</span>
+                  <span className="text-[11px] text-zinc-400 block">{Math.round((bankBcaBalance / totalLiquid) * 100)}%</span>
                 </div>
               </div>
 
@@ -284,7 +281,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
                 </div>
                 <div className="text-right font-mono">
                   <span className="font-bold text-zinc-900">{formatVal(bankMandiriBalance)}</span>
-                  <span className="text-[10px] text-zinc-400 block">{Math.round((bankMandiriBalance / totalLiquid) * 100)}%</span>
+                  <span className="text-[11px] text-zinc-400 block">{Math.round((bankMandiriBalance / totalLiquid) * 100)}%</span>
                 </div>
               </div>
 
@@ -295,7 +292,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
                 </div>
                 <div className="text-right font-mono">
                   <span className="font-bold text-zinc-900">{formatVal(kasBalance)}</span>
-                  <span className="text-[10px] text-zinc-400 block">{Math.round((kasBalance / totalLiquid) * 100)}%</span>
+                  <span className="text-[11px] text-zinc-400 block">{Math.round((kasBalance / totalLiquid) * 100)}%</span>
                 </div>
               </div>
             </div>
@@ -307,7 +304,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
               <h4 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
                 Tren Komparasi Kas Masuk (In) vs Kas Keluar (Out)
               </h4>
-              <div className="flex items-center gap-3 text-[11px]">
+              <div className="flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1 font-semibold text-emerald-700">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Kas Masuk
                 </span>
@@ -333,14 +330,14 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
                       title={`Keluar: ${formatVal(m.outFlow)}`}
                     />
                   </div>
-                  <span className="text-[10px] font-bold text-zinc-600">{monthName(m.month)}</span>
+                  <span className="text-[11px] font-bold text-zinc-600">{monthName(m.month)}</span>
                 </div>
               ))}
             </div>
 
             <div className="pt-2 flex items-center justify-between text-xs text-zinc-600">
               <span>Ketahanan kas: <strong className="text-emerald-600">{avgOut > 0 ? `${(totalLiquid / avgOut).toFixed(1)} bulan pengeluaran` : 'belum ada pengeluaran'}</strong></span>
-              <span className="text-[11px] text-zinc-400">Rata-rata bersih 6 bulan: {avgNet >= 0 ? '+' : ''}{formatVal(avgNet)}/bln</span>
+              <span className="text-xs text-zinc-400">Rata-rata bersih 6 bulan: {avgNet >= 0 ? '+' : ''}{formatVal(avgNet)}/bln</span>
             </div>
           </div>
         </div>
@@ -361,17 +358,17 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
               <div key={ca.id} className="p-4 rounded-xl bg-zinc-50 border border-zinc-200/60 flex items-center justify-between">
                 <div>
                   <div className="font-bold text-zinc-900 text-xs font-mono">{ca.advance_number} • {ca.employee_name}</div>
-                  <div className="text-[11px] text-zinc-500">{ca.purpose}</div>
-                  <div className="text-[10px] text-zinc-400 mt-1">Tanggal Cair: {ca.request_date} • Dept: {ca.department}</div>
+                  <div className="text-xs text-zinc-500">{ca.purpose}</div>
+                  <div className="text-[11px] text-zinc-400 mt-1">Tanggal Cair: {ca.request_date} • Dept: {ca.department}</div>
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="text-right">
                     <div className="font-mono font-bold text-zinc-900 text-sm">
                       {formatVal(ca.amount)}
                     </div>
-                    <div className="text-[10px] text-zinc-400">Selesai: {ca.settlement_date || 'Belum'}</div>
+                    <div className="text-[11px] text-zinc-400">Selesai: {ca.settlement_date || 'Belum'}</div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
                     {ca.status}
                   </span>
                 </div>
@@ -408,7 +405,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
             <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3"><p className="text-zinc-500">Mutasi tercocokkan</p><p className="font-mono font-bold">{formatVal(cleared)}</p></div>
           </div>
           <table className="w-full text-left text-xs">
-            <thead className="text-[10px] uppercase text-zinc-500">
+            <thead className="text-[11px] uppercase text-zinc-500">
               <tr><th className="py-2">Cocok</th><th>Tanggal</th><th>Voucher</th><th>Keterangan</th><th className="text-right">Jumlah</th></tr>
             </thead>
             <tbody>
@@ -441,7 +438,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
+              <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[11px]">
                 <th className="py-3 px-4">No. Voucher</th>
                 <th className="py-3 px-4">Tanggal</th>
                 <th className="py-3 px-4">Akun Kas/Bank</th>
@@ -459,12 +456,12 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
                   <td className="py-3 px-4 text-zinc-700">
                     <div>{tx.description}</div>
                     {tx.partner_name && (
-                      <div className="text-[10px] text-zinc-400">Mitra: {tx.partner_name}</div>
+                      <div className="text-[11px] text-zinc-400">Mitra: {tx.partner_name}</div>
                     )}
                   </td>
                   <td className="py-3 px-4 text-center">
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                         tx.type === 'IN'
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-rose-50 text-rose-700'

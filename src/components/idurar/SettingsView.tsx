@@ -74,7 +74,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 border-b border-white/80 min-w-0">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
               Sistem & Preferensi
             </span>
             <h2 className="text-xl font-black text-slate-900 tracking-tight">
@@ -152,7 +152,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }`}
                 >
                   <span className="font-bold text-xs text-slate-900 block">{style.label}</span>
-                  <span className="text-[10px] text-slate-500 mt-1 block leading-tight">{style.desc}</span>
+                  <span className="text-[11px] text-slate-500 mt-1 block leading-tight">{style.desc}</span>
                 </button>
               ))}
             </div>
@@ -185,7 +185,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }`}
                 >
                   <span className="font-bold text-xs text-slate-900 block">{fs.label}</span>
-                  <span className="text-[10px] text-emerald-700 font-mono mt-1 block">{fs.val}</span>
+                  <span className="text-[11px] text-emerald-700 font-mono mt-1 block">{fs.val}</span>
                 </button>
               ))}
             </div>
@@ -216,7 +216,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 }`}
               >
                 <span className="font-bold text-xs text-slate-900 block">Bahasa Indonesia</span>
-                <span className="text-[10px] text-slate-500 mt-1 block">Bahasa operasional default</span>
+                <span className="text-[11px] text-slate-500 mt-1 block">Bahasa operasional default</span>
               </button>
 
               <button
@@ -232,7 +232,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 }`}
               >
                 <span className="font-bold text-xs text-slate-900 block">English (US)</span>
-                <span className="text-[10px] text-slate-500 mt-1 block">International reporting</span>
+                <span className="text-[11px] text-slate-500 mt-1 block">International reporting</span>
               </button>
             </div>
           </div>
@@ -257,7 +257,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 }`}
               >
                 <span className="font-bold text-xs text-slate-900 block">DD/MM/YYYY</span>
-                <span className="text-[10px] text-slate-500 font-mono mt-1 block">Contoh: 05/11/2026</span>
+                <span className="text-[11px] text-slate-500 font-mono mt-1 block">Contoh: 05/11/2026</span>
               </button>
 
               <button
@@ -273,7 +273,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 }`}
               >
                 <span className="font-bold text-xs text-slate-900 block">YYYY-MM-DD (ISO)</span>
-                <span className="text-[10px] text-slate-500 font-mono mt-1 block">Contoh: 2026-11-05</span>
+                <span className="text-[11px] text-slate-500 font-mono mt-1 block">Contoh: 2026-11-05</span>
               </button>
             </div>
           </div>
@@ -319,7 +319,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 rounded-2xl bg-white/70 border border-white space-y-3">
               <div className="font-bold text-xs text-slate-900">1. Unduh SQL Schema & Dump</div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Ekspor file `.sql` berisi perintah DDL `CREATE TABLE` dan `INSERT` untuk seluruh data transaksi.
               </p>
               <button
@@ -337,7 +337,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <div className="p-4 rounded-2xl bg-white/70 border border-white space-y-3">
               <div className="font-bold text-xs text-slate-900">2. Unduh Backup Snapshot JSON</div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Cadangan JSON dari basis data lokal: jurnal, faktur, mitra, produk, dan pengaturan.
               </p>
               <button
@@ -355,7 +355,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <div className="p-4 rounded-2xl bg-white/70 border border-white space-y-3">
               <div className="font-bold text-xs text-slate-900">3. Reset Basis Data ke Standar Demo</div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Mengembalikan seluruh data saldo, transaksi jurnal, dan stok ke default perusahaan awal gladiresik.
               </p>
               <button

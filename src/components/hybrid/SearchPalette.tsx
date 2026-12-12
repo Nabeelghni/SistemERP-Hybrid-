@@ -94,7 +94,7 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({ open, records, onC
               className={`w-full text-left px-3 py-2 rounded-xl cursor-pointer ${index === activeIndex ? 'bg-emerald-50' : 'hover:bg-white/70'}`}
             >
               <span className="block text-xs font-bold text-slate-900">{item.label}</span>
-              <span className="block text-[11px] text-slate-500">{item.category} · {item.detail}</span>
+              <span className="block text-xs text-slate-500">{item.category} · {item.detail}</span>
             </button>
           ))}
         </div>

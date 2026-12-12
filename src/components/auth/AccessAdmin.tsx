@@ -29,7 +29,7 @@ export const AccessAdmin: React.FC<AccessAdminProps> = ({
   return (
     <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-4 space-y-4">
       <div>
-        <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Pemisahan tugas</p>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Pemisahan tugas</p>
         <h2 className="text-xl font-black text-slate-900">Akses dan akun</h2>
         <p className="text-xs text-slate-600 mt-1">Super Admin mengatur menu tiap peran dan mendaftarkan akun. Peran Developer tidak dapat diubah oleh Super Admin.</p>
       </div>
@@ -82,7 +82,7 @@ export const AccessAdmin: React.FC<AccessAdminProps> = ({
                 <tr key={account.id} className="border-t border-white/70 text-slate-800">
                   <td className="p-3 font-bold">{account.name}</td>
                   <td className="p-3 font-mono">{account.username}</td>
-                  <td className="p-3 font-mono text-[11px]">{account.recoveryKey || recoveryKeyFor(account.username)}</td>
+                  <td className="p-3 font-mono text-xs">{account.recoveryKey || recoveryKeyFor(account.username)}</td>
                   <td className="p-3">{ROLE_LABEL[account.role]}</td>
                   <td className="p-3">{account.division}</td>
                   <td className="p-3">

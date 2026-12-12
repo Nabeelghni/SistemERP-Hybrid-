@@ -51,7 +51,7 @@ export function ExportDropdown<T>({
       {isOpen && (
         <div className="absolute right-0 z-50 mt-1.5 w-52 rounded-2xl bg-white shadow-xl ring-1 ring-black/5 border border-zinc-100 py-1.5 animate-in fade-in zoom-in-95 duration-100">
           <div className="px-3 py-1.5 border-b border-zinc-100 mb-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Pilih Format Ekspor</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Pilih Format Ekspor</p>
           </div>
 
           <button
@@ -66,7 +66,7 @@ export function ExportDropdown<T>({
             </div>
             <div>
               <div className="font-medium">Excel (.xls)</div>
-              <div className="text-[10px] text-zinc-400">Tabel berwarna dan batang grafik</div>
+              <div className="text-[11px] text-zinc-400">Tabel berwarna dan batang grafik</div>
             </div>
           </button>
 
@@ -82,7 +82,7 @@ export function ExportDropdown<T>({
             </div>
             <div>
               <div className="font-medium">CSV (.csv)</div>
-              <div className="text-[10px] text-zinc-400">Kolom berkutip, angka rata kanan</div>
+              <div className="text-[11px] text-zinc-400">Kolom berkutip, angka rata kanan</div>
             </div>
           </button>
 
@@ -98,7 +98,7 @@ export function ExportDropdown<T>({
             </div>
             <div>
               <div className="font-medium">JSON Data (.json)</div>
-              <div className="text-[10px] text-zinc-400">Struktur data lengkap</div>
+              <div className="text-[11px] text-zinc-400">Struktur data lengkap</div>
             </div>
           </button>
 
@@ -116,7 +116,7 @@ export function ExportDropdown<T>({
             </div>
             <div>
               <div className="font-medium">Cetak / Simpan PDF</div>
-              <div className="text-[10px] text-zinc-400">Dialog cetak siap pakai</div>
+              <div className="text-[11px] text-zinc-400">Dialog cetak siap pakai</div>
             </div>
           </button>
         </div>

@@ -61,6 +61,22 @@ export const GlassHeader: React.FC<GlassHeaderProps> = ({
   const activeRate = rates[currencySymbol] || rates.Rp;
   const idrPerUnit = activeRate && activeRate.rateFromIdr > 0 ? Math.round(1 / activeRate.rateFromIdr) : 1;
   const hour = new Date().getHours();
+  const MODULE_TITLE: Record<string, [string, string]> = {
+    gl: ['Akuntansi', 'Jurnal, buku besar, dan laporan keuangan'],
+    ar: ['Penjualan · Piutang', 'Faktur pelanggan, nota kredit, dan umur piutang'],
+    ap: ['Pembelian · Utang', 'Tagihan pemasok, nota debit, dan jatuh tempo'],
+    cb: ['Kas & Bank', 'Mutasi kas, rekonsiliasi, dan saldo bank'],
+    procure: ['Pembelian', 'Permintaan, pesanan pembelian, dan penerimaan barang'],
+    sales: ['Penjualan', 'Penawaran, pesanan penjualan, dan pengiriman'],
+    produk: ['Produk & Stok', 'Katalog, harga pokok, dan pergerakan stok'],
+    settings: ['Pengaturan', 'Perusahaan, pajak, nomor dokumen, dan modul'],
+    access: ['Akses Pengguna', 'Pengguna, peran, dan hak akses'],
+    profile: ['Profil Saya', 'Data akun dan kata sandi'],
+    audit: ['Log Audit', 'Riwayat perubahan data'],
+    database: ['Basis Data', 'Cadangan dan pemulihan data'],
+    guide: ['Panduan', 'Cara memakai setiap modul'],
+    pos: ['Kasir (POS)', 'Penjualan langsung di toko'],
+  };
   const greeting = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam';
 
   useEffect(() => {
@@ -98,11 +114,11 @@ export const GlassHeader: React.FC<GlassHeaderProps> = ({
             )}
 
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2 truncate">
-                <span>{greeting}, {currentUser.name}</span>
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2 truncate">
+                <span>{MODULE_TITLE[currentModule]?.[0] ?? `${greeting}, ${currentUser.name}`}</span>
               </h1>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Financial summary for the open fiscal period.
+                {MODULE_TITLE[currentModule]?.[1] ?? 'Ringkasan keuangan periode buku yang sedang dibuka.'}
               </p>
             </div>
           </div>
@@ -110,7 +126,7 @@ export const GlassHeader: React.FC<GlassHeaderProps> = ({
 
         {/* Right Side: Global Smart Search + Notification Bell + Settings Shortcut */}
         <div className="flex items-center gap-3 self-end md:self-center">
-          <label className="flex items-center gap-2 rounded-2xl glass-pill px-2 py-1.5 text-[11px] font-bold text-slate-700">
+          <label className="flex items-center gap-2 rounded-2xl glass-pill px-2 py-1.5 text-xs font-bold text-slate-700">
             <span className="hidden lg:inline text-slate-500">Konversi</span>
             <select
               aria-label="Konversi mata uang tampilan"
@@ -122,7 +138,7 @@ export const GlassHeader: React.FC<GlassHeaderProps> = ({
               <option value="$">USD</option>
               <option value="€">EUR</option>
             </select>
-            <span className="hidden md:inline font-mono text-[10px] text-slate-500">
+            <span className="hidden md:inline font-mono text-[11px] text-slate-500">
               {currencySymbol === 'Rp' ? 'buku' : `1 = ${idrPerUnit.toLocaleString('id-ID')} IDR`}
             </span>
           </label>
@@ -135,8 +151,8 @@ export const GlassHeader: React.FC<GlassHeaderProps> = ({
             className="hidden sm:flex items-center gap-2 pl-3 pr-2 py-2 w-56 lg:w-72 rounded-2xl glass-pill text-xs text-slate-400 cursor-pointer"
           >
             <Search className="w-4 h-4" />
-            <span className="flex-1 text-left truncate">Search invoice, journal, account...</span>
-            <span className="px-1.5 py-0.5 rounded-md bg-white/70 border border-slate-200/80 text-[10px] font-mono">Ctrl + K</span>
+            <span className="flex-1 text-left truncate">Cari faktur, jurnal, akun...</span>
+            <span className="px-1.5 py-0.5 rounded-md bg-white/70 border border-slate-200/80 text-[11px] font-mono">Ctrl + K</span>
           </button>
           <ChannelDock
             showEmail={showEmail}
@@ -172,7 +188,7 @@ export const GlassHeader: React.FC<GlassHeaderProps> = ({
             >
               <Bell className="w-4 h-4" />
               {notifications.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
                   {notifications.length}
                 </span>
               )}
@@ -198,10 +214,10 @@ export const GlassHeader: React.FC<GlassHeaderProps> = ({
                         className="w-full text-left p-2 rounded-xl bg-white/70 cursor-pointer"
                       >
                         <div className="font-semibold text-slate-900">{item.label}</div>
-                        <div className="text-[11px] text-slate-600">{item.detail}</div>
+                        <div className="text-xs text-slate-600">{item.detail}</div>
                         {item.actionLabel && (
                           <span
-                            className="mt-2 inline-flex rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-bold text-white"
+                            className="mt-2 inline-flex rounded-lg bg-slate-900 px-2 py-1 text-[11px] font-bold text-white"
                             onClick={(event) => {
                               event.stopPropagation();
                               onNoticeAction?.(item.id);

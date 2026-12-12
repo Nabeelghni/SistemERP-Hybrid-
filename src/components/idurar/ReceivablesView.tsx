@@ -207,9 +207,6 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200/60">
-              Account Receivable
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Piutang Usaha & Pelanggan (A/R)
             </h2>
@@ -240,31 +237,31 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
       {/* Aging AR Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-zinc-400">Belum Jatuh Tempo</span>
+          <span className="text-[11px] font-semibold uppercase text-zinc-400">Belum Jatuh Tempo</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAR.current)}
           </p>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-amber-500">1 - 30 Hari</span>
+          <span className="text-[11px] font-semibold uppercase text-amber-500">1 - 30 Hari</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAR.days30)}
           </p>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-amber-600">31 - 60 Hari</span>
+          <span className="text-[11px] font-semibold uppercase text-amber-600">31 - 60 Hari</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAR.days60)}
           </p>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-rose-500">61 - 90 Hari</span>
+          <span className="text-[11px] font-semibold uppercase text-rose-500">61 - 90 Hari</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAR.days90)}
           </p>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-rose-600">&gt; 90 Hari</span>
+          <span className="text-[11px] font-semibold uppercase text-rose-600">&gt; 90 Hari</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAR.days90Plus)}
           </p>
@@ -290,7 +287,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
           </div>
 
           <table className="w-full text-left text-xs">
-            <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
+            <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-2.5 px-3">No. Nota</th>
                 <th className="py-2.5 px-3">Pelanggan</th>
@@ -311,7 +308,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                     -{fmt(cn.amount)}
                   </td>
                   <td className="py-2.5 px-3 text-center font-sans">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">
                       {cn.status}
                     </span>
                   </td>
@@ -349,7 +346,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px] font-sans">
+              <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[11px] font-sans">
                 <tr>
                   <th className="py-3 px-4">Nama Pelanggan</th>
                   <th className="py-3 px-4 text-right">Belum Tempo</th>
@@ -397,7 +394,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
               <p className="text-xs text-zinc-400">Selisih kurs USD dibukukan sekali ke piutang dan akun laba atau rugi kurs.</p>
               {actionMessage && <p className="text-xs font-semibold text-slate-700 mt-1">{actionMessage}</p>}
             </div>
-            <label className="text-[11px] font-bold text-slate-600">Kurs USD
+            <label className="text-xs font-bold text-slate-600">Kurs USD
               <input type="number" value={fxRate} onChange={(event) => setFxRate(Number(event.target.value))} className="mt-1 w-28 rounded-xl border border-slate-200 px-2 py-1.5 text-xs" />
             </label>
             <button
@@ -409,7 +406,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                   setActionMessage(error instanceof Error ? error.message : 'Revaluasi ditolak.');
                 }
               }}
-              className="px-3 py-1.5 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 rounded-xl bg-brand hover:brightness-110 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Hitung Ulang Kurs Tengah BI</span>
@@ -417,7 +414,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
           </div>
 
           <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px] font-sans">
+            <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[11px] font-sans">
               <tr>
                 <th className="py-3 px-3">No. Faktur Valas</th>
                 <th className="py-3 px-3">Klien Internasional</th>
@@ -434,13 +431,13 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                 <tr key={fx.id} className="hover:bg-zinc-50">
                   <td className="py-3 px-3 font-bold text-emerald-700">{fx.invoice_no}</td>
                   <td className="py-3 px-3 font-sans text-zinc-800">{fx.client}</td>
-                  <td className="py-3 px-3 font-bold text-[#FF5B22]">{fx.currency}</td>
+                  <td className="py-3 px-3 font-bold text-[var(--brand,#2563EB)]">{fx.currency}</td>
                   <td className="py-3 px-3 text-right font-bold">{fx.original_amount.toLocaleString('en-US')}</td>
                   <td className="py-3 px-3 text-right text-zinc-500">Rp {fx.book_rate.toLocaleString('id-ID')}</td>
                   <td className="py-3 px-3 text-right text-zinc-900 font-bold">Rp {fx.current_bi_rate.toLocaleString('id-ID')}</td>
                   <td className="py-3 px-3 text-right font-bold text-emerald-600">+Rp {fx.unrealized_gain.toLocaleString('id-ID')}</td>
                   <td className="py-3 px-3 text-center font-sans">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                       Laba Kurs Akrual
                     </span>
                   </td>

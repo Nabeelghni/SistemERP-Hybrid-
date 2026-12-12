@@ -177,9 +177,6 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/60">
-              Account Payable
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Hutang Usaha & Pemasok (A/P)
             </h2>
@@ -202,31 +199,31 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
       {/* Aging AP Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-zinc-400">Belum Jatuh Tempo</span>
+          <span className="text-[11px] font-semibold uppercase text-zinc-400">Belum Jatuh Tempo</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAP.current)}
           </p>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-amber-500">1 - 30 Hari</span>
+          <span className="text-[11px] font-semibold uppercase text-amber-500">1 - 30 Hari</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAP.days30)}
           </p>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-amber-600">31 - 60 Hari</span>
+          <span className="text-[11px] font-semibold uppercase text-amber-600">31 - 60 Hari</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAP.days60)}
           </p>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-rose-500">61 - 90 Hari</span>
+          <span className="text-[11px] font-semibold uppercase text-rose-500">61 - 90 Hari</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAP.days90)}
           </p>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-zinc-200/80 shadow-xs">
-          <span className="text-[10px] font-semibold uppercase text-rose-600">&gt; 90 Hari</span>
+          <span className="text-[11px] font-semibold uppercase text-rose-600">&gt; 90 Hari</span>
           <p className="text-sm md:text-base font-bold text-zinc-900 font-mono mt-1">
             {fmt(agingAP.days90Plus)}
           </p>
@@ -252,7 +249,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
           </div>
 
           <table className="w-full text-left text-xs">
-            <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
+            <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-2.5 px-3">No. Nota Debit</th>
                 <th className="py-2.5 px-3">Pemasok</th>
@@ -273,7 +270,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
                     -{fmt(dn.amount)}
                   </td>
                   <td className="py-2.5 px-3 text-center">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">
                       {dn.status}
                     </span>
                   </td>
@@ -311,7 +308,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
+              <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[11px]">
                 <tr>
                   <th className="py-3 px-4">Nama Vendor</th>
                   <th className="py-3 px-4 text-right">Belum Tempo</th>
@@ -361,7 +358,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
               </p>
               {actionMessage && <p className="text-xs font-semibold text-slate-700 mt-1">{actionMessage}</p>}
             </div>
-            <label className="text-[11px] font-bold text-slate-600">Kurs USD
+            <label className="text-xs font-bold text-slate-600">Kurs USD
               <input type="number" value={fxRate} onChange={(event) => setFxRate(Number(event.target.value))} className="mt-1 w-28 rounded-xl border border-slate-200 px-2 py-1.5 text-xs" />
             </label>
             <button
@@ -373,7 +370,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
                   setActionMessage(error instanceof Error ? error.message : 'Revaluasi ditolak.');
                 }
               }}
-              className="px-3 py-1.5 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 rounded-xl bg-brand hover:brightness-110 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Jalankan Revaluasi Akhir Bulan</span>
@@ -381,7 +378,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
           </div>
 
           <table className="w-full text-left text-xs">
-            <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
+            <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-3 px-3">No. Faktur Valas</th>
                 <th className="py-3 px-3">Vendor Luar Negeri</th>
@@ -398,7 +395,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
                 <tr key={fx.id} className="hover:bg-zinc-50">
                   <td className="py-3 px-3 font-bold text-zinc-800">{fx.bill_no}</td>
                   <td className="py-3 px-3 font-sans text-zinc-700">{fx.vendor}</td>
-                  <td className="py-3 px-3 font-bold text-[#FF5B22]">{fx.currency}</td>
+                  <td className="py-3 px-3 font-bold text-[var(--brand,#2563EB)]">{fx.currency}</td>
                   <td className="py-3 px-3 text-right font-bold">{fx.original_amount.toLocaleString('en-US')}</td>
                   <td className="py-3 px-3 text-right text-zinc-500">Rp {fx.book_rate.toLocaleString('id-ID')}</td>
                   <td className="py-3 px-3 text-right text-zinc-900 font-bold">Rp {fx.current_bi_rate.toLocaleString('id-ID')}</td>
@@ -411,7 +408,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
                   </td>
                   <td className="py-3 px-3 text-center font-sans">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                         fx.unrealized_loss > 0
                           ? 'bg-rose-50 text-rose-700 border border-rose-200'
                           : 'bg-emerald-50 text-emerald-700 border border-emerald-200'

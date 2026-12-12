@@ -128,7 +128,7 @@ export const RequisitionForm: React.FC<Props> = ({ pr, vendors, fmt, taxRate, on
 
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <p className="text-[11px] text-zinc-500">Permintaan pembelian</p>
+          <p className="text-xs text-zinc-500">Permintaan pembelian</p>
           <h2 className="text-2xl font-bold text-zinc-900 font-mono">{pr.pr_number}</h2>
         </div>
         <StatusBadge status={pr.status} />
