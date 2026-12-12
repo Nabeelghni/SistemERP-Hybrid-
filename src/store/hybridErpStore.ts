@@ -12,6 +12,8 @@ import {
   CashBankTransaction,
   SalesOrder,
   PurchaseRequisition,
+  JournalTemplate,
+  RecurringJournal,
   WorkOrder,
   CashInAdvance,
   BankReconciliationRecord,
@@ -905,6 +907,28 @@ export const prDecisionCheck = (pr: PurchaseRequisition | undefined, role: strin
   return null;
 };
 
+// Same day next month, clamped to the month's last day (31 Jan -> 28/29 Feb).
+export const addMonth = (iso: string, day?: number) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const target = new Date(Date.UTC(y, m, 1)); // first day of next month
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(day || d, last));
+  return target.toISOString().slice(0, 10);
+};
+
+// Postings a recurring journal owes up to `today`: one per missed month, capped so a long gap never floods the ledger.
+export const dueRecurringRuns = (schedule: RecurringJournal, today: string, cap = 12) => {
+  const runs: string[] = [];
+  if (!schedule.active) return runs;
+  const day = schedule.day || Number(schedule.next_run.slice(8, 10));
+  let next = schedule.next_run;
+  while (next <= today && runs.length < cap) {
+    runs.push(next);
+    next = addMonth(next, day);
+  }
+  return runs;
+};
+
 // Reversal: same accounts, debit and credit swapped.
 export const reversalLines = (lines: { account_code: string; debit: number; credit: number; bu_code?: BusinessUnit; memo?: string }[]) =>
   lines.map((l) => ({ account_code: l.account_code, bu_code: l.bu_code, memo: l.memo, debit: l.credit, credit: l.debit }));
@@ -1083,6 +1107,8 @@ export function useIdurarErp() {
     { id: 'fx-ap-2', side: 'AP', number: 'BILL-VALAS-092', partner: 'BASF Chemical Solutions Inc', currency: 'EUR', foreignAmount: 8400, bookRate: 17200, account_code: '2-1100' },
     { id: 'fx-ar-1', side: 'AR', number: 'INV-VALAS-014', partner: 'Kerry Ingredients', currency: 'USD', foreignAmount: 18000, bookRate: 15750, account_code: '1-1300' },
   ]));
+  const [journalTemplates, setJournalTemplates] = useState<JournalTemplate[]>(() => getStoredOrDefault('journalTemplates', []));
+  const [recurringJournals, setRecurringJournals] = useState<RecurringJournal[]>(() => getStoredOrDefault('recurringJournals', []));
   const actorRef = useRef({ username: '', name: '', role: 'staff' });
   const setAuditActor = useCallback((actor: { username: string; name: string; role: string }) => {
     actorRef.current = actor;
@@ -1147,6 +1173,8 @@ export function useIdurarErp() {
           auditLog,
           fixedAssets,
           fxItems,
+          journalTemplates,
+          recurringJournals,
         };
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
         const now = new Date();
@@ -1198,6 +1226,8 @@ export function useIdurarErp() {
     auditLog,
     fixedAssets,
     fxItems,
+    journalTemplates,
+    recurringJournals,
   ]);
 
   // Active Fiscal Period lookup
@@ -2051,6 +2081,74 @@ export function useIdurarErp() {
     return newPr;
   };
 
+  // Journal templates: balanced account patterns the user saves and reuses.
+  const saveJournalTemplate = (tpl: Omit<JournalTemplate, 'id'> & { id?: string }) => {
+    const lines = tpl.lines.filter((l) => l.code && (l.debit > 0 || l.credit > 0));
+    const debit = roundMoney(lines.reduce((sum, l) => sum + (Number(l.debit) || 0), 0));
+    const credit = roundMoney(lines.reduce((sum, l) => sum + (Number(l.credit) || 0), 0));
+    if (!tpl.name.trim()) return { ok: false, error: 'Nama template wajib diisi.' };
+    if (lines.length < 2) return { ok: false, error: 'Template butuh minimal dua baris akun.' };
+    if (Math.abs(debit - credit) > 0.004) return { ok: false, error: 'Template tidak seimbang: total debit harus sama dengan total kredit.' };
+    const unknown = lines.find((l) => !coa.some((a) => a.code === l.code));
+    if (unknown) return { ok: false, error: `Akun ${unknown.code} tidak ada di bagan akun.` };
+    const header = lines.find((l) => { const acc = coa.find((a) => a.code === l.code); return acc ? isHeaderAccount(acc, coa) : false; });
+    if (header) return { ok: false, error: `Akun ${header.code} adalah akun induk dan tidak bisa diposting.` };
+    const saved: JournalTemplate = { id: tpl.id || uid('tpl'), name: tpl.name.trim(), desc: tpl.desc.trim(), lines };
+    setJournalTemplates((prev) => (tpl.id ? prev.map((item) => (item.id === tpl.id ? saved : item)) : [...prev, saved]));
+    pushAudit(tpl.id ? 'UPDATE' : 'CREATE', 'Template jurnal', saved.name);
+    return { ok: true };
+  };
+
+  const deleteJournalTemplate = (id: string) => {
+    setJournalTemplates((prev) => prev.filter((item) => item.id !== id));
+    setRecurringJournals((prev) => prev.map((item) => (item.template_id === id ? { ...item, active: false } : item)));
+    pushAudit('DELETE', 'Template jurnal', id);
+  };
+
+  const scheduleRecurringJournal = (templateId: string, firstRun: string) => {
+    const tpl = journalTemplates.find((item) => item.id === templateId);
+    if (!tpl) return { ok: false, error: 'Template tidak ditemukan.' };
+    if (!firstRun) return { ok: false, error: 'Tanggal posting pertama wajib diisi.' };
+    const number = nextDocNumber(`REC-${firstRun.slice(0, 4)}`, recurringJournals.map((item) => item.number));
+    setRecurringJournals((prev) => [{ id: uid('rec'), number, template_id: tpl.id, title: tpl.name, next_run: firstRun, day: Number(firstRun.slice(8, 10)), active: true }, ...prev]);
+    pushAudit('CREATE', 'Jurnal berulang', `${number} · ${tpl.name}`);
+    return { ok: true, number };
+  };
+
+  const stopRecurringJournal = (id: string) => {
+    setRecurringJournals((prev) => prev.map((item) => (item.id === id ? { ...item, active: false } : item)));
+    pushAudit('UPDATE', 'Jurnal berulang', `${id} dihentikan`);
+  };
+
+  // Post every run that is due up to `today`, then move each schedule to its next date. A failed posting
+  // (closed period, missing account) stops that schedule at the failed date so nothing is skipped silently.
+  const runRecurringJournals = (today: string) => {
+    const posted: string[] = [];
+    const errors: string[] = [];
+    const updates: Record<string, Partial<RecurringJournal>> = {};
+    recurringJournals.forEach((schedule) => {
+      const tpl = journalTemplates.find((item) => item.id === schedule.template_id);
+      const runs = dueRecurringRuns(schedule, today);
+      if (!tpl || runs.length === 0) return;
+      const day = schedule.day || Number(schedule.next_run.slice(8, 10));
+      for (const date of runs) {
+        try {
+          createJournalEntry(date, `${schedule.number} ${tpl.name}`, tpl.lines.map((l) => ({
+            account_code: l.code, bu_code: 'COMMON' as BusinessUnit, debit: l.debit, credit: l.credit, memo: tpl.name,
+          })), 'GENERAL', schedule.number, true);
+        } catch (err) {
+          errors.push(`${schedule.number} ${date}: ${(err as Error).message}`);
+          break;
+        }
+        posted.push(`${schedule.number} ${date}`);
+        updates[schedule.id] = { last_run: date, next_run: addMonth(date, day) };
+      }
+    });
+    if (Object.keys(updates).length > 0)
+      setRecurringJournals((prev) => prev.map((item) => (updates[item.id] ? { ...item, ...updates[item.id] } : item)));
+    return { posted, errors };
+  };
+
   const decidePurchaseRequisition = (prId: string, approve: boolean, note: string) => {
     const pr = purchaseRequisitions.find((item) => item.id === prId);
     const actor = actorRef.current;
@@ -2473,6 +2571,8 @@ export function useIdurarErp() {
     stockAdjustments,
     fixedAssets,
     fxItems,
+    journalTemplates,
+    recurringJournals,
 
     // Analytics & Stats
     dashboardStats,
@@ -2507,6 +2607,11 @@ export function useIdurarErp() {
     createPurchaseRequisition,
     decidePurchaseRequisition,
     createPoFromRequisition,
+    saveJournalTemplate,
+    deleteJournalTemplate,
+    scheduleRecurringJournal,
+    stopRecurringJournal,
+    runRecurringJournals,
     createWorkOrder,
     saveProduct,
     setProductStatus,

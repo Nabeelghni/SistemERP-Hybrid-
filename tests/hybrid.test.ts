@@ -340,3 +340,17 @@ test('Purchase request: only submitted requests are decided, and above the limit
 function initialPurchaseRequisitionsForTest() {
   return { id: 'pr-x', pr_number: 'PR-2026-0001', requester_name: 'A', department: 'OPS', date: '2026-12-01', status: 'SUBMITTED' as const, total: 0, items: [] };
 }
+
+import { addMonth, dueRecurringRuns } from '../src/store/hybridErpStore';
+
+test('Recurring journals: monthly dates keep the day, clamp at month end, and post each missed month once', () => {
+  assert.strictEqual(addMonth('2026-01-31'), '2026-02-28');
+  assert.strictEqual(addMonth('2026-02-28', 31), '2026-03-31');
+  assert.strictEqual(addMonth('2026-12-15'), '2027-01-15');
+  const schedule = { id: 'r', number: 'REC-2026-0001', template_id: 't', title: 'Sewa', next_run: '2026-09-30', active: true };
+  assert.deepStrictEqual(dueRecurringRuns(schedule, '2026-12-12'), ['2026-09-30', '2026-10-30', '2026-11-30']);
+  assert.deepStrictEqual(dueRecurringRuns(schedule, '2026-09-29'), []);
+  assert.deepStrictEqual(dueRecurringRuns({ ...schedule, active: false }, '2026-12-12'), []);
+  assert.deepStrictEqual(dueRecurringRuns({ ...schedule, next_run: '2027-02-28', day: 31 }, '2027-04-01'), ['2027-02-28', '2027-03-31']);
+  assert.strictEqual(dueRecurringRuns({ ...schedule, next_run: '2020-01-01' }, '2026-12-12').length, 12);
+});

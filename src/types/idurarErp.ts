@@ -402,3 +402,22 @@ export interface DashboardStats {
     expired: number;
   };
 }
+
+/* Journal templates and recurring journals (user-defined, persisted per company). */
+export interface JournalTemplate {
+  id: string;
+  name: string;
+  desc: string;
+  lines: { code: string; name: string; debit: number; credit: number }[];
+}
+
+export interface RecurringJournal {
+  id: string;
+  number: string;
+  template_id: string;
+  title: string;
+  next_run: string; // ISO date of the next posting
+  day?: number; // day of month chosen at creation, kept after short months (31 -> 28 Feb -> 31 Mar)
+  last_run?: string;
+  active: boolean;
+}

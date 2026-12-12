@@ -15,7 +15,7 @@ import {
   Sparkles,
   RotateCcw,
 } from 'lucide-react';
-import { ChartOfAccount, JournalEntry, BusinessUnit, FiscalPeriod, BudgetPlan } from '../../types/idurarErp';
+import { ChartOfAccount, JournalEntry, BusinessUnit, FiscalPeriod, BudgetPlan, JournalTemplate, RecurringJournal } from '../../types/idurarErp';
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
@@ -39,6 +39,13 @@ interface GeneralLedgerViewProps {
   reportingCurrency?: string;
   reportingRate?: number;
   onReverseJournal?: (journalId: string, reason: string, date: string) => { ok: boolean; error?: string };
+  journalTemplates?: JournalTemplate[];
+  recurringJournals?: RecurringJournal[];
+  onSaveTemplate?: (tpl: { id?: string; name: string; desc: string; lines: JournalTemplate['lines'] }) => { ok: boolean; error?: string };
+  onDeleteTemplate?: (id: string) => void;
+  onScheduleRecurring?: (templateId: string, firstRun: string) => { ok: boolean; error?: string; number?: string };
+  onStopRecurring?: (id: string) => void;
+  onRunRecurring?: (today: string) => { posted: string[]; errors: string[] };
 }
 
 export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
@@ -53,6 +60,13 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   reportingCurrency = 'USD',
   reportingRate = 16150,
   onReverseJournal,
+  journalTemplates = [],
+  recurringJournals = [],
+  onSaveTemplate,
+  onDeleteTemplate,
+  onScheduleRecurring,
+  onStopRecurring,
+  onRunRecurring,
 }) => {
   const [reverseTarget, setReverseTarget] = useState<JournalEntry | null>(null);
   const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
@@ -83,65 +97,10 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [divisionBook, setDivisionBook] = useState('ALL');
-  const [recurringSchedules, setRecurringSchedules] = useState([
-    {
-      id: 'rec-001',
-      number: 'REC-2026-001',
-      title: 'Sewa kantor Sudirman',
-      freq: 'Bulanan (Tgl 28)',
-      debit_code: '6-3000',
-      credit_code: '1-1200',
-      debit_acc: '6-3000 Beban Sewa Kantor',
-      credit_acc: '1-1200 Bank BCA',
-      amount: 4500000,
-      next_run: '2026-11-28',
-      status: 'SCHEDULED',
-    },
-    {
-      id: 'rec-002',
-      number: 'REC-2026-002',
-      title: 'Akrual gaji teknisi',
-      freq: 'Bulanan (Akhir Bulan)',
-      debit_code: '6-1000',
-      credit_code: '2-1200',
-      debit_acc: '6-1000 Beban Gaji',
-      credit_acc: '2-1200 Hutang Gaji',
-      amount: 6500000,
-      next_run: '2026-11-30',
-      status: 'SCHEDULED',
-    },
-  ]);
-
-  const [templatesList, setTemplatesList] = useState([
-    {
-      id: 'tmpl-1',
-      name: 'Beban Gaji & Upah Karyawan',
-      desc: 'Pencatatan payroll bulanan dengan potongan PPh 21 dan BPJS',
-      lines: [
-        { code: '6-1000', name: 'Beban Gaji & Upah', debit: 25000000, credit: 0 },
-        { code: '2-1200', name: 'Hutang PPh 21 & BPJS', debit: 0, credit: 1500000 },
-        { code: '1-1200', name: 'Bank BCA Utama', debit: 0, credit: 23500000 },
-      ],
-    },
-    {
-      id: 'tmpl-2',
-      name: 'Pembayaran Utilitas & Operasional Kantor',
-      desc: 'Listrik PLN, PDAM, Internet Fiber Optic kantor perwakilan',
-      lines: [
-        { code: '6-2000', name: 'Beban Listrik, Air & Komunikasi', debit: 3200000, credit: 0 },
-        { code: '1-1100', name: 'Kas Kasir / Operasional', debit: 0, credit: 3200000 },
-      ],
-    },
-    {
-      id: 'tmpl-3',
-      name: 'Pendapatan Diterima di Muka (Unearned Revenue)',
-      desc: 'Penerimaan uang muka termin proyek jasa sebelum pekerjaan selesai',
-      lines: [
-        { code: '1-1200', name: 'Bank BCA Utama', debit: 15000000, credit: 0 },
-        { code: '2-1300', name: 'Pendapatan Diterima di Muka', debit: 0, credit: 15000000 },
-      ],
-    },
-  ]);
+  const [recTemplateId, setRecTemplateId] = useState('');
+  const [recFirstRun, setRecFirstRun] = useState(() => todayIso());
+  const [recurringNotice, setRecurringNotice] = useState<string | null>(null);
+  const [tplError, setTplError] = useState<string | null>(null);
 
   // Sync with activeSubmenu passed from Top Submenu Header
   const effectiveTab = useMemo(() => {
@@ -426,85 +385,95 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
         />
       )}
 
-      {/* Main Tab: Jurnal Berulang (Recurring Journals Schedule) */}
+      {/* Main Tab: Jurnal Berulang */}
       {effectiveTab === 'recurring' && (
         <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b border-zinc-100">
             <div>
-              <h3 className="text-base font-bold text-zinc-900">Jadwal Jurnal Berulang (Recurring Journal Schedule)</h3>
-              <p className="text-xs text-zinc-400">Otomasi penjurnalan berkala untuk depresiasi, amortisasi sewa, dan akrual periodik</p>
+              <h3 className="text-base font-bold text-zinc-900">Jurnal berulang</h3>
+              <p className="text-xs text-zinc-400">Template jurnal yang diposting otomatis tiap bulan pada tanggal yang sama.</p>
             </div>
             <button
+              type="button"
+              disabled={!onRunRecurring}
               onClick={() => {
-                const due = recurringSchedules.filter((item) => item.status === 'SCHEDULED');
-                if (due.length === 0) {
-                  setErrorMessage('Tidak ada jadwal yang belum dijalankan.');
-                  return;
-                }
-                try {
-                  due.forEach((item) => onCreateJournal(item.next_run, item.title, [
-                    { account_code: item.debit_code, debit: item.amount, credit: 0 },
-                    { account_code: item.credit_code, debit: 0, credit: item.amount },
-                  ]));
-                  setRecurringSchedules((prev) => prev.map((item) => {
-                    if (item.status !== 'SCHEDULED') return item;
-                    const next = new Date(`${item.next_run}T00:00:00`);
-                    next.setMonth(next.getMonth() + 1);
-                    return { ...item, status: 'POSTED', next_run: next.toISOString().slice(0, 10) };
-                  }));
-                  setErrorMessage(`Jurnal berulang dibukukan: ${due.map((item) => item.number).join(', ')}.`);
-                } catch (error) {
-                  setErrorMessage(error instanceof Error ? error.message : 'Jurnal berulang ditolak.');
-                }
+                if (!onRunRecurring) return;
+                const { posted, errors } = onRunRecurring(todayIso());
+                setRecurringNotice(
+                  [posted.length ? `Diposting: ${posted.join(', ')}.` : 'Tidak ada jadwal yang jatuh tempo hari ini.', ...errors].join(' ')
+                );
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Jalankan Jurnal Berulang Sekarang</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setRecurringSchedules((prev) => prev.map((item) => ({ ...item, status: 'SCHEDULED' })))}
-              className="px-3.5 py-1.5 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer"
-            >
-              Aktifkan jadwal berikutnya
+              <span>Posting yang jatuh tempo</span>
             </button>
           </div>
-          {errorMessage && <p className="text-xs font-semibold text-slate-700">{errorMessage}</p>}
+
+          <form
+            className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!onScheduleRecurring) return;
+              const result = onScheduleRecurring(recTemplateId || journalTemplates[0]?.id || '', recFirstRun);
+              setRecurringNotice(result.ok ? `Jadwal ${result.number} dibuat.` : result.error || 'Jadwal ditolak.');
+            }}
+          >
+            <div className="md:col-span-2">
+              <label htmlFor="rec-template" className="text-xs font-semibold text-zinc-700 block mb-1">Template</label>
+              <select id="rec-template" value={recTemplateId || journalTemplates[0]?.id || ''} onChange={(e) => setRecTemplateId(e.target.value)} className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 bg-white">
+                {journalTemplates.length === 0 && <option value="">Belum ada template. Buat di Journal Templates.</option>}
+                {journalTemplates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="rec-first" className="text-xs font-semibold text-zinc-700 block mb-1">Posting pertama</label>
+              <input id="rec-first" type="date" value={recFirstRun} onChange={(e) => setRecFirstRun(e.target.value)} className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+            <button type="submit" disabled={journalTemplates.length === 0} className="px-3.5 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 cursor-pointer disabled:opacity-50">
+              Jadwalkan bulanan
+            </button>
+          </form>
+          {recurringNotice && <p role="status" className="text-xs font-semibold text-slate-700">{recurringNotice}</p>}
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th className="py-3 px-3">No. Jadwal</th>
-                  <th className="py-3 px-3">Nama Transaksi Berulang</th>
-                  <th className="py-3 px-3">Frekuensi</th>
-                  <th className="py-3 px-3">Akun Debet</th>
-                  <th className="py-3 px-3">Akun Kredit</th>
-                  <th className="py-3 px-3 text-right">Nilai Voucher</th>
-                  <th className="py-3 px-3 text-center">Jatuh Tempo Berikutnya</th>
-                  <th className="py-3 px-3 text-center">Status</th>
+                  <th scope="col" className="py-3 px-3">No. jadwal</th>
+                  <th scope="col" className="py-3 px-3">Template</th>
+                  <th scope="col" className="py-3 px-3 text-right">Nilai</th>
+                  <th scope="col" className="py-3 px-3">Terakhir</th>
+                  <th scope="col" className="py-3 px-3">Berikutnya</th>
+                  <th scope="col" className="py-3 px-3">Status</th>
+                  <th scope="col" className="py-3 px-3"><span className="sr-only">Aksi</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 font-mono">
-                {recurringSchedules.map((rec) => (
-                  <tr key={rec.id} className="hover:bg-zinc-50">
-                    <td className="py-3 px-3 font-bold text-indigo-700">{rec.number}</td>
-                    <td className="py-3 px-3 font-sans font-semibold text-zinc-900">{rec.title}</td>
-                    <td className="py-3 px-3 font-sans text-zinc-600">{rec.freq}</td>
-                    <td className="py-3 px-3 text-emerald-700 text-[11px]">{rec.debit_acc}</td>
-                    <td className="py-3 px-3 text-rose-700 text-[11px]">{rec.credit_acc}</td>
-                    <td className="py-3 px-3 text-right font-bold text-zinc-900">
-                      {fmt(rec.amount)}
-                    </td>
-                    <td className="py-3 px-3 text-center text-zinc-600">{rec.next_run}</td>
-                    <td className="py-3 px-3 text-center font-sans">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                        {rec.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-zinc-100">
+                {recurringJournals.length === 0 && (
+                  <tr><td colSpan={7} className="py-6 text-center text-zinc-400">Belum ada jurnal berulang.</td></tr>
+                )}
+                {recurringJournals.map((rec) => {
+                  const tpl = journalTemplates.find((t) => t.id === rec.template_id);
+                  const amount = tpl ? tpl.lines.reduce((sum, l) => sum + (Number(l.debit) || 0), 0) : 0;
+                  return (
+                    <tr key={rec.id}>
+                      <td className="py-3 px-3 font-mono font-semibold text-zinc-900">{rec.number}</td>
+                      <td className="py-3 px-3 text-zinc-800">{tpl?.name || `${rec.title} (template dihapus)`}</td>
+                      <td className="py-3 px-3 text-right font-mono">{fmt(amount)}</td>
+                      <td className="py-3 px-3 text-zinc-600">{rec.last_run || '-'}</td>
+                      <td className="py-3 px-3 text-zinc-600">{rec.active ? rec.next_run : '-'}</td>
+                      <td className="py-3 px-3">
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${rec.active ? 'bg-sky-50 text-sky-800' : 'bg-zinc-100 text-zinc-500'}`}>{rec.active ? 'Aktif' : 'Berhenti'}</span>
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        {rec.active && onStopRecurring && (
+                          <button type="button" onClick={() => onStopRecurring(rec.id)} className="text-[11px] font-semibold text-zinc-600 hover:text-rose-700 cursor-pointer">Hentikan</button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -527,9 +496,10 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 setTplName('');
                 setTplDesc('');
                 setTplLines([
-                  { code: '6-2000', name: 'Beban Listrik, Air & Komunikasi', debit: 2500000, credit: 0 },
-                  { code: '1-1100', name: 'Kas Kasir / Operasional', debit: 0, credit: 2500000 },
+                  { code: '', name: '', debit: 0, credit: 0 },
+                  { code: '', name: '', debit: 0, credit: 0 },
                 ]);
+                setTplError(null);
                 setShowTemplateModal(true);
               }}
               className="px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
@@ -540,7 +510,10 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {templatesList.map((t) => (
+            {journalTemplates.length === 0 && (
+              <p className="text-xs text-zinc-400 md:col-span-3">Belum ada template. Buat template untuk pola jurnal yang sering dipakai, misalnya sewa atau gaji.</p>
+            )}
+            {journalTemplates.map((t) => (
               <div key={t.id} className="p-5 rounded-2xl bg-zinc-50/80 border border-zinc-200/80 flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -552,7 +525,8 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                           setEditingTemplateId(t.id);
                           setTplName(t.name);
                           setTplDesc(t.desc);
-                          setTplLines(t.lines);
+                          setTplLines(t.lines.map((l) => ({ ...l })));
+                          setTplError(null);
                           setShowTemplateModal(true);
                         }}
                         className="px-2 py-1 rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100 text-[11px] font-semibold text-zinc-700 cursor-pointer"
@@ -562,8 +536,8 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                       <button
                         title="Hapus Template"
                         onClick={() => {
-                          if (confirm(`Hapus template "${t.name}"?`)) {
-                            setTemplatesList((prev) => prev.filter((item) => item.id !== t.id));
+                          if (onDeleteTemplate && confirm(`Hapus template "${t.name}"? Jadwal berulang yang memakainya ikut berhenti.`)) {
+                            onDeleteTemplate(t.id);
                           }
                         }}
                         className="p-1 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
@@ -606,7 +580,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                         setExecutionNotice(`Template "${t.name}" berhasil dieksekusi. Jurnal masuk ke General Ledger dan Cash & Bank.`);
                         setTimeout(() => setExecutionNotice(null), 6000);
                       } catch (err: any) {
-                        alert(`Gagal mengeksekusi template: ${err.message}`);
+                        setExecutionNotice(`Gagal mengeksekusi template: ${err.message}`);
                       }
                     }}
                     className="py-2 px-3 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer"
@@ -989,6 +963,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                       }}
                       className="flex-1 text-xs px-2.5 py-1.5 rounded-xl border border-zinc-200 bg-white"
                     >
+                      <option value="">Pilih akun</option>
                       {postingAccounts.map((a) => (
                         <option key={a.code} value={a.code}>
                           {a.code} - {a.name}
@@ -1091,38 +1066,18 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const tDeb = tplLines.reduce((s, l) => s + (Number(l.debit) || 0), 0);
-                const tCred = tplLines.reduce((s, l) => s + (Number(l.credit) || 0), 0);
-                if (Math.abs(tDeb - tCred) > 0.01) {
-                  alert(`Template tidak seimbang! Total Debet (${tDeb.toLocaleString()}) != Total Kredit (${tCred.toLocaleString()})`);
+                if (!onSaveTemplate) return;
+                const result = onSaveTemplate({ id: editingTemplateId || undefined, name: tplName, desc: tplDesc, lines: tplLines });
+                if (!result.ok) {
+                  setTplError(result.error || 'Template ditolak.');
                   return;
                 }
-                if (!tplName.trim()) {
-                  alert('Nama template wajib diisi.');
-                  return;
-                }
-
-                if (editingTemplateId) {
-                  setTemplatesList((prev) =>
-                    prev.map((item) =>
-                      item.id === editingTemplateId
-                        ? { ...item, name: tplName, desc: tplDesc, lines: tplLines }
-                        : item
-                    )
-                  );
-                } else {
-                  const newTpl = {
-                    id: `tmpl-${Date.now()}`,
-                    name: tplName,
-                    desc: tplDesc,
-                    lines: tplLines,
-                  };
-                  setTemplatesList((prev) => [...prev, newTpl]);
-                }
+                setTplError(null);
                 setShowTemplateModal(false);
               }}
               className="mt-4 space-y-4"
             >
+              {tplError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{tplError}</p>}
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">Nama Template</label>
                 <input

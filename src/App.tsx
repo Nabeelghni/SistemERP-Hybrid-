@@ -133,6 +133,13 @@ export default function App() {
     createPurchaseRequisition,
     decidePurchaseRequisition,
     createPoFromRequisition,
+    saveJournalTemplate,
+    deleteJournalTemplate,
+    scheduleRecurringJournal,
+    stopRecurringJournal,
+    runRecurringJournals,
+    journalTemplates,
+    recurringJournals,
     createWorkOrder,
     downloadDatabaseSql,
     downloadJsonBackup,
@@ -421,6 +428,13 @@ export default function App() {
               budgets={budgets}
               onCreateJournal={createJournalEntry}
               onReverseJournal={reverseJournal}
+              journalTemplates={journalTemplates}
+              recurringJournals={recurringJournals}
+              onSaveTemplate={saveJournalTemplate}
+              onDeleteTemplate={deleteJournalTemplate}
+              onScheduleRecurring={scheduleRecurringJournal}
+              onStopRecurring={stopRecurringJournal}
+              onRunRecurring={runRecurringJournals}
               reportingCurrency={businessPrefs.reportingCurrency}
               reportingRate={businessPrefs.reportingRate}
             />
