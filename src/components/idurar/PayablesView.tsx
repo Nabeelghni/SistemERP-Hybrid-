@@ -23,6 +23,7 @@ import { DirectBillModal, DirectBillPayload } from './DirectBillModal';
 import { PartnerStatement } from './PartnerStatement';
 import { CancelDocModal } from './CancelDocModal';
 import { InvoiceForm } from './InvoiceForm';
+import { NoteModal } from './NoteModal';
 import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
 import { CashBankTransaction, JournalEntry } from '../../types/idurarErp';
 
@@ -81,28 +82,20 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
   );
 
   // Debit Notes State (Point B: A/P Debit Note)
-  const [debitNotes, setDebitNotes] = useState([
-    {
-      id: 'dn-001',
-      number: 'DN-AP-2026-001',
-      vendor_name: 'PT Bayer CropScience Indonesia',
-      invoice_ref: 'BILL-2026-001',
-      date: '2026-10-28',
-      reason: 'Retur drum bahan kimia rusak dalam pengiriman kontainer',
-      amount: 1500000,
-      status: 'APPROVED',
-    },
-    {
-      id: 'dn-002',
-      number: 'DN-AP-2026-002',
-      vendor_name: 'PT Mitra Pestisida Nusantara',
-      invoice_ref: 'BILL-2026-002',
-      date: '2026-11-02',
-      reason: 'Koreksi diskon volume pembelian bahan aktif',
-      amount: 850000,
-      status: 'POSTED',
-    },
-  ]);
+  // Debit notes are read from the ledger: every posted 'Nota debit utang' journal.
+  const [noteOpen, setNoteOpen] = useState(false);
+  const debitNotes = journals
+    .filter((j) => j.description.startsWith('Nota debit utang '))
+    .map((j) => ({
+      id: j.id,
+      number: j.journal_number,
+      vendor_name: purchaseInvoices.find((b) => b.number === j.source_ref)?.vendor_name || '-',
+      invoice_ref: j.source_ref || '-',
+      date: j.date,
+      reason: j.description.split(': ').slice(1).join(': '),
+      amount: j.lines.find((l) => l.account_code === '2-1100')?.debit || 0,
+      status: j.is_reversed ? 'DIBALIK' : 'DIPOSTING',
+    }));
 
   const [fxRate, setFxRate] = useState(16150);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -248,34 +241,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
               {actionMessage && <p className="text-xs font-semibold text-slate-700 mt-1">{actionMessage}</p>}
             </div>
             <button
-              onClick={() => {
-                const bill = purchaseInvoices.find((item) => item.due_amount > 0);
-                if (!bill || !onPostDebitNote) {
-                  setActionMessage('Tidak ada utang terbuka untuk dikurangi.');
-                  return;
-                }
-                const amount = Math.min(750000, bill.due_amount);
-                try {
-                  const result = onPostDebitNote(bill.id, amount, 'Retur atau koreksi harga');
-                  if (!result.ok) {
-                    setActionMessage(result.error || 'Nota debit ditolak.');
-                    return;
-                  }
-                  setDebitNotes([{
-                    id: `dn-${Date.now()}`,
-                    number: `DN-AP-${bill.number}`,
-                    vendor_name: bill.vendor_name,
-                    invoice_ref: bill.number,
-                    date: new Date().toISOString().slice(0, 10),
-                    reason: 'Retur atau koreksi harga',
-                    amount,
-                    status: 'POSTED',
-                  }, ...debitNotes]);
-                  setActionMessage(`Utang ${bill.number} berkurang ${fmt(amount)} dan jurnal sudah masuk buku besar.`);
-                } catch (error) {
-                  setActionMessage(error instanceof Error ? error.message : 'Nota debit ditolak.');
-                }
-              }}
+              onClick={() => setNoteOpen(true)}
               className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -490,6 +456,18 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
         emptyText="Tidak ada tagihan yang cocok."
       />
       </>
+      )}
+
+      {noteOpen && onPostDebitNote && (
+        <NoteModal
+          title="Nota debit"
+          docLabel="Tagihan"
+          docs={purchaseInvoices.filter((b) => b.status !== 'CANCELLED' && b.due_amount > 0).map((b) => ({ id: b.id, label: `${b.number} · ${b.vendor_name}`, due: b.due_amount }))}
+          fmt={fmt}
+          onPost={onPostDebitNote}
+          onDone={(message) => { setActionMessage(message); setNoteOpen(false); }}
+          onClose={() => setNoteOpen(false)}
+        />
       )}
 
       {/* Payment Modal */}

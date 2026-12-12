@@ -21,6 +21,7 @@ import { todayIso } from '../../utils/dateUtils';
 import { PartnerStatement } from './PartnerStatement';
 import { CancelDocModal } from './CancelDocModal';
 import { InvoiceForm } from './InvoiceForm';
+import { NoteModal } from './NoteModal';
 import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
 import { CashBankTransaction, JournalEntry } from '../../types/idurarErp';
 
@@ -85,29 +86,20 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
     { name: 'Paket Termite Elimination Treatment', sku: 'SRV-TERM-01', qty: 1, unit_price: 2500000, bu: 'SERVICE' as BusinessUnit },
   ]);
 
-  // Credit / Debit Notes A/R State (Point C)
-  const [creditNotes, setCreditNotes] = useState([
-    {
-      id: 'cn-001',
-      number: 'CN-AR-2026-001',
-      client_name: 'PT Indofood Sukses Makmur',
-      invoice_ref: 'INV-2026-001',
-      date: '2026-10-30',
-      reason: 'Diskon kemitraan program loyalitas pelanggan industri',
-      amount: 500000,
-      status: 'APPLIED',
-    },
-    {
-      id: 'cn-002',
-      number: 'CN-AR-2026-002',
-      client_name: 'PT Unilever Indonesia Tbk',
-      invoice_ref: 'INV-2026-002',
-      date: '2026-11-02',
-      reason: 'Penyesuaian klaim SLA keterlambatan dispatch bahan',
-      amount: 750000,
-      status: 'ISSUED',
-    },
-  ]);
+  // Credit notes are read from the ledger: every posted 'Nota kredit piutang' journal.
+  const [noteOpen, setNoteOpen] = useState(false);
+  const creditNotes = journals
+    .filter((j) => j.description.startsWith('Nota kredit piutang '))
+    .map((j) => ({
+      id: j.id,
+      number: j.journal_number,
+      client_name: invoices.find((i) => i.number === j.source_ref)?.client_name || '-',
+      invoice_ref: j.source_ref || '-',
+      date: j.date,
+      reason: j.description.split(': ').slice(1).join(': '),
+      amount: j.lines.find((l) => l.account_code === '1-1300')?.credit || 0,
+      status: j.is_reversed ? 'DIBALIK' : 'DIPOSTING',
+    }));
 
   const [fxRate, setFxRate] = useState(16150);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -277,34 +269,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
               {actionMessage && <p className="text-xs font-semibold text-slate-700 mt-1">{actionMessage}</p>}
             </div>
             <button
-              onClick={() => {
-                const invoice = invoices.find((item) => item.due_amount > 0);
-                if (!invoice || !onPostCreditNote) {
-                  setActionMessage('Tidak ada piutang terbuka untuk dikurangi.');
-                  return;
-                }
-                const amount = Math.min(350000, invoice.due_amount);
-                try {
-                  const result = onPostCreditNote(invoice.id, amount, 'Retur atau diskon');
-                  if (!result.ok) {
-                    setActionMessage(result.error || 'Nota kredit ditolak.');
-                    return;
-                  }
-                  setCreditNotes([{
-                    id: `cn-${Date.now()}`,
-                    number: `CN-AR-${invoice.number}`,
-                    client_name: invoice.client_name,
-                    invoice_ref: invoice.number,
-                    date: new Date().toISOString().slice(0, 10),
-                    reason: 'Retur atau diskon',
-                    amount,
-                    status: 'POSTED',
-                  }, ...creditNotes]);
-                  setActionMessage(`Piutang ${invoice.number} berkurang ${fmt(amount)} dan jurnal sudah masuk buku besar.`);
-                } catch (error) {
-                  setActionMessage(error instanceof Error ? error.message : 'Nota kredit ditolak.');
-                }
-              }}
+              onClick={() => setNoteOpen(true)}
               className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -505,6 +470,18 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
         emptyText="Tidak ada faktur yang cocok."
       />
       </>
+      )}
+
+      {noteOpen && onPostCreditNote && (
+        <NoteModal
+          title="Nota kredit"
+          docLabel="Faktur"
+          docs={invoices.filter((i) => i.status !== 'CANCELLED' && i.due_amount > 0).map((i) => ({ id: i.id, label: `${i.number} · ${i.client_name}`, due: i.due_amount }))}
+          fmt={fmt}
+          onPost={onPostCreditNote}
+          onDone={(message) => { setActionMessage(message); setNoteOpen(false); }}
+          onClose={() => setNoteOpen(false)}
+        />
       )}
 
       {/* Payment Receive Modal */}

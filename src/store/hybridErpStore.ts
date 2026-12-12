@@ -880,6 +880,19 @@ export const partnerStatement = (
   return { rows, charged: roundMoney(events.reduce((s2, e) => s2 + e.charge, 0)), settled: roundMoney(events.reduce((s2, e) => s2 + e.settle, 0)), balance };
 };
 
+// Supplier debit note: reduce the payable, reverse input VAT in the bill's proportion, and credit what the
+// bill debited (stock for goods bills and opening bills, the chosen expense/asset account for direct bills).
+export const debitNoteLines = (bill: { total: number; tax: number; from_receipt?: boolean }, amount: number, billJournal?: JournalEntry) => {
+  const taxPart = bill.total > 0 ? roundMoney((amount * bill.tax) / bill.total) : 0;
+  const direct = !bill.from_receipt && billJournal?.lines.find((l) => l.debit > 0 && l.account_code !== '1-1500' && l.account_code !== '2-1150');
+  const costAccount = direct ? direct.account_code : '1-1400';
+  return [
+    { account_code: '2-1100', debit: amount, credit: 0 },
+    { account_code: costAccount, debit: 0, credit: roundMoney(amount - taxPart) },
+    { account_code: '1-1500', debit: 0, credit: taxPart },
+  ].filter((l) => l.debit > 0 || l.credit > 0);
+};
+
 // Reversal: same accounts, debit and credit swapped.
 export const reversalLines = (lines: { account_code: string; debit: number; credit: number; bu_code?: BusinessUnit; memo?: string }[]) =>
   lines.map((l) => ({ account_code: l.account_code, bu_code: l.bu_code, memo: l.memo, debit: l.credit, credit: l.debit }));
@@ -1388,13 +1401,13 @@ export function useIdurarErp() {
   const postApDebitNote = (billId: string, amount: number, reason: string) => {
     const bill = purchaseInvoices.find((item) => item.id === billId);
     if (!bill) return { ok: false, error: 'Tagihan pemasok tidak ditemukan.' };
-    if (amount <= 0 || amount > bill.due_amount + 0.01) return { ok: false, error: 'Nilai nota melebihi sisa utang.' };
+    if (!reason.trim()) return { ok: false, error: 'Alasan nota wajib diisi.' };
+    if (!(amount > 0) || amount > bill.due_amount + 0.01) return { ok: false, error: 'Nilai nota harus lebih dari nol dan tidak melebihi sisa utang.' };
     const date = todayIso();
     try {
-      createJournalEntry(date, `Nota debit utang ${bill.number}: ${reason}`, [
-        { account_code: '2-1100', debit: amount, credit: 0 },
-        { account_code: '1-1400', debit: 0, credit: amount },
-      ], 'PURCHASE', bill.number);
+      const billJournal = journals.find((j) => j.source_type === 'PURCHASE' && j.source_ref === bill.number && !j.is_reversed
+        && j.lines.some((l) => l.account_code === '2-1100' && Math.abs(l.credit - bill.total) < 0.01));
+      createJournalEntry(date, `Nota debit utang ${bill.number}: ${reason}`, debitNoteLines(bill, amount, billJournal), 'PURCHASE', bill.number);
     } catch (err) {
       return { ok: false, error: (err as Error).message };
     }
@@ -1410,7 +1423,8 @@ export function useIdurarErp() {
   const postArCreditNote = (invoiceId: string, amount: number, reason: string) => {
     const invoice = invoices.find((item) => item.id === invoiceId);
     if (!invoice) return { ok: false, error: 'Faktur penjualan tidak ditemukan.' };
-    if (amount <= 0 || amount > invoice.due_amount + 0.01) return { ok: false, error: 'Nilai nota melebihi sisa piutang.' };
+    if (!reason.trim()) return { ok: false, error: 'Alasan nota wajib diisi.' };
+    if (!(amount > 0) || amount > invoice.due_amount + 0.01) return { ok: false, error: 'Nilai nota harus lebih dari nol dan tidak melebihi sisa piutang.' };
     const date = todayIso();
     // Reverse revenue and output VAT in the invoice's own proportion (PSAK 72 / UU PPN retur).
     const taxPart = invoice.total > 0 ? Math.round((amount * invoice.tax / invoice.total) * 100) / 100 : 0;

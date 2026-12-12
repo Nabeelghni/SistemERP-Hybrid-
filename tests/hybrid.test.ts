@@ -305,3 +305,23 @@ test('F-07: a cancelled invoice no longer takes goods out of stock', () => {
   const sources = { purchaseOrders: [{ items: [{ ...line, qty: 10, received_qty: 10 }] }], invoices: [{ items: [line], status: 'CANCELLED' }, { items: [line] }] };
   assert.strictEqual(stockOnHand(product, sources, []), 7);
 });
+
+import { debitNoteLines } from '../src/store/hybridErpStore';
+
+test('Debit note: reduces the payable, reverses VAT in proportion and credits stock or the direct expense', () => {
+  const goods = debitNoteLines({ total: 1_110_000, tax: 110_000, from_receipt: true }, 555_000);
+  assert.deepStrictEqual(goods, [
+    { account_code: '2-1100', debit: 555_000, credit: 0 },
+    { account_code: '1-1400', debit: 0, credit: 500_000 },
+    { account_code: '1-1500', debit: 0, credit: 55_000 },
+  ]);
+  const billJournal = { lines: [
+    { account_code: '6-1100', debit: 1_000_000, credit: 0 },
+    { account_code: '2-1100', debit: 0, credit: 1_000_000 },
+  ] } as any;
+  const direct = debitNoteLines({ total: 1_000_000, tax: 0 }, 200_000, billJournal);
+  assert.deepStrictEqual(direct, [
+    { account_code: '2-1100', debit: 200_000, credit: 0 },
+    { account_code: '6-1100', debit: 0, credit: 200_000 },
+  ]);
+});
