@@ -766,6 +766,28 @@ export const nextPeriod = (periods: FiscalPeriod[]): FiscalPeriod => {
   return { id: `period-${year}-${mm}`, name: `${MONTHS_ID.at(month - 1)} ${year}`, start_date: `${year}-${mm}-01`, end_date: `${year}-${mm}-${lastDay}`, status: 'OPEN' };
 };
 
+type SoLine = { qty: number; delivered_qty: number; invoiced_qty: number };
+
+// SO status from both what was shipped and what was billed: billed only when everything is billed.
+export const salesOrderStatus = (items: SoLine[]): 'CONFIRMED' | 'PARTIALLY_DELIVERED' | 'DELIVERED' | 'BILLED' => {
+  if (items.every((it) => it.invoiced_qty >= it.qty)) return 'BILLED';
+  if (items.every((it) => it.delivered_qty >= it.qty)) return 'DELIVERED';
+  if (items.some((it) => it.delivered_qty > 0)) return 'PARTIALLY_DELIVERED';
+  return 'CONFIRMED';
+};
+
+// Quantities to bill per SO line, checked against what is still unbilled.
+export const checkSoInvoiceQty = (items: (SoLine & { id: string; name: string })[], qtyMap: Record<string, number>) => {
+  let any = false;
+  for (const it of items) {
+    const q = Number(qtyMap[it.id]) || 0;
+    if (q < 0) return `Jumlah ${it.name} tidak boleh negatif.`;
+    if (q > it.qty - it.invoiced_qty + 1e-9) return `${it.name}: sisa yang belum difakturkan hanya ${it.qty - it.invoiced_qty}.`;
+    if (q > 0) any = true;
+  }
+  return any ? null : 'Isi jumlah yang akan difakturkan.';
+};
+
 let idCounter = 0;
 const uid = (prefix: string) => `${prefix}-${Date.now()}-${(idCounter += 1)}`;
 
@@ -1427,13 +1449,12 @@ export function useIdurarErp() {
             remaining_qty: Math.max(0, it.qty - totalDelivered),
           };
         });
-        const isAllDelivered = updatedItems.every((it) => it.remaining_qty === 0);
         return {
           ...so,
           items: updatedItems,
-          delivered_amount: deliveredSum,
+          delivered_amount: roundMoney(deliveredSum),
           delivery_order_ref: doNumber,
-          status: isAllDelivered ? 'DELIVERED' : 'PARTIALLY_DELIVERED',
+          status: salesOrderStatus(updatedItems),
         };
       })
     );
@@ -1501,6 +1522,38 @@ export function useIdurarErp() {
     setInvoices((prev) => [newInvoice, ...prev]);
     pushAudit('CREATE', 'Faktur penjualan', invNum);
     return newInvoice;
+  };
+
+  // Bill an SO (fully or partly): the invoice copies its prices, the SO remembers what was billed.
+  const invoiceSalesOrder = (orderId: string, qtyMap: Record<string, number>, date: string): { ok: boolean; error?: string; number?: string } => {
+    const so = salesOrders.find((item) => item.id === orderId);
+    if (!so) return { ok: false, error: 'Sales order tidak ditemukan.' };
+    const check = checkSoInvoiceQty(so.items, qtyMap);
+    if (check) return { ok: false, error: check };
+    const due = new Date(`${date}T00:00:00Z`);
+    due.setUTCDate(due.getUTCDate() + (Number(businessPrefs.paymentTermDays) || 0));
+    let invoice: SalesInvoice;
+    try {
+      invoice = createSalesInvoice({
+        client_id: so.customer_id,
+        client_name: so.customer_name,
+        so_ref: so.order_number,
+        date,
+        due_date: due.toISOString().slice(0, 10),
+        items: so.items
+          .filter((it) => (Number(qtyMap[it.id]) || 0) > 0)
+          .map((it) => ({ name: it.name, sku: it.sku, qty: Number(qtyMap[it.id]), unit_price: it.unit_price, bu: it.bu })),
+        notes: `Dari ${so.order_number}`,
+      });
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    setSalesOrders((prev) => prev.map((item) => {
+      if (item.id !== orderId) return item;
+      const items = item.items.map((it) => ({ ...it, invoiced_qty: it.invoiced_qty + (Number(qtyMap[it.id]) || 0) }));
+      return { ...item, items, status: salesOrderStatus(items) };
+    }));
+    return { ok: true, number: invoice.number };
   };
 
   // Payments reduce what is still owed (after credit notes), never more than that.
@@ -2048,6 +2101,7 @@ export function useIdurarErp() {
     createSalesOrder,
     deliverSalesOrder,
     createSalesInvoice,
+    invoiceSalesOrder,
     receiveInvoicePayment,
     payPurchaseInvoice,
     createCashBankTransaction,

@@ -120,6 +120,7 @@ export default function App() {
     createSalesOrder,
     deliverSalesOrder,
     createSalesInvoice,
+    invoiceSalesOrder,
     receiveInvoicePayment,
     payPurchaseInvoice,
     createCashBankTransaction,
@@ -480,6 +481,7 @@ export default function App() {
               currencySymbol={currencySymbol}
               onCreateSalesOrder={createSalesOrder}
               onDeliverOrder={deliverSalesOrder}
+              onInvoiceOrder={invoiceSalesOrder}
             />
           )}
 

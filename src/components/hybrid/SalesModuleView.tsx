@@ -39,6 +39,7 @@ interface SalesModuleViewProps {
     notes?: string;
   }) => void;
   onDeliverOrder: (orderId: string, deliveryMap: Record<string, number>, doNumber: string) => void;
+  onInvoiceOrder?: (orderId: string, qtyMap: Record<string, number>, date: string) => { ok: boolean; error?: string; number?: string };
 }
 
 export function SalesModuleView({
@@ -49,7 +50,31 @@ export function SalesModuleView({
   currencySymbol,
   onCreateSalesOrder,
   onDeliverOrder,
+  onInvoiceOrder,
 }: SalesModuleViewProps) {
+  const [invoiceOrder, setInvoiceOrder] = useState<SalesOrder | null>(null);
+  const [invoiceQty, setInvoiceQty] = useState<Record<string, number>>({});
+  const [invoiceDate, setInvoiceDate] = useState(() => todayIso());
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const openInvoice = (order: SalesOrder) => {
+    setInvoiceError(null);
+    setInvoiceOrder(order);
+    setInvoiceQty(Object.fromEntries(order.items.map((it) => [it.id, Math.max(0, it.qty - it.invoiced_qty)])));
+  };
+
+  const confirmInvoice = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invoiceOrder || !onInvoiceOrder) return;
+    const result = onInvoiceOrder(invoiceOrder.id, invoiceQty, invoiceDate);
+    if (!result.ok) {
+      setInvoiceError(result.error || 'Faktur gagal dibuat.');
+      return;
+    }
+    setNotice(`Faktur ${result.number} dibuat dari ${invoiceOrder.order_number}.`);
+    setInvoiceOrder(null);
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [deliveryModalOrder, setDeliveryModalOrder] = useState<SalesOrder | null>(null);
@@ -85,7 +110,7 @@ export function SalesModuleView({
       initialMap[it.id] = it.remaining_qty;
     });
     setDeliveryQtyInput(initialMap);
-    setDoNumberInput(`DO-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`);
+    setDoNumberInput(`DO-${new Date().getFullYear()}-${String(salesOrders.filter((so) => so.delivery_order_ref).length + 1).padStart(4, '0')}`);
   };
 
   const handleConfirmDelivery = (e: React.FormEvent) => {
@@ -301,8 +326,17 @@ export function SalesModuleView({
                             {so.status}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-center">
-                          {so.status !== 'DELIVERED' && so.status !== 'BILLED' ? (
+                        <td className="py-3.5 px-4 text-center space-y-1">
+                          {onInvoiceOrder && so.items.some((it) => it.invoiced_qty < it.qty) && (
+                            <button
+                              onClick={() => openInvoice(so)}
+                              className="px-2.5 py-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-medium text-[11px] transition-colors inline-flex items-center gap-1"
+                            >
+                              <FileText className="w-3 h-3" />
+                              <span>Buat faktur</span>
+                            </button>
+                          )}
+                          {so.items.some((it) => it.remaining_qty > 0) ? (
                             <button
                               onClick={() => handleOpenDelivery(so)}
                               className="px-2.5 py-1 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-medium text-[11px] transition-colors inline-flex items-center gap-1"
@@ -443,6 +477,54 @@ export function SalesModuleView({
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-xl bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 shadow-lg flex items-center gap-3">
+          {notice}
+          <button type="button" className="text-zinc-300 hover:text-white" onClick={() => setNotice(null)}>Tutup</button>
+        </div>
+      )}
+
+      {/* Modal: Faktur dari Sales Order */}
+      {invoiceOrder && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-zinc-200">
+            <h3 className="text-base font-bold text-zinc-900">Buat faktur dari sales order</h3>
+            <p className="text-xs text-zinc-500 mt-1">{invoiceOrder.order_number} · {invoiceOrder.customer_name}. Harga mengikuti SO; PPN dan jatuh tempo mengikuti Pengaturan.</p>
+            <form onSubmit={confirmInvoice} className="mt-5 space-y-4">
+              {invoiceError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{invoiceError}</p>}
+              <label className="block text-xs font-semibold text-zinc-700">
+                Tanggal faktur
+                <input type="date" required value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} className="mt-1 w-full text-xs px-3 py-2 rounded-xl border border-zinc-200" />
+              </label>
+              <div className="space-y-2">
+                {invoiceOrder.items.map((it) => (
+                  <div key={it.id} className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3 text-xs">
+                    <div>
+                      <div className="font-semibold text-zinc-800">{it.name}</div>
+                      <div className="text-[10px] text-zinc-500">Pesan {it.qty} · Terkirim {it.delivered_qty} · Sudah difakturkan {it.invoiced_qty}</div>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      max={it.qty - it.invoiced_qty}
+                      aria-label={`Jumlah difakturkan ${it.name}`}
+                      value={invoiceQty[it.id] ?? 0}
+                      onChange={(e) => setInvoiceQty({ ...invoiceQty, [it.id]: Number(e.target.value) })}
+                      className="w-20 text-xs px-2 py-1 rounded-lg border border-zinc-300 text-center font-bold"
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-end gap-2 pt-3">
+                <button type="button" onClick={() => setInvoiceOrder(null)} className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-600 hover:bg-zinc-100">Batal</button>
+                <button type="submit" className="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-white">Buat faktur</button>
+              </div>
+            </form>
           </div>
         </div>
       )}

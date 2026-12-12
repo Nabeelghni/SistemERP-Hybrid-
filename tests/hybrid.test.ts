@@ -188,3 +188,19 @@ test('F-01: next period follows the latest month, across the year end', () => {
   assert.deepStrictEqual(next, { id: 'period-2027-01', name: 'Januari 2027', start_date: '2027-01-01', end_date: '2027-01-31', status: 'OPEN' });
   assert.strictEqual(nextPeriod([{ ...next, end_date: '2027-01-31' }]).end_date, '2027-02-28');
 });
+
+import { salesOrderStatus, checkSoInvoiceQty } from '../src/store/hybridErpStore';
+
+test('F-02: SO status follows both delivery and billing', () => {
+  assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 0, invoiced_qty: 0 }]), 'CONFIRMED');
+  assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 1, invoiced_qty: 0 }]), 'PARTIALLY_DELIVERED');
+  assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 2, invoiced_qty: 1 }]), 'DELIVERED');
+  assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 0, invoiced_qty: 2 }]), 'BILLED');
+});
+
+test('F-02: an SO cannot be billed beyond what is left unbilled', () => {
+  const items = [{ id: 'x', name: 'Drum', qty: 5, delivered_qty: 0, invoiced_qty: 3 }];
+  assert.strictEqual(checkSoInvoiceQty(items, { x: 2 }), null);
+  assert.match(checkSoInvoiceQty(items, { x: 3 })!, /hanya 2/);
+  assert.match(checkSoInvoiceQty(items, { x: 0 })!, /Isi jumlah/);
+});
