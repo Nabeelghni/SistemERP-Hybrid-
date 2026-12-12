@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { askConfirm } from '../common/DialogHost';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -372,12 +373,12 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                         <button
                           type="button"
                           title="Hapus"
-                          onClick={() => {
+                          onClick={async () => {
                             if (referenced) {
                               setActionError('Produk masih dipakai transaksi. Nonaktifkan saja agar riwayat keuangan tetap utuh.');
                               return;
                             }
-                            if (window.confirm(`Hapus ${product.name}? Produk yang belum pernah dipakai transaksi akan dihapus dari katalog.`)) {
+                            if (await askConfirm(`Hapus ${product.name}? Produk yang belum pernah dipakai transaksi akan dihapus dari katalog.`)) {
                               const result = onDelete(product.id);
                               if (!result.ok) setActionError(result.error || 'Gagal menghapus.');
                             }

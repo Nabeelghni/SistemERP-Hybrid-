@@ -1,13 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowUpRight,
   Plus,
-  CheckCircle2,
   AlertCircle,
   Calendar,
   Building2,
   DollarSign,
-  Search,
   Clock,
   Coins,
   FileText,
@@ -19,6 +17,15 @@ import { PurchaseInvoice, PurchaseOrder, Partner, AgingBucket, FxOpenItem } from
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { todayIso } from '../../utils/dateUtils';
+import { ChartOfAccount } from '../../types/idurarErp';
+import { DirectBillModal, DirectBillPayload } from './DirectBillModal';
+import { PartnerStatement } from './PartnerStatement';
+import { CancelDocModal } from './CancelDocModal';
+import { InvoiceForm } from './InvoiceForm';
+import { NoteModal } from './NoteModal';
+import { ListView, StatusBadge, statusLabel, downloadCsv } from '../erp/ListView';
+import { CashBankTransaction, JournalEntry } from '../../types/idurarErp';
 
 interface PayablesViewProps {
   activeSubmenu?: string;
@@ -27,10 +34,18 @@ interface PayablesViewProps {
   partners: Partner[];
   agingAP: AgingBucket;
   currencySymbol: string;
-  onPayBill: (piId: string, amount: number, paymentAccount: string, payDate?: string) => void;
+  onPayBill: (piId: string, amount: number, paymentAccount: string, payDate?: string) => { ok: boolean; error?: string };
   fxItems?: FxOpenItem[];
   onPostDebitNote?: (billId: string, amount: number, reason: string) => { ok: boolean; error?: string };
   onRevalueFx?: (side: 'AP' | 'AR', rate: number, date: string) => { ok: boolean; error?: string };
+  reportDate?: string; // aging and revaluation date: end of the active period, or today while it is open
+  coa?: ChartOfAccount[];
+  taxRate?: number;
+  paymentTermDays?: number;
+  onCreateDirectBill?: (payload: DirectBillPayload) => { ok: boolean; error?: string };
+  cashBankTxs?: CashBankTransaction[];
+  journals?: JournalEntry[];
+  onCancelBill?: (billId: string, reason: string, date: string) => { ok: boolean; error?: string };
 }
 
 export const PayablesView: React.FC<PayablesViewProps> = ({
@@ -44,43 +59,49 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
   fxItems = [],
   onPostDebitNote,
   onRevalueFx,
+  reportDate = todayIso(),
+  coa = [],
+  taxRate = 11,
+  paymentTermDays = 30,
+  onCreateDirectBill,
+  cashBankTxs = [],
+  journals = [],
+  onCancelBill,
 }) => {
+  const [cancelDoc, setCancelDoc] = useState<PurchaseInvoice | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openBill = purchaseInvoices.find((b) => b.id === openId) || null;
+  const canCancel = (b: PurchaseInvoice) => b.status !== 'CANCELLED' && b.paid_amount === 0 && Math.abs(b.due_amount - b.total) < 0.005;
+  const [showDirectBill, setShowDirectBill] = useState(false);
+  const [billNotice, setBillNotice] = useState<string | null>(null);
   const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
-  const [search, setSearch] = useState('');
   const [payModalBill, setPayModalBill] = useState<PurchaseInvoice | null>(null);
   const [payAmount, setPayAmount] = useState<number>(0);
   const [payAccount, setPayAccount] = useState<string>('1-1200');
-  const [payDate, setPayDate] = useState('2026-11-06');
+  const [payDate, setPayDate] = useState(() => todayIso());
   const [selectedVendorForStatement, setSelectedVendorForStatement] = useState<string>(
     partners.find((p) => p.type === 'VENDOR')?.id || 'p-4'
   );
 
   // Debit Notes State (Point B: A/P Debit Note)
-  const [debitNotes, setDebitNotes] = useState([
-    {
-      id: 'dn-001',
-      number: 'DN-AP-2026-001',
-      vendor_name: 'PT Bayer CropScience Indonesia',
-      invoice_ref: 'BILL-2026-001',
-      date: '2026-10-28',
-      reason: 'Retur drum bahan kimia rusak dalam pengiriman kontainer',
-      amount: 1500000,
-      status: 'APPROVED',
-    },
-    {
-      id: 'dn-002',
-      number: 'DN-AP-2026-002',
-      vendor_name: 'PT Mitra Pestisida Nusantara',
-      invoice_ref: 'BILL-2026-002',
-      date: '2026-11-02',
-      reason: 'Koreksi diskon volume pembelian bahan aktif',
-      amount: 850000,
-      status: 'POSTED',
-    },
-  ]);
+  // Debit notes are read from the ledger: every posted 'Nota debit utang' journal.
+  const [noteOpen, setNoteOpen] = useState(false);
+  const debitNotes = journals
+    .filter((j) => j.description.startsWith('Nota debit utang '))
+    .map((j) => ({
+      id: j.id,
+      number: j.journal_number,
+      vendor_name: purchaseInvoices.find((b) => b.number === j.source_ref)?.vendor_name || '-',
+      invoice_ref: j.source_ref || '-',
+      date: j.date,
+      reason: j.description.split(': ').slice(1).join(': '),
+      amount: j.lines.find((l) => l.account_code === '2-1100')?.debit || 0,
+      status: j.is_reversed ? 'DIBALIK' : 'DIPOSTING',
+    }));
 
   const [fxRate, setFxRate] = useState(16150);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const forexBills = fxItems.filter((item) => item.side === 'AP').map((item) => {
     const current = item.currency === 'USD' ? fxRate : item.bookRate;
     return {
@@ -95,31 +116,21 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
     };
   });
 
-  const filteredBills = useMemo(() => {
-    return purchaseInvoices.filter((b) => {
-      const matchText =
-        b.number.toLowerCase().includes(search.toLowerCase()) ||
-        b.vendor_name.toLowerCase().includes(search.toLowerCase());
-
-      if (activeSubmenu === 'ap-outstanding') {
-        return matchText && b.due_amount > 0;
-      }
-      if (activeSubmenu === 'ap-due-overdue') {
-        return matchText && (b.status === 'OVERDUE' || b.due_amount > 0);
-      }
-      return matchText;
-    });
-  }, [purchaseInvoices, search, activeSubmenu]);
 
   const handleOpenPay = (bill: PurchaseInvoice) => {
+    setFormError(null);
     setPayModalBill(bill);
     setPayAmount(bill.due_amount);
   };
 
   const handleConfirmPay = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!payModalBill || payAmount <= 0) return;
-    onPayBill(payModalBill.id, payAmount, payAccount, payDate);
+    if (!payModalBill) return;
+    const result = onPayBill(payModalBill.id, payAmount, payAccount, payDate);
+    if (!result.ok) {
+      setFormError(result.error || 'Pembayaran gagal dicatat.');
+      return;
+    }
     setPayModalBill(null);
   };
 
@@ -149,15 +160,25 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      {openBill ? (
+        <InvoiceForm
+          invoice={openBill}
+          kind="purchase"
+          journals={journals}
+          cashRows={cashBankTxs}
+          fmt={fmt}
+          onBack={() => setOpenId(null)}
+          onReceive={openBill.status !== 'CANCELLED' && openBill.due_amount > 0 ? () => handleOpenPay(openBill) : undefined}
+          onCancel={onCancelBill && canCancel(openBill) ? () => setCancelDoc(openBill) : undefined}
+        />
+      ) : (
+      <>
       {/* Sleek Minimalist Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/60">
-              Account Payable
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
-              Hutang Usaha & Pemasok (A/P)
+              Tagihan & utang
             </h2>
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
@@ -219,34 +240,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
               {actionMessage && <p className="text-xs font-semibold text-slate-700 mt-1">{actionMessage}</p>}
             </div>
             <button
-              onClick={() => {
-                const bill = purchaseInvoices.find((item) => item.due_amount > 0);
-                if (!bill || !onPostDebitNote) {
-                  setActionMessage('Tidak ada utang terbuka untuk dikurangi.');
-                  return;
-                }
-                const amount = Math.min(750000, bill.due_amount);
-                try {
-                  const result = onPostDebitNote(bill.id, amount, 'Retur atau koreksi harga');
-                  if (!result.ok) {
-                    setActionMessage(result.error || 'Nota debit ditolak.');
-                    return;
-                  }
-                  setDebitNotes([{
-                    id: `dn-${Date.now()}`,
-                    number: `DN-AP-${bill.number}`,
-                    vendor_name: bill.vendor_name,
-                    invoice_ref: bill.number,
-                    date: new Date().toISOString().slice(0, 10),
-                    reason: 'Retur atau koreksi harga',
-                    amount,
-                    status: 'POSTED',
-                  }, ...debitNotes]);
-                  setActionMessage(`Utang ${bill.number} berkurang ${fmt(amount)} dan jurnal sudah masuk buku besar.`);
-                } catch (error) {
-                  setActionMessage(error instanceof Error ? error.message : 'Nota debit ditolak.');
-                }
-              }}
+              onClick={() => setNoteOpen(true)}
               className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -289,76 +283,19 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
 
       {/* VIEW SUB-MENU: STATEMENT OF ACCOUNT (Rekening Pemasok) */}
       {activeSubmenu === 'ap-statement' && (
-        <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-xs p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
-            <div>
-              <h3 className="text-sm font-bold text-zinc-900">Statement of Account (Rekening Koran Pemasok)</h3>
-              <p className="text-xs text-zinc-400">Riwayat transaksi faktur, pembayaran, dan saldo berjalan per vendor</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-zinc-500 font-medium">Pilih Vendor:</span>
-              <select
-                value={selectedVendorForStatement}
-                onChange={(e) => setSelectedVendorForStatement(e.target.value)}
-                className="text-xs px-3 py-1.5 rounded-xl border border-zinc-200 font-semibold text-zinc-800"
-              >
-                {partners.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 p-3 rounded-xl bg-zinc-50 border border-zinc-200/60 text-xs">
-            <div>
-              <span className="text-[10px] text-zinc-400 block uppercase">Saldo Awal</span>
-              <span className="font-mono font-bold text-zinc-800">{fmt(0)}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-zinc-400 block uppercase">Total Faktur Pembelian</span>
-              <span className="font-mono font-bold text-rose-600">{fmt(14700000)}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-zinc-400 block uppercase">Saldo Akhir Terutang</span>
-              <span className="font-mono font-bold text-zinc-900">{fmt(8500000)}</span>
-            </div>
-          </div>
-
-          <div className="border border-zinc-100 rounded-xl overflow-hidden">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
-                <tr>
-                  <th className="py-2.5 px-3">Tanggal</th>
-                  <th className="py-2.5 px-3">Dokumen</th>
-                  <th className="py-2.5 px-3">Keterangan</th>
-                  <th className="py-2.5 px-3 text-right">Debit (Bayar)</th>
-                  <th className="py-2.5 px-3 text-right">Kredit (Tagihan)</th>
-                  <th className="py-2.5 px-3 text-right">Saldo Terutang</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 font-mono">
-                <tr>
-                  <td className="py-2.5 px-3 text-zinc-600">2026-10-15</td>
-                  <td className="py-2.5 px-3 font-bold text-rose-700">BILL-2026-001</td>
-                  <td className="py-2.5 px-3 text-zinc-700 font-sans">Pengadaan Bahan Kimia Termisida</td>
-                  <td className="py-2.5 px-3 text-right text-zinc-400">-</td>
-                  <td className="py-2.5 px-3 text-right text-rose-600">14.700.000</td>
-                  <td className="py-2.5 px-3 text-right font-bold text-zinc-900">14.700.000</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 px-3 text-zinc-600">2026-10-25</td>
-                  <td className="py-2.5 px-3 font-bold text-emerald-700">PAY-2026-092</td>
-                  <td className="py-2.5 px-3 text-zinc-700 font-sans">Pelunasan Termin 1 via Transfer Bank BCA</td>
-                  <td className="py-2.5 px-3 text-right text-emerald-600">6.200.000</td>
-                  <td className="py-2.5 px-3 text-right text-zinc-400">-</td>
-                  <td className="py-2.5 px-3 text-right font-bold text-zinc-900">8.500.000</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <PartnerStatement
+          title="Rekening pemasok"
+          subtitle="Tagihan, pembayaran, dan saldo berjalan per pemasok"
+          partnerLabel="Pemasok"
+          chargeLabel="Tagihan"
+          settleLabel="Dibayar"
+          partners={partners.filter((p) => p.type === 'VENDOR')}
+          selectedId={selectedVendorForStatement}
+          onSelect={setSelectedVendorForStatement}
+          docs={purchaseInvoices.filter((b) => b.vendor_id === selectedVendorForStatement && b.status !== 'CANCELLED')}
+          cashRows={cashBankTxs.filter((tx) => tx.type === 'OUT')}
+          fmt={fmt}
+        />
       )}
 
       {/* VIEW SUB-MENU: AGING ANALYSIS REPORT TABLE */}
@@ -385,7 +322,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
               <tbody className="divide-y divide-zinc-100 font-mono">
                 {Array.from(purchaseInvoices.filter((item) => item.due_amount > 0).reduce((map, item) => {
                   const row = map.get(item.vendor_name) || { current: 0, d30: 0, d60: 0, d90: 0, d90p: 0 };
-                  const diff = Math.floor((new Date('2026-11-06').getTime() - new Date(item.due_date).getTime()) / 86400000);
+                  const diff = Math.floor((new Date(reportDate).getTime() - new Date(item.due_date).getTime()) / 86400000);
                   if (diff <= 0) row.current += item.due_amount;
                   else if (diff <= 30) row.d30 += item.due_amount;
                   else if (diff <= 60) row.d60 += item.due_amount;
@@ -427,13 +364,13 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
             <button
               onClick={() => {
                 try {
-                  const result = onRevalueFx?.('AP', fxRate, '2026-11-30');
+                  const result = onRevalueFx?.('AP', fxRate, reportDate);
                   setActionMessage(result?.ok ? 'Jurnal revaluasi utang USD masuk ke 2-1100, 7-1100, dan 8-1100.' : result?.error || 'Revaluasi ditolak.');
                 } catch (error) {
                   setActionMessage(error instanceof Error ? error.message : 'Revaluasi ditolak.');
                 }
               }}
-              className="px-3 py-1.5 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Jalankan Revaluasi Akhir Bulan</span>
@@ -458,7 +395,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
                 <tr key={fx.id} className="hover:bg-zinc-50">
                   <td className="py-3 px-3 font-bold text-zinc-800">{fx.bill_no}</td>
                   <td className="py-3 px-3 font-sans text-zinc-700">{fx.vendor}</td>
-                  <td className="py-3 px-3 font-bold text-[#FF5B22]">{fx.currency}</td>
+                  <td className="py-3 px-3 font-bold text-[#a8452b]">{fx.currency}</td>
                   <td className="py-3 px-3 text-right font-bold">{fx.original_amount.toLocaleString('en-US')}</td>
                   <td className="py-3 px-3 text-right text-zinc-500">Rp {fx.book_rate.toLocaleString('id-ID')}</td>
                   <td className="py-3 px-3 text-right text-zinc-900 font-bold">Rp {fx.current_bi_rate.toLocaleString('id-ID')}</td>
@@ -487,100 +424,64 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
         </div>
       )}
 
-      {/* Main Bills Table (Always accessible or when in ap-invoices, ap-outstanding, ap-due-overdue) */}
-      <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-bold text-zinc-900">
-              {activeSubmenu === 'ap-outstanding'
-                ? 'Laporan Faktur Belum Dibayar (Outstanding Bills)'
-                : activeSubmenu === 'ap-due-overdue'
-                ? 'Laporan Tagihan Jatuh Tempo & Overdue'
-                : 'Daftar Tagihan Pemasok (Receive Invoice / Bills)'}
-            </h3>
-            <p className="text-xs text-zinc-400">
-              Pengelolaan kewajiban pembayaran tempo kepada mitra vendor
-            </p>
-          </div>
+      {/* Bill list (Odoo-style: search, filters, group by, totals; a row opens the bill form) */}
+      <ListView
+        key={activeSubmenu}
+        title="Tagihan pemasok"
+        rows={purchaseInvoices}
+        rowKey={(b) => b.id}
+        searchText={(b) => `${b.number} ${b.vendor_name} ${b.po_ref || ''}`}
+        filters={[
+          { id: 'open', label: 'Belum lunas', test: (b) => b.status !== 'CANCELLED' && b.due_amount > 0 },
+          { id: 'overdue', label: 'Lewat tempo', test: (b) => b.status !== 'CANCELLED' && b.due_amount > 0 && b.due_date < todayIso() },
+        ]}
+        initialFilters={activeSubmenu === 'ap-outstanding' ? ['open'] : activeSubmenu === 'ap-due-overdue' ? ['overdue'] : []}
+        groups={[
+          { id: 'vendor', label: 'Pemasok', key: (b) => b.vendor_name },
+          { id: 'status', label: 'Status', key: (b) => statusLabel(b.status) },
+          { id: 'month', label: 'Bulan', key: (b) => b.date.slice(0, 7) },
+        ]}
+        bulkActions={[
+          {
+            label: 'Ekspor CSV',
+            run: (list) => downloadCsv(`tagihan-terpilih.csv`, list, [
+              ['Nomor', (b) => b.number],
+              ['Pemasok', (b) => b.vendor_name],
+              ['Tanggal', (b) => b.date],
+              ['Jatuh tempo', (b) => b.due_date],
+              ['Status', (b) => statusLabel(b.status)],
+              ['Total', (b) => b.total],
+              ['Sisa', (b) => b.due_amount],
+            ]),
+          },
+        ]}
+        columns={[
+          { key: 'number', sortValue: (b) => b.number, label: 'Nomor', render: (b) => <span className="font-mono font-semibold text-zinc-900">{b.number}</span> },
+          { key: 'vendor', sortValue: (b) => b.vendor_name, label: 'Pemasok', render: (b) => <span className="text-zinc-800">{b.vendor_name}</span> },
+          { key: 'date', sortValue: (b) => b.date, label: 'Tanggal', render: (b) => <span className="text-zinc-600">{b.date}</span> },
+          { key: 'due', sortValue: (b) => b.due_date, label: 'Jatuh tempo', render: (b) => <span className={b.status !== 'CANCELLED' && b.due_amount > 0 && b.due_date < todayIso() ? 'text-rose-700 font-semibold' : 'text-zinc-600'}>{b.due_date}</span> },
+          { key: 'status', label: 'Status', render: (b) => <StatusBadge status={b.status} /> },
+          { key: 'total', label: 'Total', render: (b) => fmt(b.total), amount: (b) => (b.status === 'CANCELLED' ? 0 : b.total) },
+          { key: 'due_amount', label: 'Sisa', render: (b) => fmt(b.due_amount), amount: (b) => b.due_amount },
+        ]}
+        onOpen={(b) => setOpenId(b.id)}
+        formatAmount={fmt}
+        emptyText="Tidak ada tagihan yang cocok."
+      />
+      </>
+      )}
 
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Cari faktur atau vendor..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-zinc-200 focus:outline-none focus:ring-1 focus:ring-rose-500"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4">No. Faktur Pemasok</th>
-                <th className="py-3 px-4">Vendor & Ref PO</th>
-                <th className="py-3 px-4">Tanggal / Jatuh Tempo</th>
-                <th className="py-3 px-4 text-right">Total Tagihan</th>
-                <th className="py-3 px-4 text-right">Sisa Hutang</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-center">Aksi Bayar</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-              {filteredBills.map((bill) => (
-                <tr key={bill.id} className="hover:bg-zinc-50 transition-colors">
-                  <td className="py-3 px-4 font-mono font-bold text-rose-700">{bill.number}</td>
-                  <td className="py-3 px-4">
-                    <div className="font-semibold text-zinc-900">{bill.vendor_name}</div>
-                    {bill.po_ref && (
-                      <div className="text-[11px] text-zinc-400 font-mono">PO: {bill.po_ref}</div>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 text-zinc-600">
-                    <div>{bill.date}</div>
-                    <div className="text-[10px] text-zinc-400">Due: {bill.due_date}</div>
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono font-semibold text-zinc-900">
-                    {fmt(bill.total)}
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono font-bold text-rose-600">
-                    {fmt(bill.due_amount)}
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                        bill.status === 'PAID'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-rose-50 text-rose-700'
-                      }`}
-                    >
-                      {bill.status}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    {bill.due_amount > 0 ? (
-                      <button
-                        onClick={() => handleOpenPay(bill)}
-                        className="px-3 py-1 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                      >
-                        Bayar Tagihan
-                      </button>
-                    ) : (
-                      <span className="text-emerald-600 text-xs font-semibold flex items-center justify-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Lunas
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {noteOpen && onPostDebitNote && (
+        <NoteModal
+          title="Nota debit"
+          docLabel="Tagihan"
+          docs={purchaseInvoices.filter((b) => b.status !== 'CANCELLED' && b.due_amount > 0).map((b) => ({ id: b.id, label: `${b.number} · ${b.vendor_name}`, due: b.due_amount }))}
+          fmt={fmt}
+          onPost={onPostDebitNote}
+          onDone={(message) => { setActionMessage(message); setNoteOpen(false); }}
+          onClose={() => setNoteOpen(false)}
+        />
+      )}
 
       {/* Payment Modal */}
       {payModalBill && (
@@ -592,6 +493,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
             </p>
 
             <form onSubmit={handleConfirmPay} className="mt-4 space-y-4">
+              {formError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{formError}</p>}
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">
                   Akun Sumber Pembayaran
@@ -643,6 +545,17 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
             </form>
           </div>
         </div>
+      )}
+      {showDirectBill && onCreateDirectBill && (
+        <DirectBillModal
+          partners={partners}
+          coa={coa}
+          currencySymbol={currencySymbol}
+          taxRate={taxRate}
+          paymentTermDays={paymentTermDays}
+          onSubmit={onCreateDirectBill}
+          onClose={(message) => { setShowDirectBill(false); if (message) setBillNotice(message); }}
+        />
       )}
     </div>
   );

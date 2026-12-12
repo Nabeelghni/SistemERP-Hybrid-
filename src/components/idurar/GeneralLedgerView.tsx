@@ -1,4 +1,6 @@
+import { FinancialStatements } from '../finance/FinancialStatements';
 import React, { useState, useMemo } from 'react';
+import { askConfirm } from '../common/DialogHost';
 import {
   BookOpen,
   Plus,
@@ -15,15 +17,19 @@ import {
   Sparkles,
   RotateCcw,
 } from 'lucide-react';
-import { ChartOfAccount, JournalEntry, BusinessUnit, FiscalPeriod, BudgetPlan } from '../../types/idurarErp';
+import { ChartOfAccount, JournalEntry, BusinessUnit, FiscalPeriod, BudgetPlan, JournalTemplate, RecurringJournal } from '../../types/idurarErp';
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { CLOSING_REF, buildFinancials, isHeaderAccount, periodProfitLoss, rolledBalance } from '../../store/hybridErpStore';
+import { CancelDocModal } from './CancelDocModal';
+import { todayIso } from '../../utils/dateUtils';
 
 interface GeneralLedgerViewProps {
   coa: ChartOfAccount[];
   journals: JournalEntry[];
   activePeriod: FiscalPeriod;
+  periods?: FiscalPeriod[];
   currencySymbol: string;
   activeSubmenu?: string;
   budgets?: BudgetPlan[];
@@ -34,19 +40,37 @@ interface GeneralLedgerViewProps {
   ) => void;
   reportingCurrency?: string;
   reportingRate?: number;
+  onReverseJournal?: (journalId: string, reason: string, date: string) => { ok: boolean; error?: string };
+  journalTemplates?: JournalTemplate[];
+  recurringJournals?: RecurringJournal[];
+  onSaveTemplate?: (tpl: { id?: string; name: string; desc: string; lines: JournalTemplate['lines'] }) => { ok: boolean; error?: string };
+  onDeleteTemplate?: (id: string) => void;
+  onScheduleRecurring?: (templateId: string, firstRun: string) => { ok: boolean; error?: string; number?: string };
+  onStopRecurring?: (id: string) => void;
+  onRunRecurring?: (today: string) => { posted: string[]; errors: string[] };
 }
 
 export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   coa,
   journals,
   activePeriod,
+  periods = [],
   currencySymbol,
   activeSubmenu,
   budgets = [],
   onCreateJournal,
   reportingCurrency = 'USD',
   reportingRate = 16150,
+  onReverseJournal,
+  journalTemplates = [],
+  recurringJournals = [],
+  onSaveTemplate,
+  onDeleteTemplate,
+  onScheduleRecurring,
+  onStopRecurring,
+  onRunRecurring,
 }) => {
+  const [reverseTarget, setReverseTarget] = useState<JournalEntry | null>(null);
   const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
   const [internalTab, setInternalTab] = useState<'journals' | 'ledger' | 'trial_balance' | 'financials' | 'budgeting' | 'coa9'>('journals');
   const [selectedAccount, setSelectedAccount] = useState<string>(coa[0]?.code || '1-1100');
@@ -64,7 +88,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   ]);
 
   // New Journal Form state
-  const [journalDate, setJournalDate] = useState('2026-11-26');
+  const [journalDate, setJournalDate] = useState(() => todayIso());
   const [journalDesc, setJournalDesc] = useState('');
   const [journalLines, setJournalLines] = useState<
     { account_code: string; bu_code: BusinessUnit; debit: number; credit: number; memo: string }[]
@@ -75,65 +99,10 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [divisionBook, setDivisionBook] = useState('ALL');
-  const [recurringSchedules, setRecurringSchedules] = useState([
-    {
-      id: 'rec-001',
-      number: 'REC-2026-001',
-      title: 'Sewa kantor Sudirman',
-      freq: 'Bulanan (Tgl 28)',
-      debit_code: '6-3000',
-      credit_code: '1-1200',
-      debit_acc: '6-3000 Beban Sewa Kantor',
-      credit_acc: '1-1200 Bank BCA',
-      amount: 4500000,
-      next_run: '2026-11-28',
-      status: 'SCHEDULED',
-    },
-    {
-      id: 'rec-002',
-      number: 'REC-2026-002',
-      title: 'Akrual gaji teknisi',
-      freq: 'Bulanan (Akhir Bulan)',
-      debit_code: '6-1000',
-      credit_code: '2-1200',
-      debit_acc: '6-1000 Beban Gaji',
-      credit_acc: '2-1200 Hutang Gaji',
-      amount: 6500000,
-      next_run: '2026-11-30',
-      status: 'SCHEDULED',
-    },
-  ]);
-
-  const [templatesList, setTemplatesList] = useState([
-    {
-      id: 'tmpl-1',
-      name: 'Beban Gaji & Upah Karyawan',
-      desc: 'Pencatatan payroll bulanan dengan potongan PPh 21 dan BPJS',
-      lines: [
-        { code: '6-1000', name: 'Beban Gaji & Upah', debit: 25000000, credit: 0 },
-        { code: '2-1200', name: 'Hutang PPh 21 & BPJS', debit: 0, credit: 1500000 },
-        { code: '1-1200', name: 'Bank BCA Utama', debit: 0, credit: 23500000 },
-      ],
-    },
-    {
-      id: 'tmpl-2',
-      name: 'Pembayaran Utilitas & Operasional Kantor',
-      desc: 'Listrik PLN, PDAM, Internet Fiber Optic kantor perwakilan',
-      lines: [
-        { code: '6-2000', name: 'Beban Listrik, Air & Komunikasi', debit: 3200000, credit: 0 },
-        { code: '1-1100', name: 'Kas Kasir / Operasional', debit: 0, credit: 3200000 },
-      ],
-    },
-    {
-      id: 'tmpl-3',
-      name: 'Pendapatan Diterima di Muka (Unearned Revenue)',
-      desc: 'Penerimaan uang muka termin proyek jasa sebelum pekerjaan selesai',
-      lines: [
-        { code: '1-1200', name: 'Bank BCA Utama', debit: 15000000, credit: 0 },
-        { code: '2-1300', name: 'Pendapatan Diterima di Muka', debit: 0, credit: 15000000 },
-      ],
-    },
-  ]);
+  const [recTemplateId, setRecTemplateId] = useState('');
+  const [recFirstRun, setRecFirstRun] = useState(() => todayIso());
+  const [recurringNotice, setRecurringNotice] = useState<string | null>(null);
+  const [tplError, setTplError] = useState<string | null>(null);
 
   // Sync with activeSubmenu passed from Top Submenu Header
   const effectiveTab = useMemo(() => {
@@ -156,7 +125,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   const handleAddLine = () => {
     setJournalLines([
       ...journalLines,
-      { account_code: coa[0]?.code || '1-1100', bu_code: 'COMMON', debit: 0, credit: 0, memo: '' },
+      { account_code: postingAccounts[0]?.code || '1-1100', bu_code: 'COMMON', debit: 0, credit: 0, memo: '' },
     ]);
   };
 
@@ -191,42 +160,26 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
     }
   };
 
-  // Trial Balance calculation
-  const trialBalanceData = useMemo(() => {
-    return coa.filter((acc) => divisionBook === 'ALL' || acc.division === divisionBook).map((acc) => {
-      let debit = 0;
-      let credit = 0;
-      if (acc.normal_balance === 'DEBIT') {
-        debit = acc.balance >= 0 ? acc.balance : 0;
-        credit = acc.balance < 0 ? Math.abs(acc.balance) : 0;
-      } else {
-        credit = acc.balance >= 0 ? acc.balance : 0;
-        debit = acc.balance < 0 ? Math.abs(acc.balance) : 0;
-      }
-      return { ...acc, debitBalance: debit, creditBalance: credit };
-    });
-  }, [coa, divisionBook]);
-
+  // Trial balance and statements from posting accounts only (headers roll up, contra accounts subtract).
+  const fin = useMemo(() => buildFinancials(coa), [coa]);
+  const postingAccounts = useMemo(() => coa.filter((a) => !isHeaderAccount(a, coa)), [coa]);
+  const trialBalanceData = useMemo(
+    () => fin.trialBalance.filter((acc) => divisionBook === 'ALL' || acc.division === divisionBook),
+    [fin, divisionBook]
+  );
   const totalTbDebit = trialBalanceData.reduce((s, a) => s + a.debitBalance, 0);
   const totalTbCredit = trialBalanceData.reduce((s, a) => s + a.creditBalance, 0);
+  const tbBalanced = Math.abs(totalTbDebit - totalTbCredit) < 0.01;
 
-  // Financial Statements
-  const revenues = coa.filter((a) => a.category === 'REVENUE');
-  const cogs = coa.filter((a) => a.category === 'COGS');
-  const expenses = coa.filter((a) => a.category === 'EXPENSE');
-
-  const totalRevenue = revenues.reduce((s, a) => s + a.balance, 0);
-  const totalCogs = cogs.reduce((s, a) => s + a.balance, 0);
-  const grossProfit = totalRevenue - totalCogs;
-  const totalExpense = expenses.reduce((s, a) => s + a.balance, 0);
-  const netIncome = grossProfit - totalExpense;
-
-  const assets = coa.filter((a) => a.category === 'ASSET');
-  const liabilities = coa.filter((a) => a.category === 'LIABILITY');
-  const equities = coa.filter((a) => a.category === 'EQUITY');
-  const totalAssets = assets.reduce((s, a) => s + a.balance, 0);
-  const totalLiabilities = liabilities.reduce((s, a) => s + a.balance, 0);
-  const totalEquity = equities.reduce((s, a) => s + a.balance, 0) + netIncome;
+  const { assets: totalAssets, liabilities: totalLiabilities, equity: totalEquity } = fin;
+  // Income statement: year to date from account balances, or one period from its journals.
+  const [plPeriodId, setPlPeriodId] = useState<string>('YTD');
+  const plPeriod = periods.find((p) => p.id === plPeriodId);
+  const pl = useMemo(
+    () => (plPeriod ? periodProfitLoss(journals, coa, plPeriod.start_date, plPeriod.end_date) : fin),
+    [plPeriod, journals, coa, fin]
+  );
+  const { revenue: totalRevenue, cogs: totalCogs, grossProfit, expense: totalExpense, netIncome } = pl;
 
   // Selected ledger lines
   const ledgerLines = useMemo(() => {
@@ -280,15 +233,12 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-50 text-[#FF5B22] border border-orange-200/60">
-              Modul A
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
-              General Ledger & Jurnal
+              Buku besar & jurnal
             </h2>
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Pembukuan berimbang otomatis D = K dan Laporan Keuangan multi-level
+            Setiap jurnal wajib seimbang debet = kredit sebelum diposting.
           </p>
         </div>
 
@@ -313,7 +263,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
           {effectiveTab === 'journals' && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Entri Jurnal Baru</span>
@@ -348,7 +298,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   ? 'Jurnal Berulang (Recurring Journals)'
                   : activeSubmenu === 'gl-template'
                   ? 'Template Jurnal Transaksi Standar'
-                  : 'Daftar Jurnal Transaksi (General Journal)'}
+                  : 'Jurnal umum'}
               </h3>
               <p className="text-xs text-zinc-400">
                 Setiap baris divalidasi dengan aturan baku Debet = Kredit
@@ -376,10 +326,16 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                     )}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-zinc-500">
+                    {j.is_reversed && <span className="text-[10px] font-semibold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-full">Sudah dibalik</span>}
                     <span>{j.date}</span>
                     <span className="font-mono font-bold text-zinc-900">
                       {fmt(j.total_debit)}
                     </span>
+                    {onReverseJournal && j.source_type === 'GENERAL' && !j.is_reversed && !(j.source_ref || '').startsWith(CLOSING_REF) && (
+                      <button type="button" onClick={() => setReverseTarget(j)} className="text-xs font-semibold text-rose-700 hover:underline cursor-pointer">
+                        Balik jurnal
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -417,85 +373,106 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
         </div>
       )}
 
-      {/* Main Tab: Jurnal Berulang (Recurring Journals Schedule) */}
+      {reverseTarget && onReverseJournal && (
+        <CancelDocModal
+          title="Balik jurnal"
+          docLabel={`${reverseTarget.journal_number} · ${reverseTarget.description} · ${fmt(reverseTarget.total_debit)}`}
+          note="Jurnal asal tetap tersimpan. Jurnal baru dengan debit dan kredit ditukar diposting pada tanggal di bawah."
+          confirmLabel="Balik jurnal"
+          onConfirm={(reason, date) => onReverseJournal(reverseTarget.id, reason, date)}
+          onDone={() => setReverseTarget(null)}
+        />
+      )}
+
+      {/* Main Tab: Jurnal Berulang */}
       {effectiveTab === 'recurring' && (
         <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b border-zinc-100">
             <div>
-              <h3 className="text-base font-bold text-zinc-900">Jadwal Jurnal Berulang (Recurring Journal Schedule)</h3>
-              <p className="text-xs text-zinc-400">Otomasi penjurnalan berkala untuk depresiasi, amortisasi sewa, dan akrual periodik</p>
+              <h3 className="text-base font-bold text-zinc-900">Jurnal berulang</h3>
+              <p className="text-xs text-zinc-400">Template jurnal yang diposting otomatis tiap bulan pada tanggal yang sama.</p>
             </div>
             <button
+              type="button"
+              disabled={!onRunRecurring}
               onClick={() => {
-                const due = recurringSchedules.filter((item) => item.status === 'SCHEDULED');
-                if (due.length === 0) {
-                  setErrorMessage('Tidak ada jadwal yang belum dijalankan.');
-                  return;
-                }
-                try {
-                  due.forEach((item) => onCreateJournal(item.next_run, item.title, [
-                    { account_code: item.debit_code, debit: item.amount, credit: 0 },
-                    { account_code: item.credit_code, debit: 0, credit: item.amount },
-                  ]));
-                  setRecurringSchedules((prev) => prev.map((item) => {
-                    if (item.status !== 'SCHEDULED') return item;
-                    const next = new Date(`${item.next_run}T00:00:00`);
-                    next.setMonth(next.getMonth() + 1);
-                    return { ...item, status: 'POSTED', next_run: next.toISOString().slice(0, 10) };
-                  }));
-                  setErrorMessage(`Jurnal berulang dibukukan: ${due.map((item) => item.number).join(', ')}.`);
-                } catch (error) {
-                  setErrorMessage(error instanceof Error ? error.message : 'Jurnal berulang ditolak.');
-                }
+                if (!onRunRecurring) return;
+                const { posted, errors } = onRunRecurring(todayIso());
+                setRecurringNotice(
+                  [posted.length ? `Diposting: ${posted.join(', ')}.` : 'Tidak ada jadwal yang jatuh tempo hari ini.', ...errors].join(' ')
+                );
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Jalankan Jurnal Berulang Sekarang</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setRecurringSchedules((prev) => prev.map((item) => ({ ...item, status: 'SCHEDULED' })))}
-              className="px-3.5 py-1.5 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer"
-            >
-              Aktifkan jadwal berikutnya
+              <span>Posting yang jatuh tempo</span>
             </button>
           </div>
-          {errorMessage && <p className="text-xs font-semibold text-slate-700">{errorMessage}</p>}
+
+          <form
+            className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!onScheduleRecurring) return;
+              const result = onScheduleRecurring(recTemplateId || journalTemplates[0]?.id || '', recFirstRun);
+              setRecurringNotice(result.ok ? `Jadwal ${result.number} dibuat.` : result.error || 'Jadwal ditolak.');
+            }}
+          >
+            <div className="md:col-span-2">
+              <label htmlFor="rec-template" className="text-xs font-semibold text-zinc-700 block mb-1">Template</label>
+              <select id="rec-template" value={recTemplateId || journalTemplates[0]?.id || ''} onChange={(e) => setRecTemplateId(e.target.value)} className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 bg-white">
+                {journalTemplates.length === 0 && <option value="">Belum ada template. Buat di Journal Templates.</option>}
+                {journalTemplates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="rec-first" className="text-xs font-semibold text-zinc-700 block mb-1">Posting pertama</label>
+              <input id="rec-first" type="date" value={recFirstRun} onChange={(e) => setRecFirstRun(e.target.value)} className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+            <button type="submit" disabled={journalTemplates.length === 0} className="px-3.5 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 cursor-pointer disabled:opacity-50">
+              Jadwalkan bulanan
+            </button>
+          </form>
+          {recurringNotice && <p role="status" className="text-xs font-semibold text-slate-700">{recurringNotice}</p>}
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th className="py-3 px-3">No. Jadwal</th>
-                  <th className="py-3 px-3">Nama Transaksi Berulang</th>
-                  <th className="py-3 px-3">Frekuensi</th>
-                  <th className="py-3 px-3">Akun Debet</th>
-                  <th className="py-3 px-3">Akun Kredit</th>
-                  <th className="py-3 px-3 text-right">Nilai Voucher</th>
-                  <th className="py-3 px-3 text-center">Jatuh Tempo Berikutnya</th>
-                  <th className="py-3 px-3 text-center">Status</th>
+                  <th scope="col" className="py-3 px-3">No. jadwal</th>
+                  <th scope="col" className="py-3 px-3">Template</th>
+                  <th scope="col" className="py-3 px-3 text-right">Nilai</th>
+                  <th scope="col" className="py-3 px-3">Terakhir</th>
+                  <th scope="col" className="py-3 px-3">Berikutnya</th>
+                  <th scope="col" className="py-3 px-3">Status</th>
+                  <th scope="col" className="py-3 px-3"><span className="sr-only">Aksi</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 font-mono">
-                {recurringSchedules.map((rec) => (
-                  <tr key={rec.id} className="hover:bg-zinc-50">
-                    <td className="py-3 px-3 font-bold text-indigo-700">{rec.number}</td>
-                    <td className="py-3 px-3 font-sans font-semibold text-zinc-900">{rec.title}</td>
-                    <td className="py-3 px-3 font-sans text-zinc-600">{rec.freq}</td>
-                    <td className="py-3 px-3 text-emerald-700 text-[11px]">{rec.debit_acc}</td>
-                    <td className="py-3 px-3 text-rose-700 text-[11px]">{rec.credit_acc}</td>
-                    <td className="py-3 px-3 text-right font-bold text-zinc-900">
-                      {fmt(rec.amount)}
-                    </td>
-                    <td className="py-3 px-3 text-center text-zinc-600">{rec.next_run}</td>
-                    <td className="py-3 px-3 text-center font-sans">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                        {rec.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-zinc-100">
+                {recurringJournals.length === 0 && (
+                  <tr><td colSpan={7} className="py-6 text-center text-zinc-400">Belum ada jurnal berulang.</td></tr>
+                )}
+                {recurringJournals.map((rec) => {
+                  const tpl = journalTemplates.find((t) => t.id === rec.template_id);
+                  const amount = tpl ? tpl.lines.reduce((sum, l) => sum + (Number(l.debit) || 0), 0) : 0;
+                  return (
+                    <tr key={rec.id}>
+                      <td className="py-3 px-3 font-mono font-semibold text-zinc-900">{rec.number}</td>
+                      <td className="py-3 px-3 text-zinc-800">{tpl?.name || `${rec.title} (template dihapus)`}</td>
+                      <td className="py-3 px-3 text-right font-mono">{fmt(amount)}</td>
+                      <td className="py-3 px-3 text-zinc-600">{rec.last_run || '-'}</td>
+                      <td className="py-3 px-3 text-zinc-600">{rec.active ? rec.next_run : '-'}</td>
+                      <td className="py-3 px-3">
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${rec.active ? 'bg-sky-50 text-sky-800' : 'bg-zinc-100 text-zinc-500'}`}>{rec.active ? 'Aktif' : 'Berhenti'}</span>
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        {rec.active && onStopRecurring && (
+                          <button type="button" onClick={() => onStopRecurring(rec.id)} className="text-[11px] font-semibold text-zinc-600 hover:text-rose-700 cursor-pointer">Hentikan</button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -518,12 +495,13 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 setTplName('');
                 setTplDesc('');
                 setTplLines([
-                  { code: '6-2000', name: 'Beban Listrik, Air & Komunikasi', debit: 2500000, credit: 0 },
-                  { code: '1-1100', name: 'Kas Kasir / Operasional', debit: 0, credit: 2500000 },
+                  { code: '', name: '', debit: 0, credit: 0 },
+                  { code: '', name: '', debit: 0, credit: 0 },
                 ]);
+                setTplError(null);
                 setShowTemplateModal(true);
               }}
-              className="px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              className="px-3.5 py-2 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
               <span>Buat Template Baru</span>
@@ -531,7 +509,10 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {templatesList.map((t) => (
+            {journalTemplates.length === 0 && (
+              <p className="text-xs text-zinc-400 md:col-span-3">Belum ada template. Buat template untuk pola jurnal yang sering dipakai, misalnya sewa atau gaji.</p>
+            )}
+            {journalTemplates.map((t) => (
               <div key={t.id} className="p-5 rounded-2xl bg-zinc-50/80 border border-zinc-200/80 flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -543,7 +524,8 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                           setEditingTemplateId(t.id);
                           setTplName(t.name);
                           setTplDesc(t.desc);
-                          setTplLines(t.lines);
+                          setTplLines(t.lines.map((l) => ({ ...l })));
+                          setTplError(null);
                           setShowTemplateModal(true);
                         }}
                         className="px-2 py-1 rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100 text-[11px] font-semibold text-zinc-700 cursor-pointer"
@@ -552,9 +534,9 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                       </button>
                       <button
                         title="Hapus Template"
-                        onClick={() => {
-                          if (confirm(`Hapus template "${t.name}"?`)) {
-                            setTemplatesList((prev) => prev.filter((item) => item.id !== t.id));
+                        onClick={async () => {
+                          if (onDeleteTemplate && await askConfirm(`Hapus template "${t.name}"? Jadwal berulang yang memakainya ikut berhenti.`)) {
+                            onDeleteTemplate(t.id);
                           }
                         }}
                         className="p-1 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
@@ -597,10 +579,10 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                         setExecutionNotice(`Template "${t.name}" berhasil dieksekusi. Jurnal masuk ke General Ledger dan Cash & Bank.`);
                         setTimeout(() => setExecutionNotice(null), 6000);
                       } catch (err: any) {
-                        alert(`Gagal mengeksekusi template: ${err.message}`);
+                        setExecutionNotice(`Gagal mengeksekusi template: ${err.message}`);
                       }
                     }}
-                    className="py-2 px-3 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                    className="py-2 px-3 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white text-xs font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Eksekusi</span>
@@ -708,8 +690,8 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
               ))}
             </select>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Seimbang
+              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${tbBalanced ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                {tbBalanced ? 'Seimbang' : `Selisih ${fmt(Math.abs(totalTbDebit - totalTbCredit))}`}
               </span>
             </div>
           </div>
@@ -765,59 +747,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
 
       {/* Main Tab 4: Laporan Keuangan (Neraca & Laba Rugi) */}
       {effectiveTab === 'financials' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {activeSubmenu !== 'gl-balance-sheet' && (
-          <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs space-y-4">
-            <h3 className="text-base font-bold text-zinc-900">Laporan Laba Rugi (Income Statement)</h3>
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Total Pendapatan Usaha</span>
-                <span className="font-mono font-bold text-zinc-900">{fmt(totalRevenue)}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Harga Pokok Penjualan (HPP)</span>
-                <span className="font-mono text-rose-600">({fmt(totalCogs)})</span>
-              </div>
-              <div className="flex justify-between py-2 bg-zinc-50 px-3 rounded-xl font-bold">
-                <span>Laba Kotor</span>
-                <span className="font-mono text-indigo-700">{fmt(grossProfit)}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Total Beban Operasional</span>
-                <span className="font-mono text-rose-600">({fmt(totalExpense)})</span>
-              </div>
-              <div className="flex justify-between py-3 bg-emerald-50 text-emerald-900 px-3 rounded-xl font-extrabold text-sm border border-emerald-200">
-                <span>Laba Bersih Tahun Berjalan</span>
-                <span className="font-mono">{fmt(netIncome)}</span>
-              </div>
-            </div>
-          </div>
-          )}
-
-          {activeSubmenu !== 'gl-income-statement' && (
-          <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs space-y-4">
-            <h3 className="text-base font-bold text-zinc-900">Neraca (Balance Sheet)</h3>
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Total Aktiva / Aset</span>
-                <span className="font-mono font-bold text-zinc-900">{fmt(totalAssets)}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Total Kewajiban (Hutang)</span>
-                <span className="font-mono font-semibold text-zinc-800">{fmt(totalLiabilities)}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Ekuitas & Laba Berjalan</span>
-                <span className="font-mono font-semibold text-zinc-800">{fmt(totalEquity)}</span>
-              </div>
-              <div className="flex justify-between py-3 bg-blue-50 text-blue-900 px-3 rounded-xl font-extrabold text-sm border border-blue-200">
-                <span>Total Kewajiban & Ekuitas</span>
-                <span className="font-mono">{fmt(totalLiabilities + totalEquity)}</span>
-              </div>
-            </div>
-          </div>
-          )}
-        </div>
+        <FinancialStatements coa={coa} journals={journals} periods={periods} fmt={fmt} initial={activeSubmenu === 'gl-balance-sheet' ? 'bs' : 'pl'} />
       )}
 
       {/* Main Tab 5: Budgeting */}
@@ -892,7 +822,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                     <td className="py-2.5 px-4 text-[10px] uppercase font-bold text-zinc-400">{a.category}</td>
                     <td className="py-2.5 px-4 text-[11px] text-zinc-500">{a.division || '-'}{a.department ? ` / ${a.department}` : ''}</td>
                     <td className="py-2.5 px-4 text-right font-mono font-semibold text-zinc-900">
-                      {fmt(a.balance)}
+                      {fmt(rolledBalance(a, coa))}
                     </td>
                   </tr>
                 ))}
@@ -967,7 +897,8 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                       }}
                       className="flex-1 text-xs px-2.5 py-1.5 rounded-xl border border-zinc-200 bg-white"
                     >
-                      {coa.map((a) => (
+                      <option value="">Pilih akun</option>
+                      {postingAccounts.map((a) => (
                         <option key={a.code} value={a.code}>
                           {a.code} - {a.name}
                         </option>
@@ -1069,38 +1000,18 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const tDeb = tplLines.reduce((s, l) => s + (Number(l.debit) || 0), 0);
-                const tCred = tplLines.reduce((s, l) => s + (Number(l.credit) || 0), 0);
-                if (Math.abs(tDeb - tCred) > 0.01) {
-                  alert(`Template tidak seimbang! Total Debet (${tDeb.toLocaleString()}) != Total Kredit (${tCred.toLocaleString()})`);
+                if (!onSaveTemplate) return;
+                const result = onSaveTemplate({ id: editingTemplateId || undefined, name: tplName, desc: tplDesc, lines: tplLines });
+                if (!result.ok) {
+                  setTplError(result.error || 'Template ditolak.');
                   return;
                 }
-                if (!tplName.trim()) {
-                  alert('Nama template wajib diisi.');
-                  return;
-                }
-
-                if (editingTemplateId) {
-                  setTemplatesList((prev) =>
-                    prev.map((item) =>
-                      item.id === editingTemplateId
-                        ? { ...item, name: tplName, desc: tplDesc, lines: tplLines }
-                        : item
-                    )
-                  );
-                } else {
-                  const newTpl = {
-                    id: `tmpl-${Date.now()}`,
-                    name: tplName,
-                    desc: tplDesc,
-                    lines: tplLines,
-                  };
-                  setTemplatesList((prev) => [...prev, newTpl]);
-                }
+                setTplError(null);
                 setShowTemplateModal(false);
               }}
               className="mt-4 space-y-4"
             >
+              {tplError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{tplError}</p>}
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">Nama Template</label>
                 <input
@@ -1109,7 +1020,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   placeholder="Contoh: Pembayaran Biaya Listrik & Air PLN"
                   value={tplName}
                   onChange={(e) => setTplName(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#FF5B22]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#a8452b]"
                 />
               </div>
 
@@ -1120,7 +1031,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   placeholder="Keterangan singkat fungsi transaksi ini"
                   value={tplDesc}
                   onChange={(e) => setTplDesc(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#FF5B22]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#a8452b]"
                 />
               </div>
 
@@ -1136,7 +1047,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                         { code: coa[0]?.code || '1-1100', name: coa[0]?.name || '', debit: 0, credit: 0 },
                       ]);
                     }}
-                    className="text-xs text-[#FF5B22] font-semibold hover:underline cursor-pointer"
+                    className="text-xs text-[#a8452b] font-semibold hover:underline cursor-pointer"
                   >
                     + Tambah Baris Akun
                   </button>
@@ -1155,7 +1066,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                       }}
                       className="flex-1 text-xs px-2.5 py-1.5 rounded-xl border border-zinc-200 bg-white"
                     >
-                      {coa.map((a) => (
+                      {postingAccounts.map((a) => (
                         <option key={a.code} value={a.code}>
                           {a.code} - {a.name}
                         </option>
@@ -1232,7 +1143,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#FF5B22] hover:bg-[#e04e1c] text-white shadow-xs cursor-pointer"
+                  className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#a8452b] hover:bg-[#8c3822] text-white shadow-xs cursor-pointer"
                 >
                   {editingTemplateId ? 'Simpan Perubahan' : 'Buat Template'}
                 </button>

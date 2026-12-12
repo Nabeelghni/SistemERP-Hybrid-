@@ -15,13 +15,24 @@ import {
   AlertCircle,
   Building,
 } from 'lucide-react';
-import { SalesOrder, Quote, Partner, BusinessUnit } from '../../types/idurarErp';
+import { SalesOrder, Quote, Partner, BusinessUnit, SalesInvoice, CatalogProduct } from '../../types/idurarErp';
+import { ProductPicker } from '../erp/ProductPicker';
+import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
+import { salesOrderStatus, soInvoiceStatus } from '../../store/hybridErpStore';
+
+// Status from the lines, so orders saved before delivery and billing were split still show correctly.
+const liveStatus = (so: SalesOrder) => (so.status === 'CONFIRMED' || so.status === 'PARTIALLY_DELIVERED' || so.status === 'DELIVERED' || so.status === 'BILLED'
+  ? salesOrderStatus(so.items)
+  : so.status);
+import { SalesOrderForm } from './SalesOrderForm';
 import { ExportDropdown } from './ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { todayIso } from '../../utils/dateUtils';
 
 interface SalesModuleViewProps {
   activeSubmenu: string;
+  products?: CatalogProduct[];
   salesOrders: SalesOrder[];
   quotes: Quote[];
   partners: Partner[];
@@ -38,18 +49,48 @@ interface SalesModuleViewProps {
     notes?: string;
   }) => void;
   onDeliverOrder: (orderId: string, deliveryMap: Record<string, number>, doNumber: string) => void;
+  onInvoiceOrder?: (orderId: string, qtyMap: Record<string, number>, date: string) => { ok: boolean; error?: string; number?: string };
+  invoices?: SalesInvoice[];
 }
 
 export function SalesModuleView({
   activeSubmenu,
+  products = [],
   salesOrders,
   quotes,
   partners,
   currencySymbol,
   onCreateSalesOrder,
   onDeliverOrder,
+  onInvoiceOrder,
+  invoices = [],
 }: SalesModuleViewProps) {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openOrder = salesOrders.find((so) => so.id === openId) || null;
+  const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
+  const [invoiceOrder, setInvoiceOrder] = useState<SalesOrder | null>(null);
+  const [invoiceQty, setInvoiceQty] = useState<Record<string, number>>({});
+  const [invoiceDate, setInvoiceDate] = useState(() => todayIso());
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const openInvoice = (order: SalesOrder) => {
+    setInvoiceError(null);
+    setInvoiceOrder(order);
+    setInvoiceQty(Object.fromEntries(order.items.map((it) => [it.id, Math.max(0, it.qty - it.invoiced_qty)])));
+  };
+
+  const confirmInvoice = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invoiceOrder || !onInvoiceOrder) return;
+    const result = onInvoiceOrder(invoiceOrder.id, invoiceQty, invoiceDate);
+    if (!result.ok) {
+      setInvoiceError(result.error || 'Faktur gagal dibuat.');
+      return;
+    }
+    setNotice(`Faktur ${result.number} dibuat dari ${invoiceOrder.order_number}.`);
+    setInvoiceOrder(null);
+  };
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [deliveryModalOrder, setDeliveryModalOrder] = useState<SalesOrder | null>(null);
   const [deliveryQtyInput, setDeliveryQtyInput] = useState<Record<string, number>>({});
@@ -57,24 +98,17 @@ export function SalesModuleView({
 
   // Form State for new Sales Order
   const [customerId, setCustomerId] = useState(partners[0]?.id || '');
-  const [orderDate, setOrderDate] = useState('2026-11-03');
-  const [deliveryDate, setDeliveryDate] = useState('2026-11-15');
+  const [orderDate, setOrderDate] = useState(() => todayIso());
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deliveryDate, setDeliveryDate] = useState(() => todayIso(14));
   const [division, setDivision] = useState('COMMERCIAL');
   const [department, setDepartment] = useState('SALES');
   const [project, setProject] = useState('');
   const [itemName, setItemName] = useState('');
-  const [itemSku, setItemSku] = useState('SRV-COMM-01');
+  const [itemSku, setItemSku] = useState('');
   const [itemQty, setItemQty] = useState(1);
-  const [itemPrice, setItemPrice] = useState(1500000);
+  const [itemPrice, setItemPrice] = useState(0);
   const [itemBu, setItemBu] = useState<BusinessUnit>('SERVICE');
-
-  // Filtered Orders
-  const filteredOrders = salesOrders.filter(
-    (so) =>
-      so.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      so.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (so.project && so.project.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
 
   const handleOpenDelivery = (order: SalesOrder) => {
     setDeliveryModalOrder(order);
@@ -83,7 +117,7 @@ export function SalesModuleView({
       initialMap[it.id] = it.remaining_qty;
     });
     setDeliveryQtyInput(initialMap);
-    setDoNumberInput(`DO-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`);
+    setDoNumberInput(`DO-${new Date().getFullYear()}-${String(salesOrders.filter((so) => so.delivery_order_ref).length + 1).padStart(4, '0')}`);
   };
 
   const handleConfirmDelivery = (e: React.FormEvent) => {
@@ -96,9 +130,18 @@ export function SalesModuleView({
   const handleCreateOrderSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const partner = partners.find((p) => p.id === customerId);
-    onCreateSalesOrder({
+    if (!partner) {
+      setFormError('Pelanggan wajib dipilih.');
+      return;
+    }
+    if (!itemName.trim() || !itemSku.trim()) {
+      setFormError('Pilih produk dari katalog, atau isi nama dan SKU item baru.');
+      return;
+    }
+    try {
+      onCreateSalesOrder({
       customer_id: customerId,
-      customer_name: partner?.name || 'Pelanggan Enterprise',
+      customer_name: partner.name,
       order_date: orderDate,
       delivery_date: deliveryDate,
       division,
@@ -106,15 +149,18 @@ export function SalesModuleView({
       project,
       items: [
         {
-          name: itemName || 'Layanan Jasa Sanitasi & Pest Control',
-          sku: itemSku,
+          name: itemName.trim(),
+          sku: itemSku.trim(),
           qty: Number(itemQty),
           unit_price: Number(itemPrice),
           bu: itemBu,
         },
       ],
-      notes: 'Pesanan resmi terdaftar melalui Sales Order Wizard.',
-    });
+      });
+    } catch (err) {
+      setFormError((err as Error).message);
+      return;
+    }
     setIsCreateModalOpen(false);
   };
 
@@ -146,9 +192,6 @@ export function SalesModuleView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-50 text-[#FF5B22] border border-orange-200/60">
-              Modul H
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Penjualan B2B (Sales Module)
             </h2>
@@ -167,8 +210,8 @@ export function SalesModuleView({
             data={salesOrders}
           />
           <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
+            onClick={() => { setFormError(null); setIsCreateModalOpen(true); }}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Buat Sales Order</span>
@@ -178,146 +221,47 @@ export function SalesModuleView({
 
       {/* Submenu 1: Monitoring SO Against DO (The Core requirement from screenshot) */}
       {(activeSubmenu === 'so-monitoring' || activeSubmenu === 'so-orders') && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-xs">
-            <div className="flex items-center gap-2 flex-1 max-w-md">
-              <Search className="w-4 h-4 text-zinc-400" />
-              <input
-                type="text"
-                placeholder="Cari No. SO, Pelanggan, atau Nama Proyek..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full text-xs bg-transparent focus:outline-none text-zinc-800"
-              />
-            </div>
-            <div className="flex items-center gap-2 text-xs text-zinc-500">
-              <Filter className="w-3.5 h-3.5" />
-              <span>Total SO: <strong className="text-zinc-900">{filteredOrders.length}</strong></span>
-            </div>
-          </div>
-
-          {/* Table */}
-          <div className="bg-white rounded-2xl border border-zinc-200/80 overflow-hidden shadow-xs">
-            <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-zinc-900">
-                  {activeSubmenu === 'so-monitoring'
-                    ? 'Monitoring SO Against Delivery Order (DO)'
-                    : 'Daftar Sales Order (Pesanan Penjualan)'}
-                </h3>
-                <p className="text-xs text-zinc-400">
-                  Pelacakan realisasi kuantitas pesanan vs kuantitas surat jalan pengiriman fisik
-                </p>
-              </div>
-              <div className="text-xs text-zinc-400">
-                Multi-Divisi: <span className="font-semibold text-zinc-700">COMMERCIAL</span>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
-                    <th className="py-3 px-4">No. Order / Tanggal</th>
-                    <th className="py-3 px-4">Pelanggan & Proyek</th>
-                    <th className="py-3 px-4">Divisi / Dept</th>
-                    <th className="py-3 px-4 text-right">Nilai Total</th>
-                    <th className="py-3 px-4 text-center">Realisasi Kirim (DO)</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-center">Aksi DO</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100">
-                  {filteredOrders.map((so) => {
-                    const percentDelivered = so.total_amount > 0 ? Math.round((so.delivered_amount / so.total_amount) * 100) : 0;
-                    return (
-                      <tr key={so.id} className="hover:bg-zinc-50/80 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="font-semibold text-zinc-900">{so.order_number}</div>
-                          <div className="text-[11px] text-zinc-400 flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {so.order_date}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="font-medium text-zinc-800">{so.customer_name}</div>
-                          {so.project && (
-                            <div className="text-[11px] text-blue-600 font-medium">
-                              📁 {so.project}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 text-zinc-600">
-                          <div>{so.division}</div>
-                          <div className="text-[10px] text-zinc-400">{so.department}</div>
-                        </td>
-                        <td className="py-3.5 px-4 text-right font-mono font-semibold text-zinc-900">
-                          {formatMoneyRealtime(so.total_amount, currencySymbol)}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="w-36 mx-auto">
-                            <div className="flex justify-between text-[10px] mb-1">
-                              <span className="font-medium text-zinc-700">{percentDelivered}%</span>
-                              <span className="text-zinc-400 font-mono">
-                                {formatMoneyRealtime(so.delivered_amount, currencySymbol)}
-                              </span>
-                            </div>
-                            <div className="w-full h-2 rounded-full bg-zinc-100 overflow-hidden">
-                              <div
-                                className={`h-full transition-all duration-300 rounded-full ${
-                                  percentDelivered === 100
-                                    ? 'bg-emerald-500'
-                                    : percentDelivered > 0
-                                    ? 'bg-amber-500'
-                                    : 'bg-zinc-300'
-                                }`}
-                                style={{ width: `${Math.min(100, percentDelivered)}%` }}
-                              />
-                            </div>
-                            {so.delivery_order_ref && (
-                              <div className="text-[9px] text-zinc-400 mt-0.5 text-center">
-                                Ref: {so.delivery_order_ref}
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-center">
-                          <span
-                            className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                              so.status === 'DELIVERED' || so.status === 'BILLED'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : so.status === 'PARTIALLY_DELIVERED'
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : 'bg-blue-50 text-blue-700 border border-blue-200'
-                            }`}
-                          >
-                            {so.status}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-center">
-                          {so.status !== 'DELIVERED' && so.status !== 'BILLED' ? (
-                            <button
-                              onClick={() => handleOpenDelivery(so)}
-                              className="px-2.5 py-1 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-medium text-[11px] transition-colors inline-flex items-center gap-1"
-                            >
-                              <Truck className="w-3 h-3 text-zinc-500" />
-                              <span>Catat DO</span>
-                            </button>
-                          ) : (
-                            <span className="text-emerald-600 inline-flex items-center gap-1 text-[11px] font-medium">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Lengkap
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        openOrder ? (
+          <SalesOrderForm
+            order={openOrder}
+            invoices={invoices}
+            fmt={fmt}
+            onBack={() => setOpenId(null)}
+            onInvoice={onInvoiceOrder && openOrder.items.some((it) => it.invoiced_qty < it.qty) ? () => openInvoice(openOrder) : undefined}
+            onDeliver={openOrder.items.some((it) => it.remaining_qty > 0) ? () => handleOpenDelivery(openOrder) : undefined}
+          />
+        ) : (
+          <ListView
+            key={activeSubmenu}
+            title="Sales order"
+            rows={salesOrders}
+            rowKey={(so) => so.id}
+            searchText={(so) => `${so.order_number} ${so.customer_name} ${so.project || ''}`}
+            filters={[
+              { id: 'to-deliver', label: 'Perlu dikirim', test: (so) => so.items.some((it) => it.remaining_qty > 0) },
+              { id: 'to-invoice', label: 'Perlu ditagih', test: (so) => so.items.some((it) => it.invoiced_qty < it.qty) },
+            ]}
+            initialFilters={activeSubmenu === 'so-monitoring' ? ['to-deliver'] : []}
+            groups={[
+              { id: 'customer', label: 'Pelanggan', key: (so) => so.customer_name },
+              { id: 'status', label: 'Pengiriman', key: (so) => statusLabel(liveStatus(so)) },
+              { id: 'invoice', label: 'Penagihan', key: (so) => statusLabel(soInvoiceStatus(so.items)) },
+              { id: 'month', label: 'Bulan', key: (so) => so.order_date.slice(0, 7) },
+            ]}
+            columns={[
+              { key: 'number', label: 'Nomor', render: (so) => <span className="font-mono font-semibold text-zinc-900">{so.order_number}</span> },
+              { key: 'customer', label: 'Pelanggan', render: (so) => <span className="text-zinc-800">{so.customer_name}</span> },
+              { key: 'date', label: 'Tanggal', render: (so) => <span className="text-zinc-600">{so.order_date}</span> },
+              { key: 'delivered', label: 'Terkirim', render: (so) => <span className="text-zinc-600 tabular-nums">{so.total_amount > 0 ? Math.round((so.delivered_amount / so.total_amount) * 100) : 0}%</span> },
+              { key: 'status', label: 'Pengiriman', render: (so) => <StatusBadge status={liveStatus(so)} /> },
+              { key: 'invoice', label: 'Penagihan', render: (so) => <StatusBadge status={soInvoiceStatus(so.items)} /> },
+              { key: 'total', label: 'Total', render: (so) => fmt(so.total_amount), amount: (so) => so.total_amount },
+            ]}
+            onOpen={(so) => setOpenId(so.id)}
+            formatAmount={fmt}
+            emptyText="Tidak ada sales order yang cocok."
+          />
+        )
       )}
 
       {/* Submenu 2: Sales Quotation (Penawaran Penjualan) */}
@@ -440,6 +384,54 @@ export function SalesModuleView({
         </div>
       )}
 
+      {notice && (
+        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-xl bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 shadow-lg flex items-center gap-3">
+          {notice}
+          <button type="button" className="text-zinc-300 hover:text-white" onClick={() => setNotice(null)}>Tutup</button>
+        </div>
+      )}
+
+      {/* Modal: Faktur dari Sales Order */}
+      {invoiceOrder && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-zinc-200">
+            <h3 className="text-base font-bold text-zinc-900">Buat faktur dari sales order</h3>
+            <p className="text-xs text-zinc-500 mt-1">{invoiceOrder.order_number} · {invoiceOrder.customer_name}. Harga mengikuti SO; PPN dan jatuh tempo mengikuti Pengaturan.</p>
+            <form onSubmit={confirmInvoice} className="mt-5 space-y-4">
+              {invoiceError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{invoiceError}</p>}
+              <label className="block text-xs font-semibold text-zinc-700">
+                Tanggal faktur
+                <input type="date" required value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} className="mt-1 w-full text-xs px-3 py-2 rounded-xl border border-zinc-200" />
+              </label>
+              <div className="space-y-2">
+                {invoiceOrder.items.map((it) => (
+                  <div key={it.id} className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3 text-xs">
+                    <div>
+                      <div className="font-semibold text-zinc-800">{it.name}</div>
+                      <div className="text-[10px] text-zinc-500">Pesan {it.qty} · Terkirim {it.delivered_qty} · Sudah difakturkan {it.invoiced_qty}</div>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      max={it.qty - it.invoiced_qty}
+                      aria-label={`Jumlah difakturkan ${it.name}`}
+                      value={invoiceQty[it.id] ?? 0}
+                      onChange={(e) => setInvoiceQty({ ...invoiceQty, [it.id]: Number(e.target.value) })}
+                      className="w-20 text-xs px-2 py-1 rounded-lg border border-zinc-300 text-center font-bold"
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-end gap-2 pt-3">
+                <button type="button" onClick={() => setInvoiceOrder(null)} className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-600 hover:bg-zinc-100">Batal</button>
+                <button type="submit" className="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-white">Buat faktur</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Modal: Catat Pengiriman (DO Delivery Order) */}
       {deliveryModalOrder && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
@@ -529,6 +521,7 @@ export function SalesModuleView({
             </p>
 
             <form onSubmit={handleCreateOrderSubmit} className="mt-5 space-y-4">
+              {formError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{formError}</p>}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
@@ -589,17 +582,18 @@ export function SalesModuleView({
                 <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
                   Item Pesanan Penjualan
                 </p>
-                <div>
-                  <label className="text-xs text-zinc-600 block mb-1">Deskripsi Item</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Contoh: Paket Sanitasi Rodent & Termite Control"
-                    value={itemName}
-                    onChange={(e) => setItemName(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
+                <ProductPicker
+                  id="so-product"
+                  products={products}
+                  side="sell"
+                  value={{ name: itemName, sku: itemSku }}
+                  onChange={(line) => {
+                    setItemName(line.name);
+                    setItemSku(line.sku);
+                    if (line.unit_price !== undefined) setItemPrice(line.unit_price);
+                    if (line.bu) setItemBu(line.bu);
+                  }}
+                />
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className="text-xs text-zinc-600 block mb-1">Jumlah (Qty)</label>

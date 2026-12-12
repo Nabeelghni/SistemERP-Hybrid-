@@ -17,10 +17,12 @@ import {
   Activity,
   Layers,
 } from 'lucide-react';
-import { CashBankTransaction, ChartOfAccount, BusinessUnit, CashInAdvance, BankReconciliationRecord } from '../../types/idurarErp';
+import { CashBankTransaction, ChartOfAccount, BusinessUnit, CashInAdvance, BankReconciliationRecord, JournalEntry } from '../../types/idurarErp';
+import { monthlyCashFlow } from '../../store/hybridErpStore';
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { todayIso } from '../../utils/dateUtils';
 
 interface CashBankViewProps {
   activeSubmenu?: string;
@@ -28,6 +30,7 @@ interface CashBankViewProps {
   cashAdvances?: CashInAdvance[];
   bankReconciliations?: BankReconciliationRecord[];
   coa: ChartOfAccount[];
+  journals?: JournalEntry[];
   currencySymbol: string;
   onToggleReconcile?: (id: string) => void;
   onCreateTransaction: (payload: {
@@ -49,44 +52,45 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
   cashAdvances = [],
   bankReconciliations = [],
   coa,
+  journals = [],
   currencySymbol = 'Rp',
   onCreateTransaction,
   onToggleReconcile,
 }) => {
   const [showModal, setShowModal] = useState(false);
-  const [statementBalance, setStatementBalance] = useState(85200000);
+  const [statementBalance, setStatementBalance] = useState(0);
   const [txType, setTxType] = useState<'IN' | 'OUT'>('OUT');
   const [bankAccount, setBankAccount] = useState('1-1100'); // Kas Operasional
   const [offsetAccount, setOffsetAccount] = useState('6-2000'); // Beban Listrik
   const [buCode, setBuCode] = useState<BusinessUnit>('COMMON');
-  const [txDate, setTxDate] = useState('2026-11-03');
+  const [txDate, setTxDate] = useState(() => todayIso());
+  const [formError, setFormError] = useState<string | null>(null);
   const [amount, setAmount] = useState<number>(0);
   const [recipient, setRecipient] = useState('');
   const [desc, setDesc] = useState('');
 
   // Live Balances
-  const kasBalance = coa.find((c) => c.code === '1-1100')?.balance || 25400000;
-  const bankBcaBalance = coa.find((c) => c.code === '1-1200')?.balance || 85200000;
-  const bankMandiriBalance = coa.find((c) => c.code === '1-1210')?.balance || 42800000;
+  const kasBalance = coa.find((c) => c.code === '1-1100')?.balance ?? 0;
+  const bankBcaBalance = coa.find((c) => c.code === '1-1200')?.balance ?? 0;
+  const bankMandiriBalance = coa.find((c) => c.code === '1-1210')?.balance ?? 0;
   const totalLiquid = kasBalance + bankBcaBalance + bankMandiriBalance;
 
   const formatVal = (val: number) => formatMoneyRealtime(val, currencySymbol);
 
   // Cashflow comparison data (Requested: grafik perbandingan kas & bank)
-  const monthlyCashflowCompare = [
-    { month: 'Jun', inFlow: 42500000, outFlow: 28900000 },
-    { month: 'Jul', inFlow: 48200000, outFlow: 32400000 },
-    { month: 'Agu', inFlow: 53600000, outFlow: 36100000 },
-    { month: 'Sep', inFlow: 49700000, outFlow: 31800000 },
-    { month: 'Okt', inFlow: 61500000, outFlow: 38200000 },
-    { month: 'Nov', inFlow: 69600000, outFlow: 41500000 },
-  ];
+  const lastMonth = journals.reduce((max, j) => (j.date.slice(0, 7) > max ? j.date.slice(0, 7) : max), todayIso().slice(0, 7));
+  const monthlyCashflowCompare = monthlyCashFlow(journals, lastMonth);
+  const chartMax = Math.max(1, ...monthlyCashflowCompare.flatMap((m) => [m.inFlow, m.outFlow]));
+  const avgNet = monthlyCashflowCompare.reduce((sum, m) => sum + m.inFlow - m.outFlow, 0) / monthlyCashflowCompare.length;
+  const avgOut = monthlyCashflowCompare.reduce((sum, m) => sum + m.outFlow, 0) / monthlyCashflowCompare.length;
+  const monthName = (ym: string) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'short' });
 
   const handleOpenModal = (type: 'IN' | 'OUT') => {
     setTxType(type);
     setAmount(0);
     setRecipient('');
     setDesc('');
+    setFormError(null);
     setShowModal(true);
   };
 
@@ -94,17 +98,21 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
     e.preventDefault();
     if (amount <= 0 || !desc.trim()) return;
 
-    onCreateTransaction({
-      type: txType,
-      account_code: bankAccount,
-      offset_account_code: offsetAccount,
-      bu_code: buCode,
-      date: txDate,
-      amount,
-      partner_name: recipient,
-      description: desc,
-    });
-
+    try {
+      onCreateTransaction({
+        type: txType,
+        account_code: bankAccount,
+        offset_account_code: offsetAccount,
+        bu_code: buCode,
+        date: txDate,
+        amount,
+        partner_name: recipient,
+        description: desc,
+      });
+    } catch (err) {
+      setFormError((err as Error).message);
+      return;
+    }
     setShowModal(false);
   };
 
@@ -134,9 +142,6 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60">
-              Kas &amp; Bank
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Kas, Bank &amp; Rekonsiliasi (Cash &amp; Bank)
             </h2>
@@ -212,7 +217,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-[#FF5B22]" />
+              <BarChart3 className="w-5 h-5 text-[#a8452b]" />
               <h3 className="text-base font-bold text-zinc-900">
                 Visualisasi Komparasi Likuiditas Rekening &amp; Arus Kas
               </h3>
@@ -316,23 +321,23 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
                   <div className="w-full flex items-end justify-center gap-1 h-28">
                     <div
                       className="w-4 bg-emerald-500 rounded-t-sm transition-all hover:brightness-110"
-                      style={{ height: `${(m.inFlow / 75000000) * 100}%` }}
+                      style={{ height: `${(m.inFlow / chartMax) * 100}%` }}
                       title={`Masuk: ${formatVal(m.inFlow)}`}
                     />
                     <div
                       className="w-4 bg-rose-400 rounded-t-sm transition-all hover:brightness-110"
-                      style={{ height: `${(m.outFlow / 75000000) * 100}%` }}
+                      style={{ height: `${(m.outFlow / chartMax) * 100}%` }}
                       title={`Keluar: ${formatVal(m.outFlow)}`}
                     />
                   </div>
-                  <span className="text-[10px] font-bold text-zinc-600">{m.month}</span>
+                  <span className="text-[10px] font-bold text-zinc-600">{monthName(m.month)}</span>
                 </div>
               ))}
             </div>
 
             <div className="pt-2 flex items-center justify-between text-xs text-zinc-600">
-              <span>Ketahanan Kas Operasional: <strong className="text-emerald-600">4.2 Bulan Aman</strong></span>
-              <span className="text-[11px] text-zinc-400">Rata-rata Surplus: +{formatVal(20900000)}/bln</span>
+              <span>Ketahanan kas: <strong className="text-emerald-600">{avgOut > 0 ? `${(totalLiquid / avgOut).toFixed(1)} bulan pengeluaran` : 'belum ada pengeluaran'}</strong></span>
+              <span className="text-[11px] text-zinc-400">Rata-rata bersih 6 bulan: {avgNet >= 0 ? '+' : ''}{formatVal(avgNet)}/bln</span>
             </div>
           </div>
         </div>
@@ -491,6 +496,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+              {formError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{formError}</p>}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">

@@ -1,5 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useIdurarErp } from './store/hybridErpStore';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { MainNavModule } from './types/idurarErp';
+import { usePageEntrance, useMicroInteractions } from './motion/useErpMotion';
+import { useIdurarErp, agingReportDate } from './store/hybridErpStore';
+import { todayIso } from './utils/dateUtils';
 import { displaySymbol, setDisplayRate, useForexExchangeRates } from './utils/currencyUtils';
 import { GlassSidebar } from './components/hybrid/GlassSidebar';
 import { GlassHeader } from './components/hybrid/GlassHeader';
@@ -11,6 +14,7 @@ import { ReceivablesView } from './components/idurar/ReceivablesView';
 import { PayablesView } from './components/idurar/PayablesView';
 import { CashBankView } from './components/idurar/CashBankView';
 import { FixedAssetsView } from './components/idurar/FixedAssetsView';
+import { PeriodCloseView } from './components/idurar/PeriodCloseView';
 import { ProcurementView } from './components/hybrid/ProcurementView';
 import { SalesModuleView } from './components/hybrid/SalesModuleView';
 import { DatabaseView } from './components/hybrid/DatabaseView';
@@ -21,10 +25,13 @@ import { AuditLogView } from './components/auth/AuditLogView';
 import { ProductsView } from './components/hybrid/ProductsView';
 import { SearchRecord } from './components/hybrid/SearchPalette';
 import { ROLE_LABEL, canUseEmail, normalizeRole } from './auth/access';
-import { SmartScannerModal } from './components/idurar/SmartScannerModal';
 import { LoginView } from './components/auth/LoginView';
+import { DialogHost } from './components/common/DialogHost';
 import { SystemGuideView } from './components/guide/SystemGuideView';
 import { stockOnHand } from './store/productCatalog';
+
+const NAV_MODULES: MainNavModule[] = ['dashboard', 'gl', 'ap', 'ar', 'cb', 'procure', 'sales', 'guide', 'settings', 'database', 'produk', 'access', 'profile', 'audit'];
+const SUBMENU_MODULES: MainNavModule[] = ['gl', 'ap', 'ar', 'cb', 'procure', 'sales', 'produk'];
 
 export default function App() {
   // Continuous 1-Hour Realtime Forex Synchronization Hook
@@ -104,7 +111,9 @@ export default function App() {
     agingAR,
     agingAP,
     createJournalEntry,
-    setPeriodStatus,
+    closePeriod,
+    reopenPeriod,
+    addNextPeriod,
     postApDebitNote,
     postArCreditNote,
     revalueFx,
@@ -117,10 +126,26 @@ export default function App() {
     createSalesOrder,
     deliverSalesOrder,
     createSalesInvoice,
+    invoiceSalesOrder,
     receiveInvoicePayment,
     payPurchaseInvoice,
+    receivePurchaseOrder,
+    billPurchaseOrder,
+    createDirectBill,
+    cancelSalesInvoice,
+    cancelPurchaseBill,
+    reverseJournal,
     createCashBankTransaction,
     createPurchaseRequisition,
+    decidePurchaseRequisition,
+    createPoFromRequisition,
+    saveJournalTemplate,
+    deleteJournalTemplate,
+    scheduleRecurringJournal,
+    stopRecurringJournal,
+    runRecurringJournals,
+    journalTemplates,
+    recurringJournals,
     createWorkOrder,
     downloadDatabaseSql,
     downloadJsonBackup,
@@ -151,15 +176,13 @@ export default function App() {
     };
   });
 
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const role = normalizeRole(currentUser.role);
 
   useEffect(() => {
     const px = fontSize === 'small' ? '13px' : fontSize === 'large' ? '16px' : '14px';
     document.documentElement.style.fontSize = px;
-    const liquid = canvasMode === 'liquid';
-    document.documentElement.style.setProperty('--brand', liquid ? '#ecfdf5' : (branding.primaryColor || '#059669'));
+    const pc = branding.primaryColor; document.documentElement.style.setProperty('--brand', !pc || pc.toLowerCase() === '#059669' ? '#2f4a75' : pc);
     document.documentElement.style.setProperty('--glass-level', String(Math.min(100, Math.max(1, glassLevel))));
     document.documentElement.dataset.glass = glassStyle;
     document.documentElement.dataset.canvas = canvasMode;
@@ -276,6 +299,30 @@ export default function App() {
     setIsAuthenticated(false);
   };
 
+  // Deep links and the browser Back button: #m-<module>[--<submenu>] (plain hash, works inside an artifact frame too).
+  useEffect(() => {
+    const read = () => {
+      const m = /^#m-([a-z]+)(?:--([a-z0-9-]+))?$/.exec(window.location.hash);
+      if (!m || !NAV_MODULES.includes(m[1] as MainNavModule)) return;
+      setActiveModule(m[1] as MainNavModule);
+      if (m[2]) setActiveSubmenu(m[2]);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+  const routeSynced = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    // First pass: a deep link in the address bar wins over the default state; the read effect applies it.
+    if (!routeSynced.current) {
+      routeSynced.current = true;
+      if (/^#m-[a-z]+/.test(window.location.hash)) return;
+    }
+    const hash = `#m-${activeModule}${SUBMENU_MODULES.includes(activeModule) && activeSubmenu ? `--${activeSubmenu}` : ''}`;
+    if (window.location.hash !== hash) window.location.hash = hash;
+  }, [activeModule, activeSubmenu, isAuthenticated]);
+
   const handleNavigate = (mod: string, subId?: string) => {
     setActiveModule(mod as any);
     if (subId) {
@@ -285,6 +332,11 @@ export default function App() {
   };
 
   // If user is not authenticated, render Login Gate
+  const shellRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  usePageEntrance(mainRef, `${isAuthenticated}:${activeModule}:${activeSubmenu}`);
+  useMicroInteractions(shellRef, String(isAuthenticated));
+
   if (!isAuthenticated) {
     return (
       <LoginView
@@ -297,12 +349,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-apple-canvas text-slate-900 font-sans antialiased selection:bg-emerald-600 selection:text-white flex flex-row relative overflow-x-hidden">
-      
-      {/* Dynamic Ambient Background Blooming Gradients strictly matched to Apple Liquid Glass */}
-      <div className="fixed -top-24 right-[10%] w-[580px] h-[580px] bg-gradient-to-br from-emerald-200/40 via-teal-200/35 to-sky-200/25 rounded-full blur-[140px] pointer-events-none z-0 animate-pulse duration-1000" />
-      <div className="fixed top-[35%] -left-32 w-[520px] h-[520px] bg-gradient-to-tr from-teal-200/35 via-cyan-100/30 to-emerald-100/20 rounded-full blur-[130px] pointer-events-none z-0" />
-      <div className="fixed -bottom-28 left-[30%] w-[560px] h-[560px] bg-gradient-to-tr from-sky-200/35 via-emerald-100/30 to-transparent rounded-full blur-[150px] pointer-events-none z-0" />
+    <div ref={shellRef} className="min-h-screen bg-apple-canvas text-slate-900 font-sans antialiased flex flex-row relative overflow-x-hidden">
 
       {/* 1. Left Glass Sidebar (Desktop sticky & Mobile responsive drawer) */}
       <GlassSidebar
@@ -322,7 +369,7 @@ export default function App() {
         periods={periods}
         activePeriodId={activePeriodId}
         onPeriodChange={setActivePeriodId}
-        onSetPeriodStatus={setPeriodStatus}
+        onManagePeriods={() => handleNavigate('gl', 'gl-periods')}
       />
 
       {/* 2. Main Executive Content Area */}
@@ -353,19 +400,21 @@ export default function App() {
         />
 
         {/* View Router */}
-        <main className="flex-1 min-w-0 overflow-x-hidden pb-16">
+        <DialogHost />
+        <main ref={mainRef} className="flex-1 min-w-0 overflow-x-hidden pb-16">
           {activeModule === 'dashboard' && (
             <ModernDashboard
               currencySymbol={currencySymbol}
               invoices={invoices}
               purchaseInvoices={purchaseInvoices}
+              purchaseRequisitions={purchaseRequisitions}
+              salesOrders={salesOrders}
               partners={partners}
               journals={journals}
               cashBankTxs={cashBankTxs}
               glassStyle={glassStyle}
               onSelectGlassStyle={setGlassStyle}
               onNavigate={handleNavigate}
-              onOpenScanner={() => setIsScannerOpen(true)}
               activeSubmenu={activeSubmenu}
               currentUser={{
                 username: currentUser.username,
@@ -385,15 +434,37 @@ export default function App() {
             />
           )}
 
-          {activeModule === 'gl' && activeSubmenu !== 'fa-register' && (
+          {activeModule === 'gl' && activeSubmenu === 'gl-periods' && (
+            <PeriodCloseView
+              periods={periods}
+              journals={journals}
+              cashBankTxs={cashBankTxs}
+              fixedAssets={fixedAssets}
+              canManage={role === 'admin' || role === 'superadmin' || role === 'developer'}
+              onClose={closePeriod}
+              onReopen={reopenPeriod}
+              onAddNext={addNextPeriod}
+            />
+          )}
+
+          {activeModule === 'gl' && activeSubmenu !== 'fa-register' && activeSubmenu !== 'gl-periods' && (
             <GeneralLedgerView
               coa={coa}
               journals={journals}
               activePeriod={activePeriod}
+              periods={periods}
               currencySymbol={currencySymbol}
               activeSubmenu={activeSubmenu}
               budgets={budgets}
               onCreateJournal={createJournalEntry}
+              onReverseJournal={reverseJournal}
+              journalTemplates={journalTemplates}
+              recurringJournals={recurringJournals}
+              onSaveTemplate={saveJournalTemplate}
+              onDeleteTemplate={deleteJournalTemplate}
+              onScheduleRecurring={scheduleRecurringJournal}
+              onStopRecurring={stopRecurringJournal}
+              onRunRecurring={runRecurringJournals}
               reportingCurrency={businessPrefs.reportingCurrency}
               reportingRate={businessPrefs.reportingRate}
             />
@@ -408,14 +479,24 @@ export default function App() {
               agingAP={agingAP}
               currencySymbol={currencySymbol}
               onPayBill={payPurchaseInvoice}
+              onCancelBill={cancelPurchaseBill}
+              journals={journals}
+              cashBankTxs={cashBankTxs}
+              coa={coa}
+              taxRate={businessPrefs.taxRate}
+              paymentTermDays={businessPrefs.paymentTermDays}
+              onCreateDirectBill={createDirectBill}
               fxItems={fxItems}
               onPostDebitNote={postApDebitNote}
               onRevalueFx={revalueFx}
+              reportDate={agingReportDate(activePeriod, todayIso())}
             />
           )}
 
           {activeModule === 'ar' && (
             <ReceivablesView
+              products={products}
+              taxRate={businessPrefs.taxRate}
               activeSubmenu={activeSubmenu}
               invoices={invoices}
               partners={partners}
@@ -423,15 +504,20 @@ export default function App() {
               currencySymbol={currencySymbol}
               onCreateInvoice={createSalesInvoice}
               onReceivePayment={receiveInvoicePayment}
+              onCancelInvoice={cancelSalesInvoice}
+              journals={journals}
+              cashBankTxs={cashBankTxs}
               fxItems={fxItems}
               onPostCreditNote={postArCreditNote}
               onRevalueFx={revalueFx}
+              reportDate={agingReportDate(activePeriod, todayIso())}
             />
           )}
 
           {activeModule === 'cb' && (
             <CashBankView
               activeSubmenu={activeSubmenu}
+              journals={journals}
               cashBankTxs={cashBankTxs}
               cashAdvances={cashAdvances}
               bankReconciliations={bankReconciliations}
@@ -452,18 +538,29 @@ export default function App() {
               currencySymbol={currencySymbol}
               onCreatePR={createPurchaseRequisition}
               onCreateWO={createWorkOrder}
+              taxRate={businessPrefs.taxRate}
+              paymentTermDays={businessPrefs.paymentTermDays}
+              onReceivePO={receivePurchaseOrder}
+              onBillPO={billPurchaseOrder}
+              purchaseInvoices={purchaseInvoices}
+              products={products}
+              onDecidePR={decidePurchaseRequisition}
+              onCreatePoFromPR={createPoFromRequisition}
             />
           )}
 
           {activeModule === 'sales' && (
             <SalesModuleView
               activeSubmenu={activeSubmenu}
+              products={products}
               salesOrders={salesOrders}
               quotes={quotes}
               partners={partners}
               currencySymbol={currencySymbol}
               onCreateSalesOrder={createSalesOrder}
               onDeliverOrder={deliverSalesOrder}
+              onInvoiceOrder={invoiceSalesOrder}
+              invoices={invoices}
             />
           )}
 
@@ -608,16 +705,6 @@ export default function App() {
         context={copilotBooks}
       />
 
-      {/* OCR Scanner Modal */}
-      <SmartScannerModal
-        isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
-        coa={coa}
-        currencySymbol={currencySymbol}
-        onSaveDocument={(_doc) => {
-          setIsScannerOpen(false);
-        }}
-      />
     </div>
   );
 }

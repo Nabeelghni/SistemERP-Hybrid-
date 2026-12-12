@@ -9,11 +9,12 @@
     "preview": "vite preview",
     "clean": "node scripts/clean.mjs",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/engine.test.ts tests/hybrid.test.ts tests/idurar.test.ts"
+    "test": "tsx --test tests/engine.test.ts tests/hybrid.test.ts tests/idurar.test.ts tests/statements.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
+    "animejs": "^5.0.1",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "react": "^19.0.1",

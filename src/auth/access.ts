@@ -118,8 +118,9 @@ export const DEFAULT_BUSINESS: BusinessPrefs = {
   paymentTermDays: 30,
   units: 'unit, liter, layanan, kg',
   approvalLimit: 5000000,
-  reportingCurrency: 'USD',
-  reportingRate: 16150,
+  // Screens show the book currency unless a PT chooses a translation currency.
+  reportingCurrency: 'IDR',
+  reportingRate: 1,
 };
 
 export const DEFAULT_WORKFLOW: WorkflowPrefs = {

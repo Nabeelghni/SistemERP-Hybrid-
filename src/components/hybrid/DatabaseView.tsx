@@ -93,9 +93,6 @@ export function DatabaseView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60">
-              1 PT Database
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Database & Backup 1 PT
             </h2>
@@ -115,7 +112,7 @@ export function DatabaseView({
           </button>
           <button
             onClick={onDownloadJson}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Backup Data JSON</span>

@@ -111,7 +111,7 @@ export interface FiscalPeriod {
   status: 'OPEN' | 'CLOSED';
 }
 
-export type InvoiceStatus = 'DRAFT' | 'PENDING' | 'UNPAID' | 'OVERDUE' | 'PARTIALLY' | 'PAID';
+export type InvoiceStatus = 'DRAFT' | 'PENDING' | 'UNPAID' | 'OVERDUE' | 'PARTIALLY' | 'PAID' | 'CANCELLED';
 export type QuoteStatus = 'DRAFT' | 'PENDING' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
 export type SalesOrderStatus = 'DRAFT' | 'CONFIRMED' | 'PARTIALLY_DELIVERED' | 'DELIVERED' | 'BILLED' | 'CLOSED';
 
@@ -123,6 +123,8 @@ export interface InvoiceItem {
   unit_price: number;
   total: number;
   bu: BusinessUnit;
+  received_qty?: number; // purchase order lines: quantity received into stock (GRN)
+  billed_qty?: number; // purchase order lines: quantity already on a supplier bill
 }
 
 export interface SalesInvoice {
@@ -206,6 +208,9 @@ export interface PurchaseRequisition {
   total: number;
   items: InvoiceItem[];
   justification?: string;
+  decided_by?: string; // who approved or rejected it
+  decision_note?: string; // rejection reason or approval note
+  po_ref?: string; // purchase order created from this requisition
 }
 
 export interface WorkOrder {
@@ -244,7 +249,7 @@ export interface PurchaseInvoice {
   po_ref?: string;
   date: string;
   due_date: string;
-  status: 'UNPAID' | 'PARTIALLY' | 'PAID' | 'OVERDUE';
+  status: 'UNPAID' | 'PARTIALLY' | 'PAID' | 'OVERDUE' | 'CANCELLED';
   subtotal: number;
   tax: number;
   total: number;
@@ -253,6 +258,7 @@ export interface PurchaseInvoice {
   currency: string;
   items: InvoiceItem[];
   created_at: string;
+  from_receipt?: boolean; // billed from a goods receipt: stock already counted at receipt
 }
 
 /* -------------------------------------------------------------
@@ -395,16 +401,23 @@ export interface DashboardStats {
     accepted: number;
     expired: number;
   };
-  offersCount: {
-    draft: number;
-    pending: number;
-    sent: number;
-    declined: number;
-    accepted: number;
-    expired: number;
-  };
-  customerStats: {
-    newCustomerPercentage: number;
-    activeCustomerPercentage: number;
-  };
+}
+
+/* Journal templates and recurring journals (user-defined, persisted per company). */
+export interface JournalTemplate {
+  id: string;
+  name: string;
+  desc: string;
+  lines: { code: string; name: string; debit: number; credit: number }[];
+}
+
+export interface RecurringJournal {
+  id: string;
+  number: string;
+  template_id: string;
+  title: string;
+  next_run: string; // ISO date of the next posting
+  day?: number; // day of month chosen at creation, kept after short months (31 -> 28 Feb -> 31 Mar)
+  last_run?: string;
+  active: boolean;
 }
