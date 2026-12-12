@@ -276,3 +276,32 @@ test('F-06: year close moves the year result to retained earnings and keeps the 
   assert.ok(after.bsBalanced === before.bsBalanced);
   assert.deepStrictEqual(yearCloseLines(applyLinesToCoa(coa, lines)), []);
 });
+
+import { reversalLines, cancelDocCheck, journalReversalCheck } from '../src/store/hybridErpStore';
+
+test('F-07: a reversal swaps debit and credit so the original nets to zero', () => {
+  const lines = [{ account_code: '6-1000', debit: 300, credit: 0 }, { account_code: '1-1100', debit: 0, credit: 300 }];
+  const rev = reversalLines(lines);
+  assert.deepStrictEqual(rev.map((l) => [l.account_code, l.debit, l.credit]), [['6-1000', 0, 300], ['1-1100', 300, 0]]);
+});
+
+test('F-07: only untouched documents can be cancelled, and only manual journals reversed from the ledger', () => {
+  const doc = { status: 'UNPAID', total: 1110, paid_amount: 0, due_amount: 1110 };
+  assert.strictEqual(cancelDocCheck(doc, 'salah pelanggan'), null);
+  assert.match(cancelDocCheck(doc, ' ')!, /Alasan/);
+  assert.match(cancelDocCheck({ ...doc, paid_amount: 100, due_amount: 1010 }, 'x')!, /pembayaran atau nota/);
+  assert.match(cancelDocCheck({ ...doc, due_amount: 1000 }, 'x')!, /pembayaran atau nota/);
+  assert.match(cancelDocCheck({ ...doc, status: 'CANCELLED' }, 'x')!, /sudah dibatalkan/);
+  const j = { date: '2026-12-05', source_type: 'GENERAL', is_reversed: false } as never;
+  assert.strictEqual(journalReversalCheck(j, '2026-12-06'), null);
+  assert.match(journalReversalCheck(j, '2026-12-01')!, /sebelum/);
+  assert.match(journalReversalCheck({ ...(j as object), source_type: 'SALES' } as never, '2026-12-06')!, /dokumennya/);
+  assert.match(journalReversalCheck({ ...(j as object), is_reversed: true } as never, '2026-12-06')!, /sudah dibalik/);
+});
+
+test('F-07: a cancelled invoice no longer takes goods out of stock', () => {
+  const product = { sku: 'KAIN', item_type: 'MATERIAL' } as never;
+  const line = { id: 'l', name: 'Kain', sku: 'KAIN', qty: 3, unit_price: 50, total: 150, bu: 'MATERIAL' as const };
+  const sources = { purchaseOrders: [{ items: [{ ...line, qty: 10, received_qty: 10 }] }], invoices: [{ items: [line], status: 'CANCELLED' }, { items: [line] }] };
+  assert.strictEqual(stockOnHand(product, sources, []), 7);
+});

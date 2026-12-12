@@ -19,7 +19,8 @@ import { ChartOfAccount, JournalEntry, BusinessUnit, FiscalPeriod, BudgetPlan } 
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
-import { buildFinancials, isHeaderAccount, periodProfitLoss, rolledBalance } from '../../store/hybridErpStore';
+import { CLOSING_REF, buildFinancials, isHeaderAccount, periodProfitLoss, rolledBalance } from '../../store/hybridErpStore';
+import { CancelDocModal } from './CancelDocModal';
 import { todayIso } from '../../utils/dateUtils';
 
 interface GeneralLedgerViewProps {
@@ -37,6 +38,7 @@ interface GeneralLedgerViewProps {
   ) => void;
   reportingCurrency?: string;
   reportingRate?: number;
+  onReverseJournal?: (journalId: string, reason: string, date: string) => { ok: boolean; error?: string };
 }
 
 export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
@@ -50,7 +52,9 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   onCreateJournal,
   reportingCurrency = 'USD',
   reportingRate = 16150,
+  onReverseJournal,
 }) => {
+  const [reverseTarget, setReverseTarget] = useState<JournalEntry | null>(null);
   const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
   const [internalTab, setInternalTab] = useState<'journals' | 'ledger' | 'trial_balance' | 'financials' | 'budgeting' | 'coa9'>('journals');
   const [selectedAccount, setSelectedAccount] = useState<string>(coa[0]?.code || '1-1100');
@@ -364,10 +368,16 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                     )}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-zinc-500">
+                    {j.is_reversed && <span className="text-[10px] font-semibold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-full">Sudah dibalik</span>}
                     <span>{j.date}</span>
                     <span className="font-mono font-bold text-zinc-900">
                       {fmt(j.total_debit)}
                     </span>
+                    {onReverseJournal && j.source_type === 'GENERAL' && !j.is_reversed && !(j.source_ref || '').startsWith(CLOSING_REF) && (
+                      <button type="button" onClick={() => setReverseTarget(j)} className="text-xs font-semibold text-rose-700 hover:underline cursor-pointer">
+                        Balik jurnal
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -403,6 +413,17 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
             ))}
           </div>
         </div>
+      )}
+
+      {reverseTarget && onReverseJournal && (
+        <CancelDocModal
+          title="Balik jurnal"
+          docLabel={`${reverseTarget.journal_number} · ${reverseTarget.description} · ${fmt(reverseTarget.total_debit)}`}
+          note="Jurnal asal tetap tersimpan. Jurnal baru dengan debit dan kredit ditukar diposting pada tanggal di bawah."
+          confirmLabel="Balik jurnal"
+          onConfirm={(reason, date) => onReverseJournal(reverseTarget.id, reason, date)}
+          onDone={() => setReverseTarget(null)}
+        />
       )}
 
       {/* Main Tab: Jurnal Berulang (Recurring Journals Schedule) */}

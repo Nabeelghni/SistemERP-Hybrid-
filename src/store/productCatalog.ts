@@ -1,12 +1,12 @@
 import { BusinessUnit, CatalogProduct, InvoiceItem, StockAdjustment } from '../types/idurarErp';
 
 export interface CatalogSources {
-  invoices?: { items?: InvoiceItem[] }[];
+  invoices?: { items?: InvoiceItem[]; status?: string }[];
   quotes?: { items?: InvoiceItem[] }[];
   salesOrders?: { items?: InvoiceItem[] }[];
   purchaseRequisitions?: { items?: InvoiceItem[] }[];
   purchaseOrders?: { items?: InvoiceItem[] }[];
-  purchaseInvoices?: { items?: InvoiceItem[]; from_receipt?: boolean }[];
+  purchaseInvoices?: { items?: InvoiceItem[]; from_receipt?: boolean; status?: string }[];
 }
 
 interface Bucket {
@@ -105,11 +105,11 @@ export function stockOnHand(
     (sum, po) => sum + (po.items || []).filter((it) => (it.sku || '').trim().toUpperCase() === key).reduce((s, it) => s + (Number(it.received_qty) || 0), 0),
     0,
   );
-  const inbound = received + (sources.purchaseInvoices || []).filter((doc) => !doc.from_receipt).reduce(
+  const inbound = received + (sources.purchaseInvoices || []).filter((doc) => !doc.from_receipt && doc.status !== 'CANCELLED').reduce(
     (sum, doc) => sum + quantityMoved(product.sku, doc.items),
     0,
   );
-  const outbound = (sources.invoices || []).reduce(
+  const outbound = (sources.invoices || []).filter((doc) => doc.status !== 'CANCELLED').reduce(
     (sum, doc) => sum + quantityMoved(product.sku, doc.items),
     0,
   );

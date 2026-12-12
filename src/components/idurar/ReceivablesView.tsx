@@ -21,6 +21,7 @@ import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
 import { todayIso } from '../../utils/dateUtils';
 import { PartnerStatement } from './PartnerStatement';
+import { CancelDocModal } from './CancelDocModal';
 import { CashBankTransaction } from '../../types/idurarErp';
 
 interface ReceivablesViewProps {
@@ -42,6 +43,7 @@ interface ReceivablesViewProps {
   fxItems?: FxOpenItem[];
   onPostCreditNote?: (invoiceId: string, amount: number, reason: string) => { ok: boolean; error?: string };
   cashBankTxs?: CashBankTransaction[];
+  onCancelInvoice?: (invoiceId: string, reason: string, date: string) => { ok: boolean; error?: string };
   onRevalueFx?: (side: 'AP' | 'AR', rate: number, date: string) => { ok: boolean; error?: string };
 }
 
@@ -56,8 +58,10 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   fxItems = [],
   onPostCreditNote,
   cashBankTxs = [],
+  onCancelInvoice,
   onRevalueFx,
 }) => {
+  const [cancelDoc, setCancelDoc] = useState<SalesInvoice | null>(null);
   const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
@@ -352,7 +356,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
           partners={partners.filter((p) => p.type === 'CUSTOMER')}
           selectedId={selectedClientForStatement}
           onSelect={setSelectedClientForStatement}
-          docs={invoices.filter((i) => i.client_id === selectedClientForStatement)}
+          docs={invoices.filter((i) => i.client_id === selectedClientForStatement && i.status !== 'CANCELLED')}
           cashRows={cashBankTxs.filter((tx) => tx.type === 'IN')}
           fmt={fmt}
         />
@@ -547,6 +551,10 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                     </span>
                   </td>
                   <td className="py-3 px-4 text-center">
+                    {inv.status === 'CANCELLED' ? (
+                      <span className="text-zinc-400 text-xs font-semibold">Dibatalkan</span>
+                    ) : (
+                    <div className="flex items-center justify-center gap-2">
                     {inv.due_amount > 0 ? (
                       <button
                         onClick={() => handleOpenReceive(inv)}
@@ -559,6 +567,13 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                         <CheckCircle2 className="w-3.5 h-3.5" /> Lunas
                       </span>
                     )}
+                    {onCancelInvoice && inv.paid_amount === 0 && Math.abs(inv.due_amount - inv.total) < 0.005 && (
+                      <button type="button" onClick={() => setCancelDoc(inv)} className="text-xs font-semibold text-rose-700 hover:underline cursor-pointer">
+                        Batalkan
+                      </button>
+                    )}
+                    </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -566,6 +581,17 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
           </table>
         </div>
       </div>
+
+      {cancelDoc && onCancelInvoice && (
+        <CancelDocModal
+          title="Batalkan faktur"
+          docLabel={`${cancelDoc.number} · ${cancelDoc.client_name} · ${fmt(cancelDoc.total)}`}
+          note="Faktur tidak dihapus. Jurnalnya dibalik pada tanggal di bawah, nomornya tetap terpakai, dan barangnya kembali ke stok."
+          confirmLabel="Batalkan faktur"
+          onConfirm={(reason, date) => onCancelInvoice(cancelDoc.id, reason, date)}
+          onDone={() => setCancelDoc(null)}
+        />
+      )}
 
       {/* Payment Receive Modal */}
       {paymentModalInvoice && (

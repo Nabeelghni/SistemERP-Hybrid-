@@ -111,7 +111,7 @@ export interface FiscalPeriod {
   status: 'OPEN' | 'CLOSED';
 }
 
-export type InvoiceStatus = 'DRAFT' | 'PENDING' | 'UNPAID' | 'OVERDUE' | 'PARTIALLY' | 'PAID';
+export type InvoiceStatus = 'DRAFT' | 'PENDING' | 'UNPAID' | 'OVERDUE' | 'PARTIALLY' | 'PAID' | 'CANCELLED';
 export type QuoteStatus = 'DRAFT' | 'PENDING' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
 export type SalesOrderStatus = 'DRAFT' | 'CONFIRMED' | 'PARTIALLY_DELIVERED' | 'DELIVERED' | 'BILLED' | 'CLOSED';
 
@@ -246,7 +246,7 @@ export interface PurchaseInvoice {
   po_ref?: string;
   date: string;
   due_date: string;
-  status: 'UNPAID' | 'PARTIALLY' | 'PAID' | 'OVERDUE';
+  status: 'UNPAID' | 'PARTIALLY' | 'PAID' | 'OVERDUE' | 'CANCELLED';
   subtotal: number;
   tax: number;
   total: number;

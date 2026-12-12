@@ -23,6 +23,7 @@ import { todayIso } from '../../utils/dateUtils';
 import { ChartOfAccount } from '../../types/idurarErp';
 import { DirectBillModal, DirectBillPayload } from './DirectBillModal';
 import { PartnerStatement } from './PartnerStatement';
+import { CancelDocModal } from './CancelDocModal';
 import { CashBankTransaction } from '../../types/idurarErp';
 
 interface PayablesViewProps {
@@ -41,6 +42,7 @@ interface PayablesViewProps {
   paymentTermDays?: number;
   onCreateDirectBill?: (payload: DirectBillPayload) => { ok: boolean; error?: string };
   cashBankTxs?: CashBankTransaction[];
+  onCancelBill?: (billId: string, reason: string, date: string) => { ok: boolean; error?: string };
 }
 
 export const PayablesView: React.FC<PayablesViewProps> = ({
@@ -59,7 +61,9 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
   paymentTermDays = 30,
   onCreateDirectBill,
   cashBankTxs = [],
+  onCancelBill,
 }) => {
+  const [cancelDoc, setCancelDoc] = useState<PurchaseInvoice | null>(null);
   const [showDirectBill, setShowDirectBill] = useState(false);
   const [billNotice, setBillNotice] = useState<string | null>(null);
   const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
@@ -321,7 +325,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
           partners={partners.filter((p) => p.type === 'VENDOR')}
           selectedId={selectedVendorForStatement}
           onSelect={setSelectedVendorForStatement}
-          docs={purchaseInvoices.filter((b) => b.vendor_id === selectedVendorForStatement)}
+          docs={purchaseInvoices.filter((b) => b.vendor_id === selectedVendorForStatement && b.status !== 'CANCELLED')}
           cashRows={cashBankTxs.filter((tx) => tx.type === 'OUT')}
           fmt={fmt}
         />
@@ -534,6 +538,10 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
                     </span>
                   </td>
                   <td className="py-3 px-4 text-center">
+                    {bill.status === 'CANCELLED' ? (
+                      <span className="text-zinc-400 text-xs font-semibold">Dibatalkan</span>
+                    ) : (
+                    <div className="flex items-center justify-center gap-2">
                     {bill.due_amount > 0 ? (
                       <button
                         onClick={() => handleOpenPay(bill)}
@@ -546,6 +554,13 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
                         <CheckCircle2 className="w-3.5 h-3.5" /> Lunas
                       </span>
                     )}
+                    {onCancelBill && bill.paid_amount === 0 && Math.abs(bill.due_amount - bill.total) < 0.005 && (
+                      <button type="button" onClick={() => setCancelDoc(bill)} className="text-xs font-semibold text-rose-700 hover:underline cursor-pointer">
+                        Batalkan
+                      </button>
+                    )}
+                    </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -553,6 +568,17 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
           </table>
         </div>
       </div>
+
+      {cancelDoc && onCancelBill && (
+        <CancelDocModal
+          title="Batalkan tagihan pemasok"
+          docLabel={`${cancelDoc.number} · ${cancelDoc.vendor_name} · ${fmt(cancelDoc.total)}`}
+          note="Tagihan tidak dihapus. Jurnalnya dibalik pada tanggal di bawah; barang yang sudah diterima tetap di stok dan bisa ditagih ulang."
+          confirmLabel="Batalkan tagihan"
+          onConfirm={(reason, date) => onCancelBill(cancelDoc.id, reason, date)}
+          onDone={() => setCancelDoc(null)}
+        />
+      )}
 
       {/* Payment Modal */}
       {payModalBill && (

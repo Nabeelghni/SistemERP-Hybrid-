@@ -880,6 +880,29 @@ export const partnerStatement = (
   return { rows, charged: roundMoney(events.reduce((s2, e) => s2 + e.charge, 0)), settled: roundMoney(events.reduce((s2, e) => s2 + e.settle, 0)), balance };
 };
 
+// Reversal: same accounts, debit and credit swapped.
+export const reversalLines = (lines: { account_code: string; debit: number; credit: number; bu_code?: BusinessUnit; memo?: string }[]) =>
+  lines.map((l) => ({ account_code: l.account_code, bu_code: l.bu_code, memo: l.memo, debit: l.credit, credit: l.debit }));
+
+// A posted invoice or bill can be cancelled only while nothing has been paid or noted against it.
+export const cancelDocCheck = (doc: { status: string; total: number; paid_amount: number; due_amount: number }, reason: string) => {
+  if (doc.status === 'CANCELLED') return 'Dokumen ini sudah dibatalkan.';
+  if (!reason.trim()) return 'Alasan pembatalan wajib diisi.';
+  if (doc.paid_amount > 0.004 || Math.abs(doc.total - doc.due_amount) > 0.004)
+    return 'Sudah ada pembayaran atau nota atas dokumen ini. Batalkan pembayaran/nota itu dulu.';
+  return null;
+};
+
+// Manual journals can be reversed; document journals are reversed by cancelling the document.
+export const journalReversalCheck = (journal: JournalEntry | undefined, date: string) => {
+  if (!journal) return 'Jurnal tidak ditemukan.';
+  if (journal.is_reversed) return 'Jurnal ini sudah dibalik.';
+  if (journal.source_type !== 'GENERAL' || (journal.source_ref || '').startsWith(CLOSING_REF))
+    return 'Jurnal otomatis dibatalkan dari dokumennya (faktur, tagihan, kas), bukan dari buku besar.';
+  if (date < journal.date) return 'Tanggal jurnal balik tidak boleh sebelum tanggal jurnal asal.';
+  return null;
+};
+
 let idCounter = 0;
 const uid = (prefix: string) => `${prefix}-${Date.now()}-${(idCounter += 1)}`;
 
@@ -1856,6 +1879,85 @@ export function useIdurarErp() {
     return { ok: true };
   };
 
+  // F-07: post the swapped lines, then mark the originals reversed (nothing is deleted).
+  const postReversal = (originals: JournalEntry[], date: string, reason: string) => {
+    originals.forEach((j) => createJournalEntry(date, `Balik ${j.journal_number}: ${reason.trim()}`, reversalLines(j.lines), 'REVERSAL', j.journal_number));
+    const ids = new Set(originals.map((j) => j.id));
+    setJournals((prev) => prev.map((j) => (ids.has(j.id) ? { ...j, is_reversed: true } : j)));
+  };
+
+  const reverseJournal = (journalId: string, reason: string, date = todayIso()): { ok: boolean; error?: string } => {
+    const journal = journals.find((j) => j.id === journalId);
+    const check = journalReversalCheck(journal, date) || (!reason.trim() ? 'Alasan pembalikan wajib diisi.' : null);
+    if (check) return { ok: false, error: check };
+    try {
+      postReversal([journal!], date, reason);
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    pushAudit('UPDATE', 'Jurnal balik', `${journal!.journal_number} · ${reason.trim()}`);
+    return { ok: true };
+  };
+
+  const cancelSalesInvoice = (invoiceId: string, reason: string, date = todayIso()): { ok: boolean; error?: string } => {
+    const inv = invoices.find((item) => item.id === invoiceId);
+    if (!inv) return { ok: false, error: 'Faktur tidak ditemukan.' };
+    const check = cancelDocCheck(inv, reason);
+    if (check) return { ok: false, error: check };
+    if (date < inv.date) return { ok: false, error: 'Tanggal pembatalan tidak boleh sebelum tanggal faktur.' };
+    const posted = journals.filter((j) => j.source_type === 'SALES' && j.source_ref === inv.number && !j.is_reversed);
+    try {
+      postReversal(posted, date, `batal faktur ${inv.number}, ${reason}`);
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    setInvoices((prev) => prev.map((item) => (item.id === invoiceId
+      ? { ...item, status: 'CANCELLED' as const, due_amount: 0, notes: [item.notes, `Dibatalkan ${date}: ${reason.trim()}`].filter(Boolean).join(' · ') }
+      : item)));
+    if (inv.so_ref) {
+      // Free the quantities again on the sales order (lines matched by SKU, then name).
+      setSalesOrders((prev) => prev.map((so) => {
+        if (so.order_number !== inv.so_ref) return so;
+        const items = so.items.map((it) => {
+          const billed = inv.items.filter((line) => (line.sku ? line.sku === it.sku : line.name === it.name)).reduce((sum, line) => sum + line.qty, 0);
+          return billed ? { ...it, invoiced_qty: Math.max(0, it.invoiced_qty - billed) } : it;
+        });
+        return { ...so, items, status: salesOrderStatus(items) };
+      }));
+    }
+    pushAudit('UPDATE', 'Batal faktur', `${inv.number} · ${reason.trim()}`);
+    return { ok: true };
+  };
+
+  const cancelPurchaseBill = (billId: string, reason: string, date = todayIso()): { ok: boolean; error?: string } => {
+    const bill = purchaseInvoices.find((item) => item.id === billId);
+    if (!bill) return { ok: false, error: 'Tagihan tidak ditemukan.' };
+    const check = cancelDocCheck(bill, reason);
+    if (check) return { ok: false, error: check };
+    if (date < bill.date) return { ok: false, error: 'Tanggal pembatalan tidak boleh sebelum tanggal tagihan.' };
+    // Bill numbers are unique per supplier only, so match the payable amount too.
+    const posted = journals.filter((j) => j.source_type === 'PURCHASE' && j.source_ref === bill.number && !j.is_reversed
+      && j.lines.some((l) => l.account_code === '2-1100' && Math.abs(l.credit - bill.total) < 0.01));
+    try {
+      postReversal(posted.slice(0, 1), date, `batal tagihan ${bill.number}, ${reason}`);
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    setPurchaseInvoices((prev) => prev.map((item) => (item.id === billId ? { ...item, status: 'CANCELLED' as const, due_amount: 0 } : item)));
+    if (bill.po_ref && bill.from_receipt) {
+      setPurchaseOrders((prev) => prev.map((po) => {
+        if (po.number !== bill.po_ref) return po;
+        const items = po.items.map((it) => {
+          const line = bill.items.find((b) => b.id === it.id);
+          return line ? { ...it, billed_qty: Math.max(0, (it.billed_qty || 0) - line.qty) } : it;
+        });
+        return { ...po, items, status: po.status === 'BILLED' ? 'RECEIVED' as const : po.status };
+      }));
+    }
+    pushAudit('UPDATE', 'Batal tagihan pemasok', `${bill.number} · ${reason.trim()}`);
+    return { ok: true };
+  };
+
   // Point E: Cash & Bank Actions
   const createCashBankTransaction = (payload: {
     type: 'IN' | 'OUT';
@@ -2329,6 +2431,9 @@ export function useIdurarErp() {
     receivePurchaseOrder,
     billPurchaseOrder,
     createDirectBill,
+    reverseJournal,
+    cancelSalesInvoice,
+    cancelPurchaseBill,
     createCashBankTransaction,
     createPurchaseRequisition,
     createWorkOrder,

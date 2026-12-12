@@ -126,6 +126,9 @@ export default function App() {
     receivePurchaseOrder,
     billPurchaseOrder,
     createDirectBill,
+    cancelSalesInvoice,
+    cancelPurchaseBill,
+    reverseJournal,
     createCashBankTransaction,
     createPurchaseRequisition,
     createWorkOrder,
@@ -415,6 +418,7 @@ export default function App() {
               activeSubmenu={activeSubmenu}
               budgets={budgets}
               onCreateJournal={createJournalEntry}
+              onReverseJournal={reverseJournal}
               reportingCurrency={businessPrefs.reportingCurrency}
               reportingRate={businessPrefs.reportingRate}
             />
@@ -429,6 +433,7 @@ export default function App() {
               agingAP={agingAP}
               currencySymbol={currencySymbol}
               onPayBill={payPurchaseInvoice}
+              onCancelBill={cancelPurchaseBill}
               cashBankTxs={cashBankTxs}
               coa={coa}
               taxRate={businessPrefs.taxRate}
@@ -449,6 +454,7 @@ export default function App() {
               currencySymbol={currencySymbol}
               onCreateInvoice={createSalesInvoice}
               onReceivePayment={receiveInvoicePayment}
+              onCancelInvoice={cancelSalesInvoice}
               cashBankTxs={cashBankTxs}
               fxItems={fxItems}
               onPostCreditNote={postArCreditNote}
