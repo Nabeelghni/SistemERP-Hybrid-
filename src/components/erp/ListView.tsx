@@ -136,7 +136,7 @@ export function ListView<T>({ title, rows, rowKey, columns, searchText, filters 
   };
 
   return (
-    <section ref={rootRef} onKeyDown={onKeyDown} className="bg-white rounded-2xl border border-zinc-200 overflow-hidden" aria-label={title}>
+    <section ref={rootRef} data-erp-list onKeyDown={onKeyDown} className="bg-white rounded-2xl border border-zinc-200 overflow-hidden" aria-label={title}>
       <div className="px-4 py-3 border-b border-zinc-100 flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-bold text-zinc-900 mr-auto">{title}</h3>
         <div className="relative">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Home,
@@ -70,8 +70,19 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
   onPeriodChange,
   onManagePeriods,
 }) => {
-  const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
+  const groupOf = (module: string) =>
+    module === 'gl' ? 'ledger'
+    : module === 'ar' || module === 'ap' ? 'finance'
+    : module === 'cb' ? 'cash'
+    : module === 'produk' || module === 'sales' || module === 'procure' ? 'sales'
+    : null;
+  const [expandedMenu, setExpandedMenu] = useState<string | null>(() => groupOf(activeModule));
   const [wide, setWide] = useState(false);
+  // Keep the group of the open page unfolded when navigation happens elsewhere (dashboard tasks, assistant).
+  useEffect(() => {
+    const g = groupOf(activeModule);
+    if (g) setExpandedMenu(g);
+  }, [activeModule]);
 
   const toggleExpand = (menuKey: string) => {
     setExpandedMenu((prev) => (prev === menuKey ? null : menuKey));
@@ -171,6 +182,8 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
     <aside
       onMouseEnter={() => setWide(true)}
       onMouseLeave={() => setWide(false)}
+      onFocus={() => setWide(true)}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setWide(false); }}
       className={`hidden md:flex flex-col justify-between h-[calc(100vh-2rem)] sticky top-4 my-4 ml-4 rounded-3xl glass-apple-sidebar p-3 shadow-xl z-30 select-none overflow-hidden transition-[width] duration-300 ease-in-out ${wide ? 'w-64' : 'w-[76px]'}`}
       aria-label="Sidebar Navigasi"
     >
@@ -210,8 +223,11 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
               <div key={item.id} className="space-y-1">
                 <button
                   type="button"
+                  aria-expanded={item.hasChildren ? isExpanded : undefined}
+                  title={wide ? undefined : item.label}
                   onClick={() => {
                     if (item.hasChildren) {
+                      setWide(true);
                       toggleExpand(item.id);
                     } else {
                       go(item.id);
@@ -243,15 +259,17 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
                 {wide && item.hasChildren && isExpanded && (
                   <div className="pl-9 pr-2 py-1 space-y-1 animate-in fade-in slide-in-from-top-1 duration-150">
                     {children.map((child, cIdx) => {
-                      const childSubmenu = 'submenu' in child ? (child as any).submenu : undefined;
+                      const childSubmenu = child.submenu;
+                      const current = activeModule === child.id && activeSubmenu === childSubmenu;
                       return (
                         <button
                           key={cIdx}
                           type="button"
+                          aria-current={current ? 'page' : undefined}
                           onClick={() => {
                             go(child.id, childSubmenu);
                           }}
-                          className="w-full text-left py-1.5 px-2.5 rounded-xl text-[11px] font-semibold text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/60 transition-colors cursor-pointer truncate block"
+                          className={`w-full text-left py-1.5 px-2.5 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer truncate block ${current ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/60'}`}
                         >
                           {child.label}
                         </button>

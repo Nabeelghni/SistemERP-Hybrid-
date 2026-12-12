@@ -18,7 +18,6 @@ import { ProcurementView } from './components/hybrid/ProcurementView';
 import { SalesModuleView } from './components/hybrid/SalesModuleView';
 import { DatabaseView } from './components/hybrid/DatabaseView';
 import { CustomizationHub } from './components/idurar/CustomizationHub';
-import { AppLauncher, visibleApps } from './components/erp/AppLauncher';
 import { AccessAdmin } from './components/auth/AccessAdmin';
 import { ProfileView } from './components/auth/ProfileView';
 import { AuditLogView } from './components/auth/AuditLogView';
@@ -379,7 +378,6 @@ export default function App() {
 
         {/* View Router */}
         <main ref={mainRef} className="flex-1 min-w-0 overflow-x-hidden pb-16">
-          {activeModule === 'dashboard' && <AppLauncher apps={visibleApps(allowedNav, packageIds)} onOpen={handleNavigate} />}
           {activeModule === 'dashboard' && (
             <ModernDashboard
               currencySymbol={currencySymbol}

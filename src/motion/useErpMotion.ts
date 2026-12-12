@@ -15,7 +15,10 @@ export function usePageEntrance(root: RefObject<HTMLElement | null>, key: string
     if (!el) return;
     const scope = createScope({ root: el, mediaQueries: { reduceMotion: REDUCE } }).add((self) => {
       const blocks = Array.from(el.querySelectorAll<HTMLElement>(':scope > * > *')).slice(0, 24);
-      const rows = Array.from(el.querySelectorAll<HTMLElement>('tbody tr')).slice(0, 30);
+      // ListView animates its own rows; two animations on one row make cleanInlineStyles restore the other's start (opacity 0).
+      const rows = Array.from(el.querySelectorAll<HTMLElement>('tbody tr'))
+        .filter((row) => !row.closest('[data-erp-list]'))
+        .slice(0, 30);
       if (self?.matches.reduceMotion) {
         animate([...blocks, ...rows], { opacity: [0, 1], duration: 200, onComplete: clean });
         return;
