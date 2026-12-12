@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "node scripts/clean.mjs",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/engine.test.ts tests/hybrid.test.ts tests/idurar.test.ts"
+    "test": "tsx --test tests/engine.test.ts tests/hybrid.test.ts tests/idurar.test.ts tests/statements.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

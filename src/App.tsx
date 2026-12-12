@@ -502,6 +502,7 @@ export default function App() {
           {activeModule === 'ar' && (
             <ReceivablesView
               products={products}
+              taxRate={businessPrefs.taxRate}
               activeSubmenu={activeSubmenu}
               invoices={invoices}
               partners={partners}

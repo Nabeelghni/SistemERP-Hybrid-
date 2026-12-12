@@ -1,3 +1,4 @@
+import { FinancialStatements } from '../finance/FinancialStatements';
 import React, { useState, useMemo } from 'react';
 import { askConfirm } from '../common/DialogHost';
 import {
@@ -749,72 +750,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
 
       {/* Main Tab 4: Laporan Keuangan (Neraca & Laba Rugi) */}
       {effectiveTab === 'financials' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {activeSubmenu !== 'gl-balance-sheet' && (
-          <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-base font-bold text-zinc-900">Laporan Laba Rugi</h3>
-              <select
-                aria-label="Periode laporan laba rugi"
-                value={plPeriodId}
-                onChange={(e) => setPlPeriodId(e.target.value)}
-                className="text-xs border border-zinc-200 rounded-lg px-2 py-1.5 bg-white text-zinc-700"
-              >
-                <option value="YTD">Tahun berjalan (s.d. hari ini)</option>
-                {periods.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Total Pendapatan Usaha</span>
-                <span className="font-mono font-bold text-zinc-900">{fmt(totalRevenue)}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Harga Pokok Penjualan (HPP)</span>
-                <span className="font-mono text-rose-600">({fmt(totalCogs)})</span>
-              </div>
-              <div className="flex justify-between py-2 bg-zinc-50 px-3 rounded-xl font-bold">
-                <span>Laba Kotor</span>
-                <span className="font-mono text-indigo-700">{fmt(grossProfit)}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Total Beban Operasional</span>
-                <span className="font-mono text-rose-600">({fmt(totalExpense)})</span>
-              </div>
-              <div className="flex justify-between py-3 bg-emerald-50 text-emerald-900 px-3 rounded-xl font-extrabold text-sm border border-emerald-200">
-                <span>{plPeriod ? `Laba Bersih ${plPeriod.name}` : 'Laba Bersih Tahun Berjalan'}</span>
-                <span className="font-mono">{fmt(netIncome)}</span>
-              </div>
-            </div>
-          </div>
-          )}
-
-          {activeSubmenu !== 'gl-income-statement' && (
-          <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs space-y-4">
-            <h3 className="text-base font-bold text-zinc-900">Neraca (Balance Sheet)</h3>
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Total Aktiva / Aset</span>
-                <span className="font-mono font-bold text-zinc-900">{fmt(totalAssets)}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Total Kewajiban (Hutang)</span>
-                <span className="font-mono font-semibold text-zinc-800">{fmt(totalLiabilities)}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-zinc-100">
-                <span className="font-semibold text-zinc-700">Ekuitas & Laba Berjalan</span>
-                <span className="font-mono font-semibold text-zinc-800">{fmt(totalEquity)}</span>
-              </div>
-              <div className="flex justify-between py-3 bg-blue-50 text-blue-900 px-3 rounded-xl font-extrabold text-sm border border-blue-200">
-                <span>Total Kewajiban & Ekuitas</span>
-                <span className="font-mono">{fmt(totalLiabilities + totalEquity)}</span>
-              </div>
-            </div>
-          </div>
-          )}
-        </div>
+        <FinancialStatements coa={coa} journals={journals} periods={periods} fmt={fmt} initial={activeSubmenu === 'gl-balance-sheet' ? 'bs' : 'pl'} />
       )}
 
       {/* Main Tab 5: Budgeting */}
