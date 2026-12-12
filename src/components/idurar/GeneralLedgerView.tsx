@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { askConfirm } from '../common/DialogHost';
 import {
   BookOpen,
   Plus,
@@ -535,8 +536,8 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                       </button>
                       <button
                         title="Hapus Template"
-                        onClick={() => {
-                          if (onDeleteTemplate && confirm(`Hapus template "${t.name}"? Jadwal berulang yang memakainya ikut berhenti.`)) {
+                        onClick={async () => {
+                          if (onDeleteTemplate && await askConfirm(`Hapus template "${t.name}"? Jadwal berulang yang memakainya ikut berhenti.`)) {
                             onDeleteTemplate(t.id);
                           }
                         }}

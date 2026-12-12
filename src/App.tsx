@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { MainNavModule } from './types/idurarErp';
 import { usePageEntrance, useMicroInteractions } from './motion/useErpMotion';
 import { useIdurarErp, agingReportDate } from './store/hybridErpStore';
 import { todayIso } from './utils/dateUtils';
@@ -25,8 +26,12 @@ import { ProductsView } from './components/hybrid/ProductsView';
 import { SearchRecord } from './components/hybrid/SearchPalette';
 import { ROLE_LABEL, canUseEmail, normalizeRole } from './auth/access';
 import { LoginView } from './components/auth/LoginView';
+import { DialogHost } from './components/common/DialogHost';
 import { SystemGuideView } from './components/guide/SystemGuideView';
 import { stockOnHand } from './store/productCatalog';
+
+const NAV_MODULES: MainNavModule[] = ['dashboard', 'gl', 'ap', 'ar', 'cb', 'procure', 'sales', 'guide', 'settings', 'database', 'produk', 'access', 'profile', 'audit'];
+const SUBMENU_MODULES: MainNavModule[] = ['gl', 'ap', 'ar', 'cb', 'procure', 'sales', 'produk'];
 
 export default function App() {
   // Continuous 1-Hour Realtime Forex Synchronization Hook
@@ -295,6 +300,30 @@ export default function App() {
     setIsAuthenticated(false);
   };
 
+  // Deep links and the browser Back button: #m-<module>[--<submenu>] (plain hash, works inside an artifact frame too).
+  useEffect(() => {
+    const read = () => {
+      const m = /^#m-([a-z]+)(?:--([a-z0-9-]+))?$/.exec(window.location.hash);
+      if (!m || !NAV_MODULES.includes(m[1] as MainNavModule)) return;
+      setActiveModule(m[1] as MainNavModule);
+      if (m[2]) setActiveSubmenu(m[2]);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+  const routeSynced = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    // First pass: a deep link in the address bar wins over the default state; the read effect applies it.
+    if (!routeSynced.current) {
+      routeSynced.current = true;
+      if (/^#m-[a-z]+/.test(window.location.hash)) return;
+    }
+    const hash = `#m-${activeModule}${SUBMENU_MODULES.includes(activeModule) && activeSubmenu ? `--${activeSubmenu}` : ''}`;
+    if (window.location.hash !== hash) window.location.hash = hash;
+  }, [activeModule, activeSubmenu, isAuthenticated]);
+
   const handleNavigate = (mod: string, subId?: string) => {
     setActiveModule(mod as any);
     if (subId) {
@@ -377,6 +406,7 @@ export default function App() {
         />
 
         {/* View Router */}
+        <DialogHost />
         <main ref={mainRef} className="flex-1 min-w-0 overflow-x-hidden pb-16">
           {activeModule === 'dashboard' && (
             <ModernDashboard
