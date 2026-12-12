@@ -182,8 +182,7 @@ export default function App() {
   useEffect(() => {
     const px = fontSize === 'small' ? '13px' : fontSize === 'large' ? '16px' : '14px';
     document.documentElement.style.fontSize = px;
-    const liquid = canvasMode === 'liquid';
-    document.documentElement.style.setProperty('--brand', liquid ? '#ecfdf5' : (branding.primaryColor || '#059669'));
+    const pc = branding.primaryColor; document.documentElement.style.setProperty('--brand', !pc || pc.toLowerCase() === '#059669' ? '#2f4a75' : pc);
     document.documentElement.style.setProperty('--glass-level', String(Math.min(100, Math.max(1, glassLevel))));
     document.documentElement.dataset.glass = glassStyle;
     document.documentElement.dataset.canvas = canvasMode;
@@ -350,12 +349,7 @@ export default function App() {
   }
 
   return (
-    <div ref={shellRef} className="min-h-screen bg-apple-canvas text-slate-900 font-sans antialiased selection:bg-emerald-600 selection:text-white flex flex-row relative overflow-x-hidden">
-      
-      {/* Dynamic Ambient Background Blooming Gradients strictly matched to Apple Liquid Glass */}
-      <div className="fixed -top-24 right-[10%] w-[580px] h-[580px] bg-gradient-to-br from-emerald-200/40 via-teal-200/35 to-sky-200/25 rounded-full blur-[140px] pointer-events-none z-0 animate-pulse duration-1000" />
-      <div className="fixed top-[35%] -left-32 w-[520px] h-[520px] bg-gradient-to-tr from-teal-200/35 via-cyan-100/30 to-emerald-100/20 rounded-full blur-[130px] pointer-events-none z-0" />
-      <div className="fixed -bottom-28 left-[30%] w-[560px] h-[560px] bg-gradient-to-tr from-sky-200/35 via-emerald-100/30 to-transparent rounded-full blur-[150px] pointer-events-none z-0" />
+    <div ref={shellRef} className="min-h-screen bg-apple-canvas text-slate-900 font-sans antialiased flex flex-row relative overflow-x-hidden">
 
       {/* 1. Left Glass Sidebar (Desktop sticky & Mobile responsive drawer) */}
       <GlassSidebar

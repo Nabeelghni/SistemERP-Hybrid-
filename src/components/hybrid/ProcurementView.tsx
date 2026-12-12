@@ -176,9 +176,6 @@ export function ProcurementView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-50 text-sky-600 border border-sky-200/60">
-              Procurement
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Pengadaan & Pembelian (Procurement Module)
             </h2>

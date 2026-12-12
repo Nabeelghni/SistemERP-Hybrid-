@@ -192,9 +192,6 @@ export function SalesModuleView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-50 text-[#FF5B22] border border-orange-200/60">
-              Modul H
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Penjualan B2B (Sales Module)
             </h2>
@@ -214,7 +211,7 @@ export function SalesModuleView({
           />
           <button
             onClick={() => { setFormError(null); setIsCreateModalOpen(true); }}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Buat Sales Order</span>

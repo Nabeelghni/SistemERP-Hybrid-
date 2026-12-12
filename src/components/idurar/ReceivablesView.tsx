@@ -208,11 +208,8 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200/60">
-              Account Receivable
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
-              Piutang Usaha & Pelanggan (A/R)
+              Faktur & piutang
             </h2>
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
@@ -223,7 +220,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
         <div className="flex items-center gap-2.5">
           <ExportDropdown
             filename="Laporan_Piutang_AR_HYBRID"
-            title="Laporan Piutang Usaha & Pelanggan (A/R)"
+            title="Laporan Faktur & piutang"
             columns={invExportColumns}
             data={invoices}
           />
@@ -410,7 +407,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                   setActionMessage(error instanceof Error ? error.message : 'Revaluasi ditolak.');
                 }
               }}
-              className="px-3 py-1.5 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Hitung Ulang Kurs Tengah BI</span>
@@ -435,7 +432,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
                 <tr key={fx.id} className="hover:bg-zinc-50">
                   <td className="py-3 px-3 font-bold text-emerald-700">{fx.invoice_no}</td>
                   <td className="py-3 px-3 font-sans text-zinc-800">{fx.client}</td>
-                  <td className="py-3 px-3 font-bold text-[#FF5B22]">{fx.currency}</td>
+                  <td className="py-3 px-3 font-bold text-[#a8452b]">{fx.currency}</td>
                   <td className="py-3 px-3 text-right font-bold">{fx.original_amount.toLocaleString('en-US')}</td>
                   <td className="py-3 px-3 text-right text-zinc-500">Rp {fx.book_rate.toLocaleString('id-ID')}</td>
                   <td className="py-3 px-3 text-right text-zinc-900 font-bold">Rp {fx.current_bi_rate.toLocaleString('id-ID')}</td>

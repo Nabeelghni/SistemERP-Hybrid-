@@ -177,11 +177,8 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/60">
-              Account Payable
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
-              Hutang Usaha & Pemasok (A/P)
+              Tagihan & utang
             </h2>
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
@@ -373,7 +370,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
                   setActionMessage(error instanceof Error ? error.message : 'Revaluasi ditolak.');
                 }
               }}
-              className="px-3 py-1.5 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Jalankan Revaluasi Akhir Bulan</span>
@@ -398,7 +395,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
                 <tr key={fx.id} className="hover:bg-zinc-50">
                   <td className="py-3 px-3 font-bold text-zinc-800">{fx.bill_no}</td>
                   <td className="py-3 px-3 font-sans text-zinc-700">{fx.vendor}</td>
-                  <td className="py-3 px-3 font-bold text-[#FF5B22]">{fx.currency}</td>
+                  <td className="py-3 px-3 font-bold text-[#a8452b]">{fx.currency}</td>
                   <td className="py-3 px-3 text-right font-bold">{fx.original_amount.toLocaleString('en-US')}</td>
                   <td className="py-3 px-3 text-right text-zinc-500">Rp {fx.book_rate.toLocaleString('id-ID')}</td>
                   <td className="py-3 px-3 text-right text-zinc-900 font-bold">Rp {fx.current_bi_rate.toLocaleString('id-ID')}</td>

@@ -142,9 +142,6 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60">
-              Kas &amp; Bank
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Kas, Bank &amp; Rekonsiliasi (Cash &amp; Bank)
             </h2>
@@ -220,7 +217,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-[#FF5B22]" />
+              <BarChart3 className="w-5 h-5 text-[#a8452b]" />
               <h3 className="text-base font-bold text-zinc-900">
                 Visualisasi Komparasi Likuiditas Rekening &amp; Arus Kas
               </h3>

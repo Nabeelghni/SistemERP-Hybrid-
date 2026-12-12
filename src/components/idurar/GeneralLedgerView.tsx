@@ -233,15 +233,12 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-50 text-[#FF5B22] border border-orange-200/60">
-              Modul A
-            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
-              General Ledger & Jurnal
+              Buku besar & jurnal
             </h2>
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Pembukuan berimbang otomatis D = K dan Laporan Keuangan multi-level
+            Setiap jurnal wajib seimbang debet = kredit sebelum diposting.
           </p>
         </div>
 
@@ -266,7 +263,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
           {effectiveTab === 'journals' && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Entri Jurnal Baru</span>
@@ -301,7 +298,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   ? 'Jurnal Berulang (Recurring Journals)'
                   : activeSubmenu === 'gl-template'
                   ? 'Template Jurnal Transaksi Standar'
-                  : 'Daftar Jurnal Transaksi (General Journal)'}
+                  : 'Jurnal umum'}
               </h3>
               <p className="text-xs text-zinc-400">
                 Setiap baris divalidasi dengan aturan baku Debet = Kredit
@@ -504,7 +501,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 setTplError(null);
                 setShowTemplateModal(true);
               }}
-              className="px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              className="px-3.5 py-2 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
               <span>Buat Template Baru</span>
@@ -585,7 +582,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                         setExecutionNotice(`Gagal mengeksekusi template: ${err.message}`);
                       }
                     }}
-                    className="py-2 px-3 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                    className="py-2 px-3 rounded-xl bg-[#a8452b] hover:bg-[#8c3822] text-white text-xs font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Eksekusi</span>
@@ -1023,7 +1020,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   placeholder="Contoh: Pembayaran Biaya Listrik & Air PLN"
                   value={tplName}
                   onChange={(e) => setTplName(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#FF5B22]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#a8452b]"
                 />
               </div>
 
@@ -1034,7 +1031,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   placeholder="Keterangan singkat fungsi transaksi ini"
                   value={tplDesc}
                   onChange={(e) => setTplDesc(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#FF5B22]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#a8452b]"
                 />
               </div>
 
@@ -1050,7 +1047,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                         { code: coa[0]?.code || '1-1100', name: coa[0]?.name || '', debit: 0, credit: 0 },
                       ]);
                     }}
-                    className="text-xs text-[#FF5B22] font-semibold hover:underline cursor-pointer"
+                    className="text-xs text-[#a8452b] font-semibold hover:underline cursor-pointer"
                   >
                     + Tambah Baris Akun
                   </button>
@@ -1146,7 +1143,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#FF5B22] hover:bg-[#e04e1c] text-white shadow-xs cursor-pointer"
+                  className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#a8452b] hover:bg-[#8c3822] text-white shadow-xs cursor-pointer"
                 >
                   {editingTemplateId ? 'Simpan Perubahan' : 'Buat Template'}
                 </button>
