@@ -240,3 +240,39 @@ test('F-05: partner statement runs from real documents, payments and notes', () 
   assert.strictEqual(st.charged, 1000);
   assert.strictEqual(st.settled, 500);
 });
+
+import { periodProfitLoss, yearCloseLines, CLOSING_REF } from '../src/store/hybridErpStore';
+
+test('F-06: profit and loss per period counts only that period, without closing entries', () => {
+  const coa = [
+    { code: '4-1000', category: 'REVENUE', normal_balance: 'CREDIT' },
+    { code: '4-9000', category: 'REVENUE', normal_balance: 'DEBIT' },
+    { code: '6-1000', category: 'EXPENSE', normal_balance: 'DEBIT' },
+    { code: '1-1100', category: 'ASSET', normal_balance: 'DEBIT' },
+  ] as never;
+  const j = (date: string, lines: { account_code: string; debit: number; credit: number }[], source_ref?: string) => ({ date, lines, source_ref }) as never;
+  const journals = [
+    j('2026-11-10', [{ account_code: '1-1100', debit: 500, credit: 0 }, { account_code: '4-1000', debit: 0, credit: 500 }]),
+    j('2026-12-05', [{ account_code: '1-1100', debit: 1000, credit: 0 }, { account_code: '4-1000', debit: 0, credit: 1000 }]),
+    j('2026-12-06', [{ account_code: '4-9000', debit: 100, credit: 0 }, { account_code: '1-1100', debit: 0, credit: 100 }]),
+    j('2026-12-07', [{ account_code: '6-1000', debit: 300, credit: 0 }, { account_code: '1-1100', debit: 0, credit: 300 }]),
+    j('2026-12-31', [{ account_code: '4-1000', debit: 1500, credit: 0 }, { account_code: '3-2000', debit: 0, credit: 1500 }], `${CLOSING_REF}-2026`),
+  ];
+  const dec = periodProfitLoss(journals, coa, '2026-12-01', '2026-12-31');
+  assert.deepStrictEqual([dec.revenue, dec.expense, dec.netIncome], [900, 300, 600]);
+  assert.strictEqual(periodProfitLoss(journals, coa, '2026-11-01', '2026-11-30').netIncome, 500);
+});
+
+test('F-06: year close moves the year result to retained earnings and keeps the books balanced', () => {
+  const coa = initialCoa;
+  const before = buildFinancials(coa);
+  const lines = yearCloseLines(coa);
+  const debit = lines.reduce((s, l) => s + l.debit, 0);
+  const credit = lines.reduce((s, l) => s + l.credit, 0);
+  assert.ok(Math.abs(debit - credit) < 0.01);
+  const after = buildFinancials(applyLinesToCoa(coa, lines));
+  assert.ok(Math.abs(after.revenue) < 0.01 && Math.abs(after.expense) < 0.01 && Math.abs(after.cogs) < 0.01);
+  assert.ok(Math.abs(after.equity - before.equity) < 0.01);
+  assert.ok(after.bsBalanced === before.bsBalanced);
+  assert.deepStrictEqual(yearCloseLines(applyLinesToCoa(coa, lines)), []);
+});

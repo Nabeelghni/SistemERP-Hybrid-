@@ -410,6 +410,7 @@ export default function App() {
               coa={coa}
               journals={journals}
               activePeriod={activePeriod}
+              periods={periods}
               currencySymbol={currencySymbol}
               activeSubmenu={activeSubmenu}
               budgets={budgets}

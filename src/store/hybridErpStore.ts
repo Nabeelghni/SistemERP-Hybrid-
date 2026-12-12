@@ -644,6 +644,42 @@ export const buildFinancials = (coa: ChartOfAccount[]) => {
   };
 };
 
+const NOMINAL = new Set(['REVENUE', 'COGS', 'EXPENSE']);
+export const RETAINED_EARNINGS = '3-2000';
+export const CLOSING_REF = 'TUTUP-BUKU';
+
+// Profit and loss from journals dated in [from, to]; year-end closing entries are left out.
+export const periodProfitLoss = (journals: JournalEntry[], coa: ChartOfAccount[], from: string, to: string) => {
+  const category = new Map(coa.map((a) => [a.code, a.category]));
+  const sums: Record<string, number> = { REVENUE: 0, COGS: 0, EXPENSE: 0 };
+  journals
+    .filter((j) => j.date >= from && j.date <= to && !(j.source_ref || '').startsWith(CLOSING_REF))
+    .forEach((j) => j.lines.forEach((line) => {
+      const cat = category.get(line.account_code);
+      if (!cat || !NOMINAL.has(cat)) return;
+      sums[cat] += cat === 'REVENUE' ? line.credit - line.debit : line.debit - line.credit;
+    }));
+  const revenue = roundMoney(sums.REVENUE);
+  const cogs = roundMoney(sums.COGS);
+  const expense = roundMoney(sums.EXPENSE);
+  return { revenue, cogs, grossProfit: roundMoney(revenue - cogs), expense, netIncome: roundMoney(revenue - cogs - expense) };
+};
+
+// Year-end close: zero every revenue, COGS and expense account into retained earnings.
+export const yearCloseLines = (coa: ChartOfAccount[]) => {
+  const lines = coa
+    .filter((a) => NOMINAL.has(a.category) && !isHeaderAccount(a, coa) && Math.abs(a.balance) >= 0.01)
+    .map((a) => {
+      const b = roundMoney(a.balance);
+      const zeroBy = a.normal_balance === 'DEBIT' ? 'credit' : 'debit';
+      const other = zeroBy === 'debit' ? 'credit' : 'debit';
+      return { account_code: a.code, [zeroBy]: Math.max(b, 0), [other]: Math.max(-b, 0) } as { account_code: string; debit: number; credit: number };
+    });
+  if (lines.length === 0) return [];
+  const net = roundMoney(lines.reduce((s, l) => s + l.debit - l.credit, 0));
+  return [...lines, { account_code: RETAINED_EARNINGS, debit: Math.max(-net, 0), credit: Math.max(net, 0) }];
+};
+
 // Accounts that automatic postings (depreciation, disposal, FX) need even in books saved before they existed.
 const SYSTEM_ACCOUNTS: ChartOfAccount[] = [
   { code: '6-5100', name: 'Beban Penyusutan', category: 'EXPENSE', normal_balance: 'DEBIT', parent_code: '6-0000', division: 'OPERATIONS', requires_bu: false, level: 3, balance: 0 },
@@ -744,6 +780,7 @@ export const periodCloseCheck = (periodId: string, periods: FiscalPeriod[], book
   const missingDep = books.fixedAssets.filter((a) => a.status === 'ACTIVE' && a.acquired_date <= period.end_date
     && !books.journals.some((j) => j.source_type === 'DEPRECIATION' && j.source_ref === a.code && j.date.slice(0, 7) === month && j.description.startsWith('Penyusutan')));
   if (missingDep.length) warnings.push(`Penyusutan belum dijalankan untuk ${missingDep.map((a) => a.code).join(', ')}.`);
+  if (period.end_date.slice(5, 7) === '12') warnings.push('Ini akhir tahun buku: saat ditutup, saldo pendapatan dan beban dipindahkan ke Laba Ditahan (jurnal tutup buku).');
   return { blockers, warnings };
 };
 
@@ -1292,6 +1329,18 @@ export function useIdurarErp() {
   const closePeriod = (id: string): { ok: boolean; error?: string } => {
     const { blockers } = periodCloseCheck(id, periods, { cashBankTxs, fixedAssets, journals });
     if (blockers.length) return { ok: false, error: blockers.join(' ') };
+    const period = periods.find((p) => p.id === id);
+    // shortcut: fiscal year = calendar year (closes on December); make the year-end month a company setting when needed.
+    if (period && period.end_date.slice(5, 7) === '12') {
+      const lines = yearCloseLines(ensureSystemAccounts(coa));
+      if (lines.length) {
+        try {
+          createJournalEntry(period.end_date, `Tutup buku tahun ${period.end_date.slice(0, 4)}: laba rugi ke Laba Ditahan`, lines, 'GENERAL', `${CLOSING_REF}-${period.end_date.slice(0, 4)}`);
+        } catch (err) {
+          return { ok: false, error: (err as Error).message };
+        }
+      }
+    }
     setPeriods((prev) => prev.map((period) => (period.id === id ? { ...period, status: 'CLOSED' as const } : period)));
     pushAudit('UPDATE', 'Tutup periode', periods.find((p) => p.id === id)?.name || id);
     return { ok: true };

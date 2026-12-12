@@ -19,13 +19,14 @@ import { ChartOfAccount, JournalEntry, BusinessUnit, FiscalPeriod, BudgetPlan } 
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
-import { buildFinancials, isHeaderAccount, rolledBalance } from '../../store/hybridErpStore';
+import { buildFinancials, isHeaderAccount, periodProfitLoss, rolledBalance } from '../../store/hybridErpStore';
 import { todayIso } from '../../utils/dateUtils';
 
 interface GeneralLedgerViewProps {
   coa: ChartOfAccount[];
   journals: JournalEntry[];
   activePeriod: FiscalPeriod;
+  periods?: FiscalPeriod[];
   currencySymbol: string;
   activeSubmenu?: string;
   budgets?: BudgetPlan[];
@@ -42,6 +43,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   coa,
   journals,
   activePeriod,
+  periods = [],
   currencySymbol,
   activeSubmenu,
   budgets = [],
@@ -204,7 +206,15 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   const totalTbCredit = trialBalanceData.reduce((s, a) => s + a.creditBalance, 0);
   const tbBalanced = Math.abs(totalTbDebit - totalTbCredit) < 0.01;
 
-  const { revenue: totalRevenue, cogs: totalCogs, grossProfit, expense: totalExpense, netIncome, assets: totalAssets, liabilities: totalLiabilities, equity: totalEquity } = fin;
+  const { assets: totalAssets, liabilities: totalLiabilities, equity: totalEquity } = fin;
+  // Income statement: year to date from account balances, or one period from its journals.
+  const [plPeriodId, setPlPeriodId] = useState<string>('YTD');
+  const plPeriod = periods.find((p) => p.id === plPeriodId);
+  const pl = useMemo(
+    () => (plPeriod ? periodProfitLoss(journals, coa, plPeriod.start_date, plPeriod.end_date) : fin),
+    [plPeriod, journals, coa, fin]
+  );
+  const { revenue: totalRevenue, cogs: totalCogs, grossProfit, expense: totalExpense, netIncome } = pl;
 
   // Selected ledger lines
   const ledgerLines = useMemo(() => {
@@ -746,7 +756,20 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {activeSubmenu !== 'gl-balance-sheet' && (
           <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs space-y-4">
-            <h3 className="text-base font-bold text-zinc-900">Laporan Laba Rugi (Income Statement)</h3>
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-base font-bold text-zinc-900">Laporan Laba Rugi</h3>
+              <select
+                aria-label="Periode laporan laba rugi"
+                value={plPeriodId}
+                onChange={(e) => setPlPeriodId(e.target.value)}
+                className="text-xs border border-zinc-200 rounded-lg px-2 py-1.5 bg-white text-zinc-700"
+              >
+                <option value="YTD">Tahun berjalan (s.d. hari ini)</option>
+                {periods.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
             <div className="space-y-3 text-xs">
               <div className="flex justify-between py-1.5 border-b border-zinc-100">
                 <span className="font-semibold text-zinc-700">Total Pendapatan Usaha</span>
@@ -765,7 +788,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 <span className="font-mono text-rose-600">({fmt(totalExpense)})</span>
               </div>
               <div className="flex justify-between py-3 bg-emerald-50 text-emerald-900 px-3 rounded-xl font-extrabold text-sm border border-emerald-200">
-                <span>Laba Bersih Tahun Berjalan</span>
+                <span>{plPeriod ? `Laba Bersih ${plPeriod.name}` : 'Laba Bersih Tahun Berjalan'}</span>
                 <span className="font-mono">{fmt(netIncome)}</span>
               </div>
             </div>
