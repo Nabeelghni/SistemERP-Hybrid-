@@ -52,7 +52,7 @@ test('BL-005: mounted store rejects a post into a closed period', () => {
   const lines = [{ account_code: '1-1100', debit: 100, credit: 0 }, { account_code: '4-1000', debit: 0, credit: 100 }];
   assert.throws(() => validateJournalPost('2026-10-15', lines, initialPeriods), /sudah ditutup/);
   assert.throws(() => validateJournalPost('2027-01-15', lines, initialPeriods), /Tidak ada periode/);
-  assert.throws(() => validateJournalPost('2026-11-15', [{ account_code: '1-1100', debit: 100, credit: 0 }], initialPeriods), /Tidak Seimbang/);
+  assert.throws(() => validateJournalPost('2026-11-15', [{ account_code: '1-1100', debit: 100, credit: 0 }, { account_code: '4-1000', debit: 0, credit: 90 }], initialPeriods), /Tidak Seimbang/);
   assert.strictEqual(validateJournalPost('2026-11-15', lines, initialPeriods).period.id, 'period-2026-11');
 });
 
@@ -88,4 +88,75 @@ test('BL-001: dashboard series shows only posted journals, no simulated revenue'
   }
   const draft = buildSeries(end, 7, 1, 'day', [{ ...journal, is_posted: false }]);
   assert.strictEqual(draft.reduce((s, r) => s + r.rev, 0), 0);
+});
+
+import { buildFinancials, rolledBalance, applyLinesToCoa, priceLines, checkSettlement, nextDocNumber, ensureSystemAccounts } from '../src/store/hybridErpStore';
+
+test('Opening books: trial balance and balance sheet balance on posting accounts', () => {
+  const fin = buildFinancials(initialCoa);
+  assert.ok(fin.tbBalanced, `TB selisih ${fin.tbDebit - fin.tbCredit}`);
+  assert.ok(fin.bsBalanced, `Neraca selisih ${fin.assets - fin.liabilities - fin.equity}`);
+  // Headers are not counted: revenue is 4-1000 + 4-2000 only, not doubled by 4-0000.
+  assert.strictEqual(fin.revenue, 63500000);
+  // Accumulated depreciation reduces assets instead of adding to them.
+  const fixed = initialCoa.find((a) => a.code === '1-2000')!;
+  assert.strictEqual(rolledBalance(fixed, initialCoa), 45000000 - 7500000);
+});
+
+test('Posting any balanced journal keeps the trial balance and balance sheet balanced', () => {
+  const coa = ensureSystemAccounts(initialCoa);
+  const after = applyLinesToCoa(coa, [
+    { account_code: '1-1300', debit: 1110, credit: 0 },
+    { account_code: '4-1000', debit: 0, credit: 1000 },
+    { account_code: '2-1300', debit: 0, credit: 110 },
+    { account_code: '6-5100', debit: 500, credit: 0 },
+    { account_code: '1-2900', debit: 0, credit: 500 },
+  ]);
+  const fin = buildFinancials(after);
+  assert.ok(fin.tbBalanced && fin.bsBalanced);
+  assert.strictEqual(fin.netIncome, buildFinancials(coa).netIncome + 1000 - 500);
+});
+
+test('Journal rules: header accounts, negative and two-sided lines are rejected', () => {
+  const ok = [{ account_code: '1-1100', debit: 100, credit: 0 }, { account_code: '4-1000', debit: 0, credit: 100 }];
+  assert.throws(() => validateJournalPost('2026-11-15', [{ account_code: '4-0000', debit: 0, credit: 100 }, ok[0]], initialPeriods, initialCoa), /akun induk/);
+  assert.throws(() => validateJournalPost('2026-11-15', [{ account_code: '9-9999', debit: 0, credit: 100 }, ok[0]], initialPeriods, initialCoa), /tidak ada/);
+  assert.throws(() => validateJournalPost('2026-11-15', [{ account_code: '1-1100', debit: -100, credit: 0 }, { account_code: '4-1000', debit: 0, credit: -100 }], initialPeriods, initialCoa), /tidak valid/);
+  assert.throws(() => validateJournalPost('2026-11-15', [{ account_code: '1-1100', debit: 100, credit: 100 }, { account_code: '4-1000', debit: 0, credit: 0 }], initialPeriods, initialCoa), /sekaligus/);
+  assert.doesNotThrow(() => validateJournalPost('2026-11-15', ok, initialPeriods, initialCoa));
+});
+
+test('Invoice pricing uses the company tax rate and splits material vs service revenue', () => {
+  const priced = priceLines([
+    { qty: 2, unit_price: 100, bu: 'MATERIAL' },
+    { qty: 1, unit_price: 300, bu: 'SERVICE' },
+  ], 12);
+  assert.deepStrictEqual(priced.revenueByAccount, { '4-1000': 200, '4-2000': 300 });
+  assert.strictEqual(priced.tax, 60);
+  assert.strictEqual(priced.total, 560);
+  assert.throws(() => priceLines([{ qty: 0, unit_price: 1, bu: 'MATERIAL' }], 11), /Kuantitas/);
+});
+
+test('Settlement cannot exceed what is owed or go to a non-cash account', () => {
+  assert.strictEqual(checkSettlement(100, 100, '1-1200'), null);
+  assert.match(checkSettlement(101, 100, '1-1200')!, /melebihi/);
+  assert.match(checkSettlement(0, 100, '1-1200')!, /lebih dari nol/);
+  assert.match(checkSettlement(50, 100, '4-1000')!, /kas atau bank/);
+});
+
+test('Document numbers are sequential and never repeat within one click', () => {
+  const a = nextDocNumber('JV-209901', []);
+  const b = nextDocNumber('JV-209901', []);
+  assert.strictEqual(a, 'JV-209901-0001');
+  assert.strictEqual(b, 'JV-209901-0002');
+});
+
+import { costOfSale } from '../src/store/hybridErpStore';
+
+test('BL-003: cost of sale counts stocked goods at cost and skips services', () => {
+  const products = [
+    { sku: 'MAT-1', item_type: 'MATERIAL', purchase_price: 40 },
+    { sku: 'SRV-1', item_type: 'SERVICE', purchase_price: 999 },
+  ] as never;
+  assert.strictEqual(costOfSale([{ sku: 'mat-1', qty: 3 }, { sku: 'SRV-1', qty: 1 }, { sku: 'UNKNOWN', qty: 5 }], products), 120);
 });

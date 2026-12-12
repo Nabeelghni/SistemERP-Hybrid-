@@ -19,6 +19,8 @@ import { ChartOfAccount, JournalEntry, BusinessUnit, FiscalPeriod, BudgetPlan } 
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { buildFinancials, isHeaderAccount, rolledBalance } from '../../store/hybridErpStore';
+import { todayIso } from '../../utils/dateUtils';
 
 interface GeneralLedgerViewProps {
   coa: ChartOfAccount[];
@@ -64,7 +66,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   ]);
 
   // New Journal Form state
-  const [journalDate, setJournalDate] = useState('2026-11-26');
+  const [journalDate, setJournalDate] = useState(() => todayIso());
   const [journalDesc, setJournalDesc] = useState('');
   const [journalLines, setJournalLines] = useState<
     { account_code: string; bu_code: BusinessUnit; debit: number; credit: number; memo: string }[]
@@ -156,7 +158,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
   const handleAddLine = () => {
     setJournalLines([
       ...journalLines,
-      { account_code: coa[0]?.code || '1-1100', bu_code: 'COMMON', debit: 0, credit: 0, memo: '' },
+      { account_code: postingAccounts[0]?.code || '1-1100', bu_code: 'COMMON', debit: 0, credit: 0, memo: '' },
     ]);
   };
 
@@ -191,42 +193,18 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
     }
   };
 
-  // Trial Balance calculation
-  const trialBalanceData = useMemo(() => {
-    return coa.filter((acc) => divisionBook === 'ALL' || acc.division === divisionBook).map((acc) => {
-      let debit = 0;
-      let credit = 0;
-      if (acc.normal_balance === 'DEBIT') {
-        debit = acc.balance >= 0 ? acc.balance : 0;
-        credit = acc.balance < 0 ? Math.abs(acc.balance) : 0;
-      } else {
-        credit = acc.balance >= 0 ? acc.balance : 0;
-        debit = acc.balance < 0 ? Math.abs(acc.balance) : 0;
-      }
-      return { ...acc, debitBalance: debit, creditBalance: credit };
-    });
-  }, [coa, divisionBook]);
-
+  // Trial balance and statements from posting accounts only (headers roll up, contra accounts subtract).
+  const fin = useMemo(() => buildFinancials(coa), [coa]);
+  const postingAccounts = useMemo(() => coa.filter((a) => !isHeaderAccount(a, coa)), [coa]);
+  const trialBalanceData = useMemo(
+    () => fin.trialBalance.filter((acc) => divisionBook === 'ALL' || acc.division === divisionBook),
+    [fin, divisionBook]
+  );
   const totalTbDebit = trialBalanceData.reduce((s, a) => s + a.debitBalance, 0);
   const totalTbCredit = trialBalanceData.reduce((s, a) => s + a.creditBalance, 0);
+  const tbBalanced = Math.abs(totalTbDebit - totalTbCredit) < 0.01;
 
-  // Financial Statements
-  const revenues = coa.filter((a) => a.category === 'REVENUE');
-  const cogs = coa.filter((a) => a.category === 'COGS');
-  const expenses = coa.filter((a) => a.category === 'EXPENSE');
-
-  const totalRevenue = revenues.reduce((s, a) => s + a.balance, 0);
-  const totalCogs = cogs.reduce((s, a) => s + a.balance, 0);
-  const grossProfit = totalRevenue - totalCogs;
-  const totalExpense = expenses.reduce((s, a) => s + a.balance, 0);
-  const netIncome = grossProfit - totalExpense;
-
-  const assets = coa.filter((a) => a.category === 'ASSET');
-  const liabilities = coa.filter((a) => a.category === 'LIABILITY');
-  const equities = coa.filter((a) => a.category === 'EQUITY');
-  const totalAssets = assets.reduce((s, a) => s + a.balance, 0);
-  const totalLiabilities = liabilities.reduce((s, a) => s + a.balance, 0);
-  const totalEquity = equities.reduce((s, a) => s + a.balance, 0) + netIncome;
+  const { revenue: totalRevenue, cogs: totalCogs, grossProfit, expense: totalExpense, netIncome, assets: totalAssets, liabilities: totalLiabilities, equity: totalEquity } = fin;
 
   // Selected ledger lines
   const ledgerLines = useMemo(() => {
@@ -708,8 +686,8 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
               ))}
             </select>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Seimbang
+              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${tbBalanced ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                {tbBalanced ? 'Seimbang' : `Selisih ${fmt(Math.abs(totalTbDebit - totalTbCredit))}`}
               </span>
             </div>
           </div>
@@ -892,7 +870,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                     <td className="py-2.5 px-4 text-[10px] uppercase font-bold text-zinc-400">{a.category}</td>
                     <td className="py-2.5 px-4 text-[11px] text-zinc-500">{a.division || '-'}{a.department ? ` / ${a.department}` : ''}</td>
                     <td className="py-2.5 px-4 text-right font-mono font-semibold text-zinc-900">
-                      {fmt(a.balance)}
+                      {fmt(rolledBalance(a, coa))}
                     </td>
                   </tr>
                 ))}
@@ -967,7 +945,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                       }}
                       className="flex-1 text-xs px-2.5 py-1.5 rounded-xl border border-zinc-200 bg-white"
                     >
-                      {coa.map((a) => (
+                      {postingAccounts.map((a) => (
                         <option key={a.code} value={a.code}>
                           {a.code} - {a.name}
                         </option>
@@ -1155,7 +1133,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                       }}
                       className="flex-1 text-xs px-2.5 py-1.5 rounded-xl border border-zinc-200 bg-white"
                     >
-                      {coa.map((a) => (
+                      {postingAccounts.map((a) => (
                         <option key={a.code} value={a.code}>
                           {a.code} - {a.name}
                         </option>

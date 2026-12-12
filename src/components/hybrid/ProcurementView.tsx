@@ -19,6 +19,7 @@ import { PurchaseOrder, PurchaseRequisition, WorkOrder, Partner, BusinessUnit } 
 import { ExportDropdown } from './ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { todayIso } from '../../utils/dateUtils';
 
 interface ProcurementViewProps {
   activeSubmenu: string;
@@ -61,7 +62,7 @@ export function ProcurementView({
   // Form states
   const [requesterName, setRequesterName] = useState('Ahmad Faisal (Head of Ops)');
   const [prDept, setPrDept] = useState('OPERATIONS');
-  const [prDate, setPrDate] = useState('2026-11-03');
+  const [prDate, setPrDate] = useState(() => todayIso());
   const [prItemName, setPrItemName] = useState('');
   const [prItemQty, setPrItemQty] = useState(5);
   const [prItemPrice, setPrItemPrice] = useState(850000);
@@ -71,8 +72,8 @@ export function ProcurementView({
   const [woContractor, setWoContractor] = useState(
     partners.find((p) => p.type === 'VENDOR')?.name || 'PT Surya Contractor Teknik'
   );
-  const [woDate, setWoDate] = useState('2026-11-03');
-  const [woDeadline, setWoDeadline] = useState('2026-11-15');
+  const [woDate, setWoDate] = useState(() => todayIso());
+  const [woDeadline, setWoDeadline] = useState(() => todayIso(14));
   const [woAmount, setWoAmount] = useState(4500000);
   const [woDescription, setWoDescription] = useState('');
 

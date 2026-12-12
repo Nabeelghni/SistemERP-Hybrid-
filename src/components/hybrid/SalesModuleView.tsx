@@ -19,6 +19,7 @@ import { SalesOrder, Quote, Partner, BusinessUnit } from '../../types/idurarErp'
 import { ExportDropdown } from './ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { todayIso } from '../../utils/dateUtils';
 
 interface SalesModuleViewProps {
   activeSubmenu: string;
@@ -57,8 +58,9 @@ export function SalesModuleView({
 
   // Form State for new Sales Order
   const [customerId, setCustomerId] = useState(partners[0]?.id || '');
-  const [orderDate, setOrderDate] = useState('2026-11-03');
-  const [deliveryDate, setDeliveryDate] = useState('2026-11-15');
+  const [orderDate, setOrderDate] = useState(() => todayIso());
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deliveryDate, setDeliveryDate] = useState(() => todayIso(14));
   const [division, setDivision] = useState('COMMERCIAL');
   const [department, setDepartment] = useState('SALES');
   const [project, setProject] = useState('');
@@ -96,7 +98,8 @@ export function SalesModuleView({
   const handleCreateOrderSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const partner = partners.find((p) => p.id === customerId);
-    onCreateSalesOrder({
+    try {
+      onCreateSalesOrder({
       customer_id: customerId,
       customer_name: partner?.name || 'Pelanggan Enterprise',
       order_date: orderDate,
@@ -114,7 +117,11 @@ export function SalesModuleView({
         },
       ],
       notes: 'Pesanan resmi terdaftar melalui Sales Order Wizard.',
-    });
+      });
+    } catch (err) {
+      setFormError((err as Error).message);
+      return;
+    }
     setIsCreateModalOpen(false);
   };
 
@@ -167,7 +174,7 @@ export function SalesModuleView({
             data={salesOrders}
           />
           <button
-            onClick={() => setIsCreateModalOpen(true)}
+            onClick={() => { setFormError(null); setIsCreateModalOpen(true); }}
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -529,6 +536,7 @@ export function SalesModuleView({
             </p>
 
             <form onSubmit={handleCreateOrderSubmit} className="mt-5 space-y-4">
+              {formError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{formError}</p>}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">

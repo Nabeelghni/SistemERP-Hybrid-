@@ -21,6 +21,7 @@ import { CashBankTransaction, ChartOfAccount, BusinessUnit, CashInAdvance, BankR
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { todayIso } from '../../utils/dateUtils';
 
 interface CashBankViewProps {
   activeSubmenu?: string;
@@ -59,15 +60,16 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
   const [bankAccount, setBankAccount] = useState('1-1100'); // Kas Operasional
   const [offsetAccount, setOffsetAccount] = useState('6-2000'); // Beban Listrik
   const [buCode, setBuCode] = useState<BusinessUnit>('COMMON');
-  const [txDate, setTxDate] = useState('2026-11-03');
+  const [txDate, setTxDate] = useState(() => todayIso());
+  const [formError, setFormError] = useState<string | null>(null);
   const [amount, setAmount] = useState<number>(0);
   const [recipient, setRecipient] = useState('');
   const [desc, setDesc] = useState('');
 
   // Live Balances
-  const kasBalance = coa.find((c) => c.code === '1-1100')?.balance || 25400000;
-  const bankBcaBalance = coa.find((c) => c.code === '1-1200')?.balance || 85200000;
-  const bankMandiriBalance = coa.find((c) => c.code === '1-1210')?.balance || 42800000;
+  const kasBalance = coa.find((c) => c.code === '1-1100')?.balance ?? 0;
+  const bankBcaBalance = coa.find((c) => c.code === '1-1200')?.balance ?? 0;
+  const bankMandiriBalance = coa.find((c) => c.code === '1-1210')?.balance ?? 0;
   const totalLiquid = kasBalance + bankBcaBalance + bankMandiriBalance;
 
   const formatVal = (val: number) => formatMoneyRealtime(val, currencySymbol);
@@ -87,6 +89,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
     setAmount(0);
     setRecipient('');
     setDesc('');
+    setFormError(null);
     setShowModal(true);
   };
 
@@ -94,17 +97,21 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
     e.preventDefault();
     if (amount <= 0 || !desc.trim()) return;
 
-    onCreateTransaction({
-      type: txType,
-      account_code: bankAccount,
-      offset_account_code: offsetAccount,
-      bu_code: buCode,
-      date: txDate,
-      amount,
-      partner_name: recipient,
-      description: desc,
-    });
-
+    try {
+      onCreateTransaction({
+        type: txType,
+        account_code: bankAccount,
+        offset_account_code: offsetAccount,
+        bu_code: buCode,
+        date: txDate,
+        amount,
+        partner_name: recipient,
+        description: desc,
+      });
+    } catch (err) {
+      setFormError((err as Error).message);
+      return;
+    }
     setShowModal(false);
   };
 
@@ -491,6 +498,7 @@ export const CashBankView: React.FC<CashBankViewProps> = ({
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+              {formError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{formError}</p>}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">

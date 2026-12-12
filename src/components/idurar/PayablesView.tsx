@@ -19,6 +19,7 @@ import { PurchaseInvoice, PurchaseOrder, Partner, AgingBucket, FxOpenItem } from
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { todayIso } from '../../utils/dateUtils';
 
 interface PayablesViewProps {
   activeSubmenu?: string;
@@ -27,7 +28,7 @@ interface PayablesViewProps {
   partners: Partner[];
   agingAP: AgingBucket;
   currencySymbol: string;
-  onPayBill: (piId: string, amount: number, paymentAccount: string, payDate?: string) => void;
+  onPayBill: (piId: string, amount: number, paymentAccount: string, payDate?: string) => { ok: boolean; error?: string };
   fxItems?: FxOpenItem[];
   onPostDebitNote?: (billId: string, amount: number, reason: string) => { ok: boolean; error?: string };
   onRevalueFx?: (side: 'AP' | 'AR', rate: number, date: string) => { ok: boolean; error?: string };
@@ -50,7 +51,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
   const [payModalBill, setPayModalBill] = useState<PurchaseInvoice | null>(null);
   const [payAmount, setPayAmount] = useState<number>(0);
   const [payAccount, setPayAccount] = useState<string>('1-1200');
-  const [payDate, setPayDate] = useState('2026-11-06');
+  const [payDate, setPayDate] = useState(() => todayIso());
   const [selectedVendorForStatement, setSelectedVendorForStatement] = useState<string>(
     partners.find((p) => p.type === 'VENDOR')?.id || 'p-4'
   );
@@ -81,6 +82,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
 
   const [fxRate, setFxRate] = useState(16150);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const forexBills = fxItems.filter((item) => item.side === 'AP').map((item) => {
     const current = item.currency === 'USD' ? fxRate : item.bookRate;
     return {
@@ -112,14 +114,19 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
   }, [purchaseInvoices, search, activeSubmenu]);
 
   const handleOpenPay = (bill: PurchaseInvoice) => {
+    setFormError(null);
     setPayModalBill(bill);
     setPayAmount(bill.due_amount);
   };
 
   const handleConfirmPay = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!payModalBill || payAmount <= 0) return;
-    onPayBill(payModalBill.id, payAmount, payAccount, payDate);
+    if (!payModalBill) return;
+    const result = onPayBill(payModalBill.id, payAmount, payAccount, payDate);
+    if (!result.ok) {
+      setFormError(result.error || 'Pembayaran gagal dicatat.');
+      return;
+    }
     setPayModalBill(null);
   };
 
@@ -592,6 +599,7 @@ export const PayablesView: React.FC<PayablesViewProps> = ({
             </p>
 
             <form onSubmit={handleConfirmPay} className="mt-4 space-y-4">
+              {formError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{formError}</p>}
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">
                   Akun Sumber Pembayaran

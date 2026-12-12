@@ -44,6 +44,7 @@ import {
   WorkflowPrefs,
 } from '../auth/access';
 import { hashPassword, recoveryKeyFor } from '../auth/password';
+import { todayIso } from '../utils/dateUtils';
 
 // Standard 9-Level CoA for PT HYBRID ENTERPRISE NUSANTARA
 export const initialCoa: ChartOfAccount[] = [
@@ -76,7 +77,8 @@ export const initialCoa: ChartOfAccount[] = [
   // Ekuitas (3)
   { code: '3-0000', name: 'EKUITAS & MODAL', category: 'EQUITY', normal_balance: 'CREDIT', requires_bu: false, level: 1, balance: 154500000 },
   { code: '3-1000', name: 'Modal Disetor Pemegang Saham', category: 'EQUITY', normal_balance: 'CREDIT', requires_bu: false, level: 2, parent_code: '3-0000', balance: 120000000 },
-  { code: '3-2000', name: 'Laba Ditahan (Retained Earnings)', category: 'EQUITY', normal_balance: 'CREDIT', requires_bu: false, level: 2, parent_code: '3-0000', balance: 34500000 },
+  // Opening retained earnings set so the opening trial balance of posting accounts balances.
+  { code: '3-2000', name: 'Laba Ditahan (Retained Earnings)', category: 'EQUITY', normal_balance: 'CREDIT', requires_bu: false, level: 2, parent_code: '3-0000', balance: 67698185.53 },
 
   // Pendapatan (4)
   { code: '4-0000', name: 'PENDAPATAN USAHA', category: 'REVENUE', normal_balance: 'CREDIT', requires_bu: false, level: 1, balance: 63500000 },
@@ -551,13 +553,28 @@ export const agingReportDate = (period: FiscalPeriod | undefined, today: string)
 type PostLine = { account_code: string; debit: number; credit: number };
 
 // Rules every journal post must pass in the mounted store: balanced, dated in an open period.
-export const validateJournalPost = (date: string, lines: PostLine[], periods: FiscalPeriod[]) => {
+export const validateJournalPost = (date: string, lines: PostLine[], periods: FiscalPeriod[], coa?: ChartOfAccount[]) => {
+  if (lines.length < 2) throw new Error('Jurnal minimal dua baris (debit dan kredit).');
+  lines.forEach((l) => {
+    const debit = l.debit || 0;
+    const credit = l.credit || 0;
+    if (!Number.isFinite(debit) || !Number.isFinite(credit) || debit < 0 || credit < 0) {
+      throw new Error(`Nilai baris akun ${l.account_code} tidak valid.`);
+    }
+    if (debit > 0 && credit > 0) throw new Error(`Baris akun ${l.account_code} tidak boleh berisi debit dan kredit sekaligus.`);
+    if (coa) {
+      const account = coa.find((c) => c.code === l.account_code);
+      if (!account) throw new Error(`Akun ${l.account_code} tidak ada di bagan akun.`);
+      if (isHeaderAccount(account, coa)) throw new Error(`Akun ${l.account_code} adalah akun induk dan tidak bisa dijurnal.`);
+    }
+  });
   const totalDebit = lines.reduce((acc, l) => acc + (l.debit || 0), 0);
   const totalCredit = lines.reduce((acc, l) => acc + (l.credit || 0), 0);
 
   if (Math.abs(totalDebit - totalCredit) > 0.01) {
     throw new Error(`Jurnal Tidak Seimbang! Total Debit (${totalDebit.toLocaleString()}) != Total Kredit (${totalCredit.toLocaleString()})`);
   }
+  if (totalDebit <= 0) throw new Error('Jurnal bernilai nol tidak bisa diposting.');
 
   const period = periods.find((p) => date >= p.start_date && date <= p.end_date);
   if (!period) {
@@ -568,6 +585,142 @@ export const validateJournalPost = (date: string, lines: PostLine[], periods: Fi
   }
   return { totalDebit, totalCredit, period };
 };
+
+// Group headers (level 1-2 with children) only total their children; journals never post to them.
+export const isHeaderAccount = (account: ChartOfAccount, coa: ChartOfAccount[]) =>
+  account.level <= 2 && coa.some((child) => child.parent_code === account.code);
+
+const DEBIT_NATURE = new Set(['ASSET', 'COGS', 'EXPENSE']);
+
+// Balance in the direction of its category: a contra account (e.g. akumulasi penyusutan) comes out negative.
+export const naturalBalance = (account: ChartOfAccount) =>
+  (account.normal_balance === 'DEBIT') === DEBIT_NATURE.has(account.category) ? account.balance : -account.balance;
+
+// Header balance = sum of its children; a posting account keeps its own balance.
+export const rolledBalance = (account: ChartOfAccount, coa: ChartOfAccount[]): number => {
+  if (!isHeaderAccount(account, coa)) return account.balance;
+  return coa
+    .filter((child) => child.parent_code === account.code)
+    .reduce((sum, child) => {
+      const value = rolledBalance(child, coa);
+      return sum + (child.normal_balance === account.normal_balance ? value : -value);
+    }, 0);
+};
+
+// Trial balance and statements from posting accounts only, so headers are never counted twice.
+export const buildFinancials = (coa: ChartOfAccount[]) => {
+  const posting = coa.filter((account) => !isHeaderAccount(account, coa));
+  const total = (category: string) =>
+    posting.filter((account) => account.category === category).reduce((sum, account) => sum + naturalBalance(account), 0);
+  const trialBalance = posting.map((account) => {
+    const debitSide = account.normal_balance === 'DEBIT' ? account.balance : -account.balance;
+    return { ...account, debitBalance: Math.max(0, debitSide), creditBalance: Math.max(0, -debitSide) };
+  });
+  const revenue = total('REVENUE');
+  const cogs = total('COGS');
+  const expense = total('EXPENSE');
+  const netIncome = revenue - cogs - expense;
+  const assets = total('ASSET');
+  const liabilities = total('LIABILITY');
+  const equity = total('EQUITY') + netIncome;
+  const tbDebit = trialBalance.reduce((sum, row) => sum + row.debitBalance, 0);
+  const tbCredit = trialBalance.reduce((sum, row) => sum + row.creditBalance, 0);
+  return {
+    trialBalance,
+    tbDebit,
+    tbCredit,
+    tbBalanced: Math.abs(tbDebit - tbCredit) < 0.01,
+    revenue,
+    cogs,
+    grossProfit: revenue - cogs,
+    expense,
+    netIncome,
+    assets,
+    liabilities,
+    equity,
+    bsBalanced: Math.abs(assets - liabilities - equity) < 0.01,
+  };
+};
+
+// Accounts that automatic postings (depreciation, disposal, FX) need even in books saved before they existed.
+const SYSTEM_ACCOUNTS: ChartOfAccount[] = [
+  { code: '6-5100', name: 'Beban Penyusutan', category: 'EXPENSE', normal_balance: 'DEBIT', parent_code: '6-0000', division: 'OPERATIONS', requires_bu: false, level: 3, balance: 0 },
+  { code: '6-5200', name: 'Rugi Pelepasan Aset', category: 'EXPENSE', normal_balance: 'DEBIT', parent_code: '6-0000', division: 'OPERATIONS', requires_bu: false, level: 3, balance: 0 },
+  { code: '7-1100', name: 'Rugi Selisih Kurs', category: 'EXPENSE', normal_balance: 'DEBIT', parent_code: '6-0000', division: 'FINANCE', requires_bu: false, level: 3, balance: 0 },
+  { code: '5-1900', name: 'Selisih Persediaan (Penyesuaian Stok)', category: 'COGS', normal_balance: 'DEBIT', parent_code: '5-0000', division: 'SUPPLY_CHAIN', requires_bu: false, level: 2, balance: 0 },
+  { code: '8-1100', name: 'Laba Selisih Kurs', category: 'REVENUE', normal_balance: 'CREDIT', parent_code: '4-0000', division: 'FINANCE', requires_bu: false, level: 3, balance: 0 },
+];
+
+export const ensureSystemAccounts = (coa: ChartOfAccount[]) => {
+  const missing = SYSTEM_ACCOUNTS.filter((extra) => !coa.some((acc) => acc.code === extra.code));
+  return missing.length ? [...coa, ...missing] : coa;
+};
+
+// Apply posted lines to account balances in each account's normal direction.
+export const applyLinesToCoa = (coa: ChartOfAccount[], lines: PostLine[]) =>
+  coa.map((acc) => {
+    const matched = lines.filter((line) => line.account_code === acc.code);
+    if (matched.length === 0) return acc;
+    const change = matched.reduce((sum, line) => sum + (acc.normal_balance === 'DEBIT' ? (line.debit || 0) - (line.credit || 0) : (line.credit || 0) - (line.debit || 0)), 0);
+    return { ...acc, balance: Math.round((acc.balance + change) * 100) / 100 };
+  });
+
+// Sequential document numbers (PREFIX-0001) that never repeat, even for several posts in one click.
+const issuedNumbers = new Set<string>();
+export const nextDocNumber = (prefix: string, existing: string[]) => {
+  let n = existing.filter((num) => num.startsWith(`${prefix}-`)).length + 1;
+  let candidate = `${prefix}-${String(n).padStart(4, '0')}`;
+  while (issuedNumbers.has(candidate) || existing.includes(candidate)) {
+    n += 1;
+    candidate = `${prefix}-${String(n).padStart(4, '0')}`;
+  }
+  issuedNumbers.add(candidate);
+  return candidate;
+};
+
+const CASH_ACCOUNT = /^1-1[12]/;
+
+export const roundMoney = (value: number) => Math.round(value * 100) / 100;
+// Amounts under one cent count as settled.
+const settle = (value: number) => (value < 0.01 ? 0 : roundMoney(value));
+
+// Subtotal, VAT at the company's rate, and revenue split by business line.
+export const priceLines = (items: { qty: number; unit_price: number; bu: BusinessUnit }[], taxRatePct: number) => {
+  if (items.length === 0) throw new Error('Minimal satu baris barang atau jasa.');
+  items.forEach((it) => {
+    if (!(it.qty > 0) || !(it.unit_price >= 0)) throw new Error('Kuantitas harus lebih dari nol dan harga tidak boleh negatif.');
+  });
+  const revenueByAccount: Record<string, number> = {};
+  items.forEach((it) => {
+    const account = it.bu === 'SERVICE' ? '4-2000' : '4-1000';
+    revenueByAccount[account] = roundMoney((revenueByAccount[account] || 0) + it.qty * it.unit_price);
+  });
+  const subtotal = roundMoney(Object.values(revenueByAccount).reduce((sum, v) => sum + v, 0));
+  const rate = Number.isFinite(taxRatePct) && taxRatePct >= 0 ? taxRatePct : 0;
+  const tax = roundMoney(subtotal * rate / 100);
+  return { subtotal, tax, total: roundMoney(subtotal + tax), revenueByAccount };
+};
+
+// Why a settlement (payment, receipt) is not allowed, or null when it is.
+export const checkSettlement = (amount: number, due: number, accountCode: string) => {
+  if (!Number.isFinite(amount) || amount <= 0) return 'Nominal pembayaran harus lebih dari nol.';
+  if (amount > due + 0.01) return `Nominal melebihi sisa tagihan (${due.toLocaleString('id-ID')}).`;
+  if (!CASH_ACCOUNT.test(accountCode)) return 'Pilih akun kas atau bank.';
+  return null;
+};
+
+// Cost of goods sold for stocked items at their recorded purchase cost (perpetual system, PSAK 14).
+// shortcut: uses the product's purchase_price as unit cost; switch to moving average once purchase receipts are posted.
+export const costOfSale = (items: { sku: string; qty: number }[], products: CatalogProduct[]) =>
+  roundMoney(items.reduce((sum, it) => {
+    const product = products.find((p) => p.sku.trim().toUpperCase() === (it.sku || '').trim().toUpperCase());
+    if (!product || product.item_type === 'SERVICE') return sum;
+    return sum + it.qty * (Number(product.purchase_price) || 0);
+  }, 0));
+
+let idCounter = 0;
+const uid = (prefix: string) => `${prefix}-${Date.now()}-${(idCounter += 1)}`;
+
 
 export function useIdurarErp() {
   // Auto-Save Status Tracking
@@ -930,7 +1083,7 @@ export function useIdurarErp() {
   }, [invoices, quotes]);
 
   // Aging Calculations for AR & AP
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const reportDate = agingReportDate(activePeriod, today);
 
   const agingAR = useMemo(() => calculateAging(invoices, reportDate), [invoices, reportDate]);
@@ -940,16 +1093,20 @@ export function useIdurarErp() {
   const createJournalEntry = (
     date: string,
     description: string,
-    lines: { account_code: string; debit: number; credit: number; bu_code?: BusinessUnit; memo?: string }[],
+    rawLines: { account_code: string; debit: number; credit: number; bu_code?: BusinessUnit; memo?: string }[],
     sourceType: JournalEntry['source_type'] = 'GENERAL',
     sourceRef?: string,
     isRecurring = false
   ) => {
-    const { totalDebit, totalCredit, period: assignedPeriod } = validateJournalPost(date, lines, periods);
+    const lines = rawLines
+      .map((l) => ({ ...l, debit: Number(l.debit) || 0, credit: Number(l.credit) || 0 }))
+      .filter((l) => l.debit !== 0 || l.credit !== 0);
+    const bookCoa = ensureSystemAccounts(coa);
+    const { totalDebit, totalCredit, period: assignedPeriod } = validateJournalPost(date, lines, periods, bookCoa);
 
-    const journalNum = `JV-${date.slice(0, 7).replace('-', '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const journalNum = nextDocNumber(`JV-${date.slice(0, 7).replace('-', '')}`, journals.map((j) => j.journal_number));
     const newEntry: JournalEntry = {
-      id: `j-${Date.now()}`,
+      id: uid('j'),
       journal_number: journalNum,
       date,
       period_id: assignedPeriod.id,
@@ -962,15 +1119,15 @@ export function useIdurarErp() {
       is_reversed: false,
       is_recurring: isRecurring,
       created_at: new Date().toISOString(),
-      lines: lines.map((l, idx) => {
-        const found = coa.find((c) => c.code === l.account_code);
+      lines: lines.map((l) => {
+        const found = bookCoa.find((c) => c.code === l.account_code);
         return {
-          id: `jl-${Date.now()}-${idx}`,
+          id: uid('jl'),
           account_code: l.account_code,
           account_name: found ? found.name : 'Unknown Account',
           bu_code: l.bu_code || (found?.requires_bu ? 'COMMON' : undefined),
-          debit: l.debit || 0,
-          credit: l.credit || 0,
+          debit: l.debit,
+          credit: l.credit,
           memo: l.memo,
         };
       }),
@@ -978,52 +1135,29 @@ export function useIdurarErp() {
 
     setJournals((prev) => [newEntry, ...prev]);
     pushAudit('CREATE', 'Jurnal umum', `${journalNum} · ${description}`);
+    setCoa((prevCoa) => applyLinesToCoa(ensureSystemAccounts(prevCoa), lines));
 
-    // Update CoA balances in memory
-    setCoa((prevCoa) => {
-      const extras = [
-        { code: '6-5100', name: 'Beban Penyusutan', category: 'EXPENSE' as const, normal_balance: 'DEBIT' as const, parent_code: '6-0000', division: 'OPERATIONS' },
-        { code: '6-5200', name: 'Rugi Pelepasan Aset', category: 'EXPENSE' as const, normal_balance: 'DEBIT' as const, parent_code: '6-0000', division: 'OPERATIONS' },
-        { code: '7-1100', name: 'Rugi Selisih Kurs', category: 'EXPENSE' as const, normal_balance: 'DEBIT' as const, parent_code: '6-0000', division: 'FINANCE' },
-        { code: '8-1100', name: 'Laba Selisih Kurs', category: 'REVENUE' as const, normal_balance: 'CREDIT' as const, parent_code: '4-0000', division: 'FINANCE' },
-      ];
-      let next = [...prevCoa];
-      extras.forEach((extra) => {
-        if (!next.some((acc) => acc.code === extra.code)) {
-          next.push({ ...extra, requires_bu: false, level: 3, balance: 0 });
-        }
-      });
-      return next.map((acc) => {
-        const matched = lines.filter((line) => line.account_code === acc.code);
-        if (matched.length === 0) return acc;
-        const change = matched.reduce((sum, line) => sum + (acc.normal_balance === 'DEBIT' ? (line.debit || 0) - (line.credit || 0) : (line.credit || 0) - (line.debit || 0)), 0);
-        return { ...acc, balance: acc.balance + change };
-      });
-    });
-
-    // Cross-module integration: Auto-sync cash and bank mutations
-    const cashLines = lines.filter((l) => l.account_code === '1-1100' || l.account_code === '1-1200');
-    if (cashLines.length > 0) {
-      cashLines.forEach((cl, cIdx) => {
-        if (cl.debit > 0 || cl.credit > 0) {
-          const isDebit = cl.debit > 0;
-          const foundAcc = coa.find((c) => c.code === cl.account_code);
-          const cbTx: CashBankTransaction = {
-            id: `cb-auto-${Date.now()}-${cIdx}`,
-            tx_number: `CBV-${date.replace(/-/g, '').slice(0, 6)}-${Math.floor(100 + Math.random() * 900)}`,
-            account_code: cl.account_code,
-            account_name: foundAcc ? foundAcc.name : 'Kas & Bank',
-            date,
-            type: isDebit ? 'IN' : 'OUT',
-            category: isDebit ? 'BILL_RECEIVE' : 'OPERATIONAL',
-            amount: isDebit ? cl.debit : cl.credit,
-            reference: journalNum,
-            description: `${description} (${cl.memo || (isDebit ? 'Penerimaan Kas' : 'Pengeluaran Kas')})`,
-            is_reconciled: false,
-            division: 'COMMERCIAL',
-          };
-          setCashBankTxs((prev) => [cbTx, ...prev]);
-        }
+    // Manual and automatic GL postings that touch cash/bank appear in the cash book.
+    // Sales, purchase, and cash-bank flows write their own cash-book row, so they are skipped here.
+    if (sourceType === 'GENERAL' || sourceType === 'DEPRECIATION' || sourceType === 'REVERSAL') {
+      lines.filter((l) => CASH_ACCOUNT.test(l.account_code)).forEach((cl) => {
+        const isDebit = cl.debit > 0;
+        const foundAcc = bookCoa.find((c) => c.code === cl.account_code);
+        const cbTx: CashBankTransaction = {
+          id: uid('cb-auto'),
+          tx_number: journalNum,
+          account_code: cl.account_code,
+          account_name: foundAcc ? foundAcc.name : 'Kas & Bank',
+          date,
+          type: isDebit ? 'IN' : 'OUT',
+          category: isDebit ? 'BILL_RECEIVE' : 'OPERATIONAL',
+          amount: isDebit ? cl.debit : cl.credit,
+          reference: journalNum,
+          description: `${description} (${cl.memo || (isDebit ? 'Penerimaan Kas' : 'Pengeluaran Kas')})`,
+          is_reconciled: false,
+          division: 'COMMERCIAL',
+        };
+        setCashBankTxs((prev) => [cbTx, ...prev]);
       });
     }
 
@@ -1039,15 +1173,19 @@ export function useIdurarErp() {
     const bill = purchaseInvoices.find((item) => item.id === billId);
     if (!bill) return { ok: false, error: 'Tagihan pemasok tidak ditemukan.' };
     if (amount <= 0 || amount > bill.due_amount + 0.01) return { ok: false, error: 'Nilai nota melebihi sisa utang.' };
-    const date = new Date().toISOString().slice(0, 10);
-    createJournalEntry(date, `Nota debit utang ${bill.number}: ${reason}`, [
-      { account_code: '2-1100', debit: amount, credit: 0 },
-      { account_code: '1-1400', debit: 0, credit: amount },
-    ], 'PURCHASE', bill.number);
+    const date = todayIso();
+    try {
+      createJournalEntry(date, `Nota debit utang ${bill.number}: ${reason}`, [
+        { account_code: '2-1100', debit: amount, credit: 0 },
+        { account_code: '1-1400', debit: 0, credit: amount },
+      ], 'PURCHASE', bill.number);
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
     setPurchaseInvoices((prev) => prev.map((item) => {
       if (item.id !== billId) return item;
-      const due = Math.max(0, item.due_amount - amount);
-      return { ...item, due_amount: due, total: Math.max(due, item.paid_amount), status: due === 0 ? 'PAID' as const : item.status };
+      const due = settle(item.due_amount - amount);
+      return { ...item, due_amount: due, status: due === 0 ? 'PAID' as const : 'PARTIALLY' as const };
     }));
     pushAudit('CREATE', 'Nota debit utang', `${bill.number} · ${amount}`);
     return { ok: true };
@@ -1057,15 +1195,23 @@ export function useIdurarErp() {
     const invoice = invoices.find((item) => item.id === invoiceId);
     if (!invoice) return { ok: false, error: 'Faktur penjualan tidak ditemukan.' };
     if (amount <= 0 || amount > invoice.due_amount + 0.01) return { ok: false, error: 'Nilai nota melebihi sisa piutang.' };
-    const date = new Date().toISOString().slice(0, 10);
-    createJournalEntry(date, `Nota kredit piutang ${invoice.number}: ${reason}`, [
-      { account_code: '4-1000', debit: amount, credit: 0 },
-      { account_code: '1-1300', debit: 0, credit: amount },
-    ], 'SALES', invoice.number);
+    const date = todayIso();
+    // Reverse revenue and output VAT in the invoice's own proportion (PSAK 72 / UU PPN retur).
+    const taxPart = invoice.total > 0 ? Math.round((amount * invoice.tax / invoice.total) * 100) / 100 : 0;
+    const revenueAccount = invoice.items.every((it) => it.bu === 'SERVICE') ? '4-2000' : '4-1000';
+    try {
+      createJournalEntry(date, `Nota kredit piutang ${invoice.number}: ${reason}`, [
+        { account_code: revenueAccount, debit: amount - taxPart, credit: 0 },
+        { account_code: '2-1300', debit: taxPart, credit: 0 },
+        { account_code: '1-1300', debit: 0, credit: amount },
+      ], 'SALES', invoice.number);
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
     setInvoices((prev) => prev.map((item) => {
       if (item.id !== invoiceId) return item;
-      const due = Math.max(0, item.due_amount - amount);
-      return { ...item, due_amount: due, status: due === 0 ? 'PAID' as const : item.status };
+      const due = settle(item.due_amount - amount);
+      return { ...item, due_amount: due, status: due === 0 ? 'PAID' as const : 'PARTIALLY' as const };
     }));
     pushAudit('CREATE', 'Nota kredit piutang', `${invoice.number} · ${amount}`);
     return { ok: true };
@@ -1103,6 +1249,12 @@ export function useIdurarErp() {
   const runDepreciation = (assetId: string, date: string) => {
     const asset = fixedAssets.find((item) => item.id === assetId);
     if (!asset || asset.status !== 'ACTIVE') return { ok: false, error: 'Aset aktif tidak ditemukan.' };
+    if (date < asset.acquired_date) return { ok: false, error: 'Tanggal penyusutan sebelum tanggal perolehan aset.' };
+    // One monthly charge per asset (PSAK 16): a second run in the same month would double the expense.
+    const month = date.slice(0, 7);
+    if (journals.some((j) => j.source_type === 'DEPRECIATION' && j.source_ref === asset.code && j.date.slice(0, 7) === month && j.description.startsWith('Penyusutan'))) {
+      return { ok: false, error: `Penyusutan ${asset.code} untuk bulan ${month} sudah dibukukan.` };
+    }
     const straight = (asset.cost - asset.salvage) / Math.max(1, asset.usefulLifeMonths);
     const declining = (asset.cost - asset.accum_depreciation) * (2 / Math.max(1, asset.usefulLifeMonths));
     const room = Math.max(0, asset.cost - asset.salvage - asset.accum_depreciation);
@@ -1158,13 +1310,11 @@ export function useIdurarErp() {
     items: { name: string; sku: string; qty: number; unit_price: number; bu: BusinessUnit }[];
     notes?: string;
   }) => {
-    const subtotal = payload.items.reduce((s, it) => s + it.qty * it.unit_price, 0);
-    const tax = subtotal * 0.11; // 11% PPN
-    const total = subtotal + tax;
-
-    const soNumber = `SO-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+    if (!payload.customer_id) throw new Error('Pelanggan wajib dipilih.');
+    const { subtotal, tax, total } = priceLines(payload.items, businessPrefs.taxRate);
+    const soNumber = nextDocNumber(`SO-${payload.order_date.slice(0, 4)}`, salesOrders.map((so) => so.order_number));
     const newSO: SalesOrder = {
-      id: `so-${Date.now()}`,
+      id: uid('so'),
       order_number: soNumber,
       customer_id: payload.customer_id,
       customer_name: payload.customer_name,
@@ -1201,7 +1351,7 @@ export function useIdurarErp() {
         if (so.id !== orderId) return so;
         let deliveredSum = 0;
         const updatedItems = so.items.map((it) => {
-          const newlyDelivered = deliveredQtyMap[it.id] || 0;
+          const newlyDelivered = Math.max(0, Number(deliveredQtyMap[it.id]) || 0);
           const totalDelivered = Math.min(it.qty, it.delivered_qty + newlyDelivered);
           deliveredSum += totalDelivered * it.unit_price;
           return {
@@ -1232,15 +1382,33 @@ export function useIdurarErp() {
     items: { name: string; sku: string; qty: number; unit_price: number; bu: BusinessUnit }[];
     notes?: string;
   }) => {
-    const subtotal = payload.items.reduce((s, it) => s + it.qty * it.unit_price, 0);
-    const tax = subtotal * 0.11;
-    const total = subtotal + tax;
+    if (!payload.client_id) throw new Error('Pelanggan wajib dipilih.');
+    if (payload.due_date < payload.date) throw new Error('Jatuh tempo tidak boleh sebelum tanggal faktur.');
+    const { subtotal, tax, total, revenueByAccount } = priceLines(payload.items, businessPrefs.taxRate);
+    const cost = costOfSale(payload.items, products);
 
     const partner = partners.find((p) => p.id === payload.client_id);
     const resolvedClientName = payload.client_name || partner?.name || 'Pelanggan Enterprise';
-    const invNum = `INV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+    const invNum = nextDocNumber(`${businessPrefs.invoicePrefix || 'INV'}-${payload.date.slice(0, 4)}`, invoices.map((i) => i.number));
+
+    // Post first: a closed period or a bad line rejects the invoice before anything is saved.
+    // Dr Piutang, Cr Pendapatan (material 4-1000 / jasa 4-2000), Cr PPN Keluaran.
+    createJournalEntry(payload.date, `Faktur Penjualan: ${invNum} - ${resolvedClientName}`, [
+      { account_code: '1-1300', debit: total, credit: 0 },
+      ...Object.entries(revenueByAccount).map(([account_code, amount]) => ({
+        account_code,
+        debit: 0,
+        credit: amount,
+        bu_code: (account_code === '4-2000' ? 'SERVICE' : 'MATERIAL') as BusinessUnit,
+      })),
+      { account_code: '2-1300', debit: 0, credit: tax },
+      // Goods leave stock: Dr HPP, Cr Persediaan.
+      { account_code: '5-1000', debit: cost, credit: 0, bu_code: 'MATERIAL' as BusinessUnit },
+      { account_code: '1-1400', debit: 0, credit: cost },
+    ], 'SALES', invNum);
+
     const newInvoice: SalesInvoice = {
-      id: `inv-${Date.now()}`,
+      id: uid('inv'),
       number: invNum,
       so_ref: payload.so_ref,
       client_id: payload.client_id,
@@ -1257,7 +1425,7 @@ export function useIdurarErp() {
       items: payload.items.map((it, idx) => ({
         id: `inv-item-${idx}`,
         ...it,
-        total: it.qty * it.unit_price,
+        total: roundMoney(it.qty * it.unit_price),
       })),
       notes: payload.notes,
       created_at: new Date().toISOString(),
@@ -1265,103 +1433,85 @@ export function useIdurarErp() {
 
     setInvoices((prev) => [newInvoice, ...prev]);
     pushAudit('CREATE', 'Faktur penjualan', invNum);
-
-    // Auto-journal to GL: Debit Piutang Usaha, Credit Pendapatan & Hutang PPN
-    createJournalEntry(payload.date, `Faktur Penjualan: ${invNum} - ${resolvedClientName}`, [
-      { account_code: '1-1300', debit: total, credit: 0 },
-      { account_code: '4-1000', debit: 0, credit: subtotal, bu_code: 'MATERIAL' },
-      { account_code: '2-1300', debit: 0, credit: tax },
-    ], 'SALES', invNum);
-
     return newInvoice;
   };
 
-  const receiveInvoicePayment = (invoiceId: string, amount: number, accountCode = '1-1200', paymentDate = '2026-11-06') => {
-    setInvoices((prev) =>
-      prev.map((inv) => {
-        if (inv.id !== invoiceId) return inv;
-        const newPaid = inv.paid_amount + amount;
-        const newDue = Math.max(0, inv.total - newPaid);
-        const newStatus = newDue === 0 ? 'PAID' : 'PARTIALLY';
-
-        // Auto-journal payment: Debit Bank, Credit Piutang Usaha
-        createJournalEntry(paymentDate, `Penerimaan Pelunasan Faktur ${inv.number}`, [
-          { account_code: accountCode, debit: amount, credit: 0 },
-          { account_code: '1-1300', debit: 0, credit: amount },
-        ], 'SALES', inv.number);
-        pushAudit('UPDATE', 'Penerimaan piutang', `${inv.number} · ${amount}`);
-
-        // Record in Cash & Bank transactions
-        const foundAcc = coa.find((c) => c.code === accountCode);
-        const newCbTx: CashBankTransaction = {
-          id: `cb-${Date.now()}`,
-          tx_number: `RCV-${Date.now().toString().slice(-5)}`,
-          account_code: accountCode,
-          account_name: foundAcc?.name || 'Bank BCA Utama',
-          date: paymentDate,
-          type: 'IN',
-          category: 'BILL_RECEIVE',
-          amount,
-          partner_id: inv.client_id,
-          partner_name: inv.client_name,
-          reference: inv.number,
-          description: `Penerimaan pelunasan ${inv.number}`,
-          is_reconciled: false,
-        };
-        setCashBankTxs((cprev) => [newCbTx, ...cprev]);
-
-        return {
-          ...inv,
-          paid_amount: newPaid,
-          due_amount: newDue,
-          status: newStatus,
-        };
-      })
-    );
+  // Payments reduce what is still owed (after credit notes), never more than that.
+  const receiveInvoicePayment = (invoiceId: string, amount: number, accountCode = '1-1200', paymentDate = todayIso()): { ok: boolean; error?: string } => {
+    const inv = invoices.find((item) => item.id === invoiceId);
+    if (!inv) return { ok: false, error: 'Faktur tidak ditemukan.' };
+    const check = checkSettlement(amount, inv.due_amount, accountCode);
+    if (check) return { ok: false, error: check };
+    if (paymentDate < inv.date) return { ok: false, error: 'Tanggal pembayaran tidak boleh sebelum tanggal faktur.' };
+    try {
+      createJournalEntry(paymentDate, `Penerimaan Pelunasan Faktur ${inv.number}`, [
+        { account_code: accountCode, debit: amount, credit: 0 },
+        { account_code: '1-1300', debit: 0, credit: amount },
+      ], 'SALES', inv.number);
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    const newDue = settle(inv.due_amount - amount);
+    setInvoices((prev) => prev.map((item) => item.id === invoiceId
+      ? { ...item, paid_amount: roundMoney(item.paid_amount + amount), due_amount: newDue, status: newDue === 0 ? 'PAID' as const : 'PARTIALLY' as const }
+      : item));
+    const foundAcc = coa.find((c) => c.code === accountCode);
+    setCashBankTxs((prev) => [{
+      id: uid('cb'),
+      tx_number: nextDocNumber(`RCV-${paymentDate.slice(0, 7).replace('-', '')}`, prev.map((tx) => tx.tx_number)),
+      account_code: accountCode,
+      account_name: foundAcc?.name || 'Kas & Bank',
+      date: paymentDate,
+      type: 'IN',
+      category: 'BILL_RECEIVE',
+      amount,
+      partner_id: inv.client_id,
+      partner_name: inv.client_name,
+      reference: inv.number,
+      description: `Penerimaan pelunasan ${inv.number}`,
+      is_reconciled: false,
+    }, ...prev]);
+    pushAudit('UPDATE', 'Penerimaan piutang', `${inv.number} · ${amount}`);
+    return { ok: true };
   };
 
   // Point B: Pay Purchase Invoice
-  const payPurchaseInvoice = (billId: string, amount: number, accountCode = '1-1200', payDate = '2026-11-06') => {
-    setPurchaseInvoices((prev) =>
-      prev.map((bill) => {
-        if (bill.id !== billId) return bill;
-        const newPaid = bill.paid_amount + amount;
-        const newDue = Math.max(0, bill.total - newPaid);
-        const newStatus = newDue === 0 ? 'PAID' : 'PARTIALLY';
-
-        // Auto-journal: Debit Hutang Usaha, Credit Bank
-        createJournalEntry(payDate, `Pembayaran Tagihan Pemasok ${bill.number}`, [
-          { account_code: '2-1100', debit: amount, credit: 0 },
-          { account_code: accountCode, debit: 0, credit: amount },
-        ], 'PURCHASE', bill.number);
-        pushAudit('UPDATE', 'Pembayaran utang usaha', `${bill.number} · ${amount}`);
-
-        const foundAcc = coa.find((c) => c.code === accountCode);
-        const newCbTx: CashBankTransaction = {
-          id: `cb-${Date.now()}`,
-          tx_number: `PAY-${Date.now().toString().slice(-5)}`,
-          account_code: accountCode,
-          account_name: foundAcc?.name || 'Bank BCA Utama',
-          date: payDate,
-          type: 'OUT',
-          category: 'BILL_PAYMENT',
-          amount,
-          partner_id: bill.vendor_id,
-          partner_name: bill.vendor_name,
-          reference: bill.number,
-          description: `Pembayaran tagihan ${bill.number}`,
-          is_reconciled: false,
-        };
-        setCashBankTxs((cprev) => [newCbTx, ...cprev]);
-
-        return {
-          ...bill,
-          paid_amount: newPaid,
-          due_amount: newDue,
-          status: newStatus,
-        };
-      })
-    );
+  const payPurchaseInvoice = (billId: string, amount: number, accountCode = '1-1200', payDate = todayIso()): { ok: boolean; error?: string } => {
+    const bill = purchaseInvoices.find((item) => item.id === billId);
+    if (!bill) return { ok: false, error: 'Tagihan tidak ditemukan.' };
+    const check = checkSettlement(amount, bill.due_amount, accountCode);
+    if (check) return { ok: false, error: check };
+    if (payDate < bill.date) return { ok: false, error: 'Tanggal pembayaran tidak boleh sebelum tanggal tagihan.' };
+    try {
+      createJournalEntry(payDate, `Pembayaran Tagihan Pemasok ${bill.number}`, [
+        { account_code: '2-1100', debit: amount, credit: 0 },
+        { account_code: accountCode, debit: 0, credit: amount },
+      ], 'PURCHASE', bill.number);
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    const newDue = settle(bill.due_amount - amount);
+    setPurchaseInvoices((prev) => prev.map((item) => item.id === billId
+      ? { ...item, paid_amount: roundMoney(item.paid_amount + amount), due_amount: newDue, status: newDue === 0 ? 'PAID' as const : 'PARTIALLY' as const }
+      : item));
+    const foundAcc = coa.find((c) => c.code === accountCode);
+    setCashBankTxs((prev) => [{
+      id: uid('cb'),
+      tx_number: nextDocNumber(`PAY-${payDate.slice(0, 7).replace('-', '')}`, prev.map((tx) => tx.tx_number)),
+      account_code: accountCode,
+      account_name: foundAcc?.name || 'Kas & Bank',
+      date: payDate,
+      type: 'OUT',
+      category: 'BILL_PAYMENT',
+      amount,
+      partner_id: bill.vendor_id,
+      partner_name: bill.vendor_name,
+      reference: bill.number,
+      description: `Pembayaran tagihan ${bill.number}`,
+      is_reconciled: false,
+    }, ...prev]);
+    pushAudit('UPDATE', 'Pembayaran utang usaha', `${bill.number} · ${amount}`);
+    return { ok: true };
   };
 
   // Point E: Cash & Bank Actions
@@ -1377,11 +1527,26 @@ export function useIdurarErp() {
     description: string;
     bu_code?: BusinessUnit;
   }) => {
+    if (!CASH_ACCOUNT.test(payload.account_code)) throw new Error('Pilih akun kas atau bank.');
+    if (!(payload.amount > 0)) throw new Error('Nominal harus lebih dari nol.');
+    if (payload.offset_account_code === payload.account_code) throw new Error('Akun lawan tidak boleh sama dengan akun kas/bank.');
     const acc = coa.find((c) => c.code === payload.account_code);
-    const txNum = `CB-${Date.now().toString().slice(-6)}`;
+    const txNum = nextDocNumber(`CB-${payload.date.slice(0, 7).replace('-', '')}`, cashBankTxs.map((tx) => tx.tx_number));
+
+    // Journal first: if the period is closed nothing is written to the cash book.
+    const lines = payload.type === 'OUT'
+      ? [
+          { account_code: payload.offset_account_code, debit: payload.amount, credit: 0, bu_code: payload.bu_code || 'COMMON' as BusinessUnit },
+          { account_code: payload.account_code, debit: 0, credit: payload.amount },
+        ]
+      : [
+          { account_code: payload.account_code, debit: payload.amount, credit: 0 },
+          { account_code: payload.offset_account_code, debit: 0, credit: payload.amount, bu_code: payload.bu_code || 'COMMON' as BusinessUnit },
+        ];
+    createJournalEntry(payload.date, `${txNum}: ${payload.description}`, lines, 'CASH_BANK', txNum);
 
     const newTx: CashBankTransaction = {
-      id: `cb-${Date.now()}`,
+      id: uid('cb'),
       tx_number: txNum,
       account_code: payload.account_code,
       account_name: acc?.name || 'Kas / Bank',
@@ -1394,23 +1559,8 @@ export function useIdurarErp() {
       description: payload.description,
       is_reconciled: false,
     };
-
     setCashBankTxs((prev) => [newTx, ...prev]);
     pushAudit('CREATE', 'Kas dan bank', txNum);
-
-    // Balanced Journal
-    if (payload.type === 'OUT') {
-      createJournalEntry(payload.date, `${txNum}: ${payload.description}`, [
-        { account_code: payload.offset_account_code, debit: payload.amount, credit: 0, bu_code: payload.bu_code || 'COMMON' },
-        { account_code: payload.account_code, debit: 0, credit: payload.amount },
-      ], 'CASH_BANK', txNum);
-    } else {
-      createJournalEntry(payload.date, `${txNum}: ${payload.description}`, [
-        { account_code: payload.account_code, debit: payload.amount, credit: 0 },
-        { account_code: payload.offset_account_code, debit: 0, credit: payload.amount, bu_code: payload.bu_code || 'COMMON' },
-      ], 'CASH_BANK', txNum);
-    }
-
     return newTx;
   };
 
@@ -1489,7 +1639,7 @@ export function useIdurarErp() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `HYBRID_ERP_${CURRENT_COMPANY.id}_${new Date().toISOString().slice(0, 10)}.sql`;
+    a.download = `HYBRID_ERP_${CURRENT_COMPANY.id}_${todayIso()}.sql`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1530,7 +1680,7 @@ export function useIdurarErp() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `HYBRID_ERP_BACKUP_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `HYBRID_ERP_BACKUP_${todayIso()}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1640,12 +1790,25 @@ export function useIdurarErp() {
     if (product.item_type === 'SERVICE') return { ok: false, error: 'Jasa tidak memiliki stok.' };
     if (!reason.trim()) return { ok: false, error: 'Alasan penyesuaian wajib diisi.' };
     if (!Number.isFinite(qtyDelta) || qtyDelta === 0) return { ok: false, error: 'Jumlah penyesuaian tidak boleh nol.' };
+    const date = todayIso();
+    // Value the quantity change at cost: Dr/Cr Persediaan against Selisih Persediaan.
+    const value = roundMoney(Math.abs(qtyDelta) * (Number(product.purchase_price) || 0));
+    if (value > 0) {
+      try {
+        createJournalEntry(date, `Penyesuaian stok ${product.sku}: ${reason.trim()}`, qtyDelta > 0
+          ? [{ account_code: '1-1400', debit: value, credit: 0 }, { account_code: '5-1900', debit: 0, credit: value }]
+          : [{ account_code: '5-1900', debit: value, credit: 0 }, { account_code: '1-1400', debit: 0, credit: value }],
+        'GENERAL', product.sku);
+      } catch (err) {
+        return { ok: false, error: (err as Error).message };
+      }
+    }
     const row: StockAdjustment = {
-      id: `adj-${Date.now()}`,
+      id: uid('adj'),
       sku: product.sku,
       qty_delta: qtyDelta,
       reason: reason.trim(),
-      date: new Date().toISOString().slice(0, 10),
+      date,
       created_at: new Date().toISOString(),
     };
     setStockAdjustments((prev) => [row, ...prev]);

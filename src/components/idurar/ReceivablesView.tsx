@@ -19,6 +19,7 @@ import { SalesInvoice, Partner, AgingBucket, BusinessUnit, FxOpenItem } from '..
 import { ExportDropdown } from '../hybrid/ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { todayIso } from '../../utils/dateUtils';
 
 interface ReceivablesViewProps {
   activeSubmenu?: string;
@@ -35,7 +36,7 @@ interface ReceivablesViewProps {
     items: { name: string; sku: string; qty: number; unit_price: number; bu: BusinessUnit }[];
     notes?: string;
   }) => void;
-  onReceivePayment: (invoiceId: string, amount: number, paymentAccount: string, paymentDate?: string) => void;
+  onReceivePayment: (invoiceId: string, amount: number, paymentAccount: string, paymentDate?: string) => { ok: boolean; error?: string };
   fxItems?: FxOpenItem[];
   onPostCreditNote?: (invoiceId: string, amount: number, reason: string) => { ok: boolean; error?: string };
   onRevalueFx?: (side: 'AP' | 'AR', rate: number, date: string) => { ok: boolean; error?: string };
@@ -60,15 +61,15 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   const [paymentModalInvoice, setPaymentModalInvoice] = useState<SalesInvoice | null>(null);
   const [payAmount, setPayAmount] = useState<number>(0);
   const [payAccount, setPayAccount] = useState<string>('1-1200');
-  const [payDate, setPayDate] = useState('2026-11-06');
+  const [payDate, setPayDate] = useState(() => todayIso());
   const [selectedClientForStatement, setSelectedClientForStatement] = useState<string>(
     partners.find((p) => p.type === 'CUSTOMER')?.id || 'p-1'
   );
 
   // New Invoice Form State
   const [clientId, setClientId] = useState<string>(partners[0]?.id || '');
-  const [invDate, setInvDate] = useState('2026-11-03');
-  const [invDueDate, setInvDueDate] = useState('2026-11-17');
+  const [invDate, setInvDate] = useState(() => todayIso());
+  const [invDueDate, setInvDueDate] = useState(() => todayIso(30));
   const [invItems, setInvItems] = useState([
     { name: 'Paket Termite Elimination Treatment', sku: 'SRV-TERM-01', qty: 1, unit_price: 2500000, bu: 'SERVICE' as BusinessUnit },
   ]);
@@ -99,6 +100,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
 
   const [fxRate, setFxRate] = useState(16150);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const forexReceivables = fxItems.filter((item) => item.side === 'AR').map((item) => ({
     id: item.id,
     invoice_no: item.number,
@@ -128,28 +130,38 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   }, [invoices, search, filterStatus, activeSubmenu]);
 
   const handleOpenReceive = (inv: SalesInvoice) => {
+    setFormError(null);
     setPaymentModalInvoice(inv);
     setPayAmount(inv.due_amount);
   };
 
   const handleConfirmReceive = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!paymentModalInvoice || payAmount <= 0) return;
-    onReceivePayment(paymentModalInvoice.id, payAmount, payAccount, payDate);
+    if (!paymentModalInvoice) return;
+    const result = onReceivePayment(paymentModalInvoice.id, payAmount, payAccount, payDate);
+    if (!result.ok) {
+      setFormError(result.error || 'Pembayaran gagal dicatat.');
+      return;
+    }
     setPaymentModalInvoice(null);
   };
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const partner = partners.find((p) => p.id === clientId);
-    onCreateInvoice({
-      client_id: clientId,
-      client_name: partner?.name || 'Pelanggan Enterprise',
-      date: invDate,
-      due_date: invDueDate,
-      items: invItems,
-      notes: 'Faktur Penjualan diterbitkan via HYBRID ERP.',
-    });
+    try {
+      onCreateInvoice({
+        client_id: clientId,
+        client_name: partner?.name || 'Pelanggan Enterprise',
+        date: invDate,
+        due_date: invDueDate,
+        items: invItems,
+        notes: 'Faktur Penjualan diterbitkan via HYBRID ERP.',
+      });
+    } catch (err) {
+      setFormError((err as Error).message);
+      return;
+    }
     setShowAddModal(false);
   };
 
@@ -204,7 +216,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
           />
 
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => { setFormError(null); setShowAddModal(true); }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -618,6 +630,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
             </p>
 
             <form onSubmit={handleConfirmReceive} className="mt-4 space-y-4">
+              {formError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{formError}</p>}
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">
                   Akun Rekening Kas/Bank Tujuan
@@ -681,6 +694,7 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
             </p>
 
             <form onSubmit={handleCreateSubmit} className="mt-4 space-y-4">
+              {formError && <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{formError}</p>}
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">
                   Pilih Pelanggan / Klien

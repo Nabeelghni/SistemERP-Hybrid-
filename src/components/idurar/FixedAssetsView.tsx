@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FixedAsset } from '../../types/idurarErp';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
+import { todayIso } from '../../utils/dateUtils';
 
 interface FixedAssetsViewProps {
   assets: FixedAsset[];
@@ -14,7 +15,7 @@ const money = (symbol: string, value: number) => formatMoneyRealtime(value, symb
 
 export const FixedAssetsView: React.FC<FixedAssetsViewProps> = ({ assets, currencySymbol, onDepreciate, onWriteOff, onAdd }) => {
   const [message, setMessage] = useState<string | null>(null);
-  const [date, setDate] = useState('2026-11-30');
+  const [date, setDate] = useState(() => todayIso());
   const [draft, setDraft] = useState({
     code: 'FA-BARU-01',
     name: '',
