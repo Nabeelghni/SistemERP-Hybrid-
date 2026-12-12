@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { usePageEntrance, useMicroInteractions } from './motion/useErpMotion';
 import { useIdurarErp, agingReportDate } from './store/hybridErpStore';
 import { todayIso } from './utils/dateUtils';
 import { displaySymbol, setDisplayRate, useForexExchangeRates } from './utils/currencyUtils';
@@ -304,6 +305,11 @@ export default function App() {
   };
 
   // If user is not authenticated, render Login Gate
+  const shellRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  usePageEntrance(mainRef, `${isAuthenticated}:${activeModule}:${activeSubmenu}`);
+  useMicroInteractions(shellRef, String(isAuthenticated));
+
   if (!isAuthenticated) {
     return (
       <LoginView
@@ -316,7 +322,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-apple-canvas text-slate-900 font-sans antialiased selection:bg-emerald-600 selection:text-white flex flex-row relative overflow-x-hidden">
+    <div ref={shellRef} className="min-h-screen bg-apple-canvas text-slate-900 font-sans antialiased selection:bg-emerald-600 selection:text-white flex flex-row relative overflow-x-hidden">
       
       {/* Dynamic Ambient Background Blooming Gradients strictly matched to Apple Liquid Glass */}
       <div className="fixed -top-24 right-[10%] w-[580px] h-[580px] bg-gradient-to-br from-emerald-200/40 via-teal-200/35 to-sky-200/25 rounded-full blur-[140px] pointer-events-none z-0 animate-pulse duration-1000" />
@@ -372,7 +378,7 @@ export default function App() {
         />
 
         {/* View Router */}
-        <main className="flex-1 min-w-0 overflow-x-hidden pb-16">
+        <main ref={mainRef} className="flex-1 min-w-0 overflow-x-hidden pb-16">
           {activeModule === 'dashboard' && <AppLauncher apps={visibleApps(allowedNav, packageIds)} onOpen={handleNavigate} />}
           {activeModule === 'dashboard' && (
             <ModernDashboard

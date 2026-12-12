@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useHeroReveal } from '../../motion/useErpMotion';
 import { ArrowRight, Lock, User } from 'lucide-react';
 import { passwordMatches } from '../../auth/password';
 
@@ -23,6 +24,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pressed, setPressed] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  useHeroReveal(formRef);
   const [typed, setTyped] = useState('');
   const line = 'Buku besar berpasangan, satu perusahaan.';
 
@@ -58,13 +61,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden px-4 font-sans">
+    <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden px-4 font-sans [perspective:1200px]">
       <div className="absolute inset-0 bg-[#07110d]" />
       <div className="absolute -top-24 left-1/4 w-[520px] h-[520px] rounded-full bg-emerald-400/30 blur-[120px]" />
       <div className="absolute bottom-0 right-0 w-[480px] h-[480px] rounded-full bg-teal-300/20 blur-[130px]" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.16),transparent_42%)]" />
 
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
         className="relative z-10 w-full max-w-md rounded-[32px] border border-white/30 bg-white/10 p-8 text-white shadow-[0_40px_120px_-30px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-2xl"
       >
