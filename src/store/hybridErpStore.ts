@@ -278,7 +278,8 @@ export const initialPurchaseRequisitions: PurchaseRequisition[] = [
     requester_name: 'Ahmad Faisal (Head of Ops)',
     department: 'OPERATIONS',
     date: '2026-11-01',
-    status: 'APPROVED',
+    status: 'PO_GENERATED',
+    po_ref: 'PO-2026-088',
     total: 8500000,
     justification: 'Stok insektisida premise kritis untuk jadwal treatment hotel minggu depan.',
     items: [
@@ -893,6 +894,17 @@ export const debitNoteLines = (bill: { total: number; tax: number; from_receipt?
   ].filter((l) => l.debit > 0 || l.credit > 0);
 };
 
+// Purchase requisition approval (Odoo-style double validation): above the company's approval limit
+// only an admin may decide.
+export const APPROVER_ROLES = ['admin', 'superadmin', 'developer'];
+export const prDecisionCheck = (pr: PurchaseRequisition | undefined, role: string, limit: number) => {
+  if (!pr) return 'Permintaan pembelian tidak ditemukan.';
+  if (pr.status !== 'SUBMITTED') return 'Hanya permintaan berstatus Diajukan yang bisa disetujui atau ditolak.';
+  if (pr.total > limit && !APPROVER_ROLES.includes(role))
+    return 'Nilai permintaan di atas batas persetujuan perusahaan. Keputusan harus diambil admin.';
+  return null;
+};
+
 // Reversal: same accounts, debit and credit swapped.
 export const reversalLines = (lines: { account_code: string; debit: number; credit: number; bu_code?: BusinessUnit; memo?: string }[]) =>
   lines.map((l) => ({ account_code: l.account_code, bu_code: l.bu_code, memo: l.memo, debit: l.credit, credit: l.debit }));
@@ -1256,15 +1268,6 @@ export function useIdurarErp() {
       expired: quotes.filter((q) => q.status === 'EXPIRED').length,
     };
 
-    const offersCount = {
-      draft: 1,
-      pending: 1,
-      sent: 0,
-      declined: 0,
-      accepted: 1,
-      expired: 0,
-    };
-
     return {
       invoicesThisMonth: totalInvoicesMonth,
       quotesThisMonth: totalQuotesMonth,
@@ -1272,11 +1275,6 @@ export function useIdurarErp() {
       dueBalance: dueBalance,
       invoicesCount,
       quotesCount,
-      offersCount,
-      customerStats: {
-        newCustomerPercentage: 5,
-        activeCustomerPercentage: 45.0,
-      },
     };
   }, [invoices, quotes]);
 
@@ -2030,8 +2028,10 @@ export function useIdurarErp() {
     justification?: string;
     items: { name: string; sku: string; qty: number; unit_price: number; bu: BusinessUnit }[];
   }) => {
-    const total = payload.items.reduce((acc, it) => acc + it.qty * it.unit_price, 0);
-    const prNum = `PR-2026-${Math.floor(100 + Math.random() * 900)}`;
+    if (!payload.requester_name.trim()) throw new Error('Nama pemohon wajib diisi.');
+    if (payload.items.some((it) => !(it.unit_price > 0))) throw new Error('Perkiraan harga satuan harus lebih dari nol.');
+    const { subtotal: total } = priceLines(payload.items, 0);
+    const prNum = nextDocNumber(`PR-${payload.date.slice(0, 4)}`, purchaseRequisitions.map((pr) => pr.pr_number));
     const newPr: PurchaseRequisition = {
       id: `pr-${Date.now()}`,
       pr_number: prNum,
@@ -2051,6 +2051,57 @@ export function useIdurarErp() {
     return newPr;
   };
 
+  const decidePurchaseRequisition = (prId: string, approve: boolean, note: string) => {
+    const pr = purchaseRequisitions.find((item) => item.id === prId);
+    const actor = actorRef.current;
+    const error = prDecisionCheck(pr, actor.role, businessPrefs.approvalLimit);
+    if (error || !pr) return { ok: false, error: error || 'Permintaan pembelian tidak ditemukan.' };
+    if (!approve && !note.trim()) return { ok: false, error: 'Alasan penolakan wajib diisi.' };
+    const status = approve ? 'APPROVED' as const : 'REJECTED' as const;
+    setPurchaseRequisitions((prev) => prev.map((item) => (item.id === prId
+      ? { ...item, status, decided_by: actor.name || actor.username, decision_note: note.trim() || undefined }
+      : item)));
+    pushAudit('UPDATE', 'Permintaan pembelian', `${pr.pr_number} · ${approve ? 'disetujui' : 'ditolak'}`);
+    return { ok: true };
+  };
+
+  // Approved requisition -> purchase order (Odoo: RFQ confirmed). Lines are copied with nothing received or billed yet.
+  const createPoFromRequisition = (prId: string, payload: { vendor_id: string; date: string; expected_date: string; withTax: boolean }) => {
+    const pr = purchaseRequisitions.find((item) => item.id === prId);
+    if (!pr) return { ok: false, error: 'Permintaan pembelian tidak ditemukan.' };
+    if (pr.status !== 'APPROVED') return { ok: false, error: 'Purchase order hanya dibuat dari permintaan yang sudah disetujui.' };
+    const vendor = partners.find((p) => p.id === payload.vendor_id && p.type === 'VENDOR');
+    if (!vendor) return { ok: false, error: 'Pemasok wajib dipilih.' };
+    if (!payload.date || !payload.expected_date || payload.expected_date < payload.date)
+      return { ok: false, error: 'Tanggal rencana terima tidak boleh sebelum tanggal PO.' };
+    let priced;
+    try {
+      priced = priceLines(pr.items, payload.withTax ? businessPrefs.taxRate : 0);
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+    const number = nextDocNumber(`PO-${payload.date.slice(0, 4)}`, purchaseOrders.map((po) => po.number));
+    const po: PurchaseOrder = {
+      id: uid('po'),
+      number,
+      pr_ref: pr.pr_number,
+      vendor_id: vendor.id,
+      vendor_name: vendor.name,
+      date: payload.date,
+      expected_date: payload.expected_date,
+      status: 'ORDERED',
+      subtotal: priced.subtotal,
+      tax: priced.tax,
+      total: priced.total,
+      received_status: 'PENDING',
+      items: pr.items.map((it) => ({ ...it, id: uid('poi'), total: roundMoney(it.qty * it.unit_price), received_qty: 0, billed_qty: 0 })),
+    };
+    setPurchaseOrders((prev) => [po, ...prev]);
+    setPurchaseRequisitions((prev) => prev.map((item) => (item.id === prId ? { ...item, status: 'PO_GENERATED' as const, po_ref: number } : item)));
+    pushAudit('CREATE', 'Purchase order', `${number} dari ${pr.pr_number}`);
+    return { ok: true, number };
+  };
+
   const createWorkOrder = (payload: {
     title: string;
     contractor_name: string;
@@ -2059,7 +2110,11 @@ export function useIdurarErp() {
     amount: number;
     description: string;
   }) => {
-    const woNum = `WO-2026-${Math.floor(100 + Math.random() * 900)}`;
+    if (!payload.title.trim()) throw new Error('Judul pekerjaan wajib diisi.');
+    if (!payload.contractor_name.trim()) throw new Error('Kontraktor wajib dipilih.');
+    if (!(payload.amount > 0)) throw new Error('Nilai kontrak harus lebih dari nol.');
+    if (payload.deadline < payload.date) throw new Error('Batas waktu tidak boleh sebelum tanggal mulai.');
+    const woNum = nextDocNumber(`WO-${payload.date.slice(0, 4)}`, workOrders.map((wo) => wo.wo_number));
     const newWo: WorkOrder = {
       id: `wo-${Date.now()}`,
       wo_number: woNum,
@@ -2450,6 +2505,8 @@ export function useIdurarErp() {
     cancelPurchaseBill,
     createCashBankTransaction,
     createPurchaseRequisition,
+    decidePurchaseRequisition,
+    createPoFromRequisition,
     createWorkOrder,
     saveProduct,
     setProductStatus,

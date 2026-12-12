@@ -131,6 +131,8 @@ export default function App() {
     reverseJournal,
     createCashBankTransaction,
     createPurchaseRequisition,
+    decidePurchaseRequisition,
+    createPoFromRequisition,
     createWorkOrder,
     downloadDatabaseSql,
     downloadJsonBackup,
@@ -492,6 +494,9 @@ export default function App() {
               onReceivePO={receivePurchaseOrder}
               onBillPO={billPurchaseOrder}
               purchaseInvoices={purchaseInvoices}
+              products={products}
+              onDecidePR={decidePurchaseRequisition}
+              onCreatePoFromPR={createPoFromRequisition}
             />
           )}
 

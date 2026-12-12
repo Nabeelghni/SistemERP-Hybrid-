@@ -208,6 +208,9 @@ export interface PurchaseRequisition {
   total: number;
   items: InvoiceItem[];
   justification?: string;
+  decided_by?: string; // who approved or rejected it
+  decision_note?: string; // rejection reason or approval note
+  po_ref?: string; // purchase order created from this requisition
 }
 
 export interface WorkOrder {
@@ -397,17 +400,5 @@ export interface DashboardStats {
     declined: number;
     accepted: number;
     expired: number;
-  };
-  offersCount: {
-    draft: number;
-    pending: number;
-    sent: number;
-    declined: number;
-    accepted: number;
-    expired: number;
-  };
-  customerStats: {
-    newCustomerPercentage: number;
-    activeCustomerPercentage: number;
   };
 }

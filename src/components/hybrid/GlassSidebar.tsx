@@ -142,6 +142,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
         { id: 'produk', submenu: 'produk-jasa', label: 'Services' },
         { id: 'produk', submenu: 'produk-stok', label: 'Inventory' },
         { id: 'sales', submenu: 'so-orders', label: 'Sales Orders' },
+        { id: 'procure', submenu: 'pr-requisition', label: 'Purchase Requests' },
         { id: 'procure', submenu: 'pr-orders', label: 'Purchase Orders' },
       ],
     },

@@ -325,3 +325,18 @@ test('Debit note: reduces the payable, reverses VAT in proportion and credits st
     { account_code: '6-1100', debit: 0, credit: 200_000 },
   ]);
 });
+
+import { prDecisionCheck } from '../src/store/hybridErpStore';
+
+test('Purchase request: only submitted requests are decided, and above the limit only an admin decides', () => {
+  const pr = { ...initialPurchaseRequisitionsForTest(), status: 'SUBMITTED' as const, total: 6_000_000 };
+  assert.match(prDecisionCheck(pr, 'staff', 5_000_000) || '', /batas persetujuan/);
+  assert.strictEqual(prDecisionCheck(pr, 'admin', 5_000_000), null);
+  assert.strictEqual(prDecisionCheck({ ...pr, total: 4_000_000 }, 'staff', 5_000_000), null);
+  assert.match(prDecisionCheck({ ...pr, status: 'APPROVED' }, 'admin', 5_000_000) || '', /Diajukan/);
+  assert.match(prDecisionCheck(undefined, 'admin', 5_000_000) || '', /tidak ditemukan/);
+});
+
+function initialPurchaseRequisitionsForTest() {
+  return { id: 'pr-x', pr_number: 'PR-2026-0001', requester_name: 'A', department: 'OPS', date: '2026-12-01', status: 'SUBMITTED' as const, total: 0, items: [] };
+}

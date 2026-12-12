@@ -97,7 +97,7 @@ export const HybridAssistantBot: React.FC<HybridAssistantBotProps> = ({
 3. **Akuntansi**: Setiap aksi transaksi otomatis menghasilkan jurnal penyeimbang Debit = Kredit di Buku Besar.`,
         actions: [
           { label: 'Buka Diagram Alur BPMN', module: 'guide', submenuId: 'guide-bpmn' },
-          { label: 'Buka Modul Procurement', module: 'procure', submenuId: 'pr-tracking' },
+          { label: 'Buka Modul Procurement', module: 'procure', submenuId: 'pr-requisition' },
         ],
       };
     }

@@ -167,6 +167,13 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   CLOSED: { label: 'Selesai', tone: 'bg-zinc-100 text-zinc-600' },
   ORDERED: { label: 'Dipesan', tone: 'bg-sky-50 text-sky-800' },
   RECEIVED: { label: 'Diterima', tone: 'bg-amber-50 text-amber-800' },
+  SUBMITTED: { label: 'Menunggu persetujuan', tone: 'bg-amber-50 text-amber-800' },
+  APPROVED: { label: 'Disetujui', tone: 'bg-sky-50 text-sky-800' },
+  REJECTED: { label: 'Ditolak', tone: 'bg-rose-50 text-rose-700' },
+  PO_GENERATED: { label: 'PO dibuat', tone: 'bg-emerald-50 text-emerald-700' },
+  PLANNED: { label: 'Direncanakan', tone: 'bg-zinc-100 text-zinc-600' },
+  IN_PROGRESS: { label: 'Berjalan', tone: 'bg-sky-50 text-sky-800' },
+  COMPLETED: { label: 'Selesai', tone: 'bg-emerald-50 text-emerald-700' },
 };
 
 export const statusLabel = (status: string) => STATUS[status]?.label || status;
