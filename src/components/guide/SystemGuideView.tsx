@@ -945,9 +945,9 @@ export const SystemGuideView: React.FC<{ activeSubmenu?: string; currencySymbol?
               {/* Arrow Start -> Node 1 */}
               <line x1="278" y1="90" x2="320" y2="90" stroke="#059669" strokeWidth="2" markerEnd="url(#bpmnArrow)" />
 
-              {/* Node 1: Input Transaksi / OCR */}
+              {/* Node 1: Input Transaksi */}
               <rect x="320" y="60" width="160" height="60" rx="10" fill="#ffffff" stroke="#059669" strokeWidth="2" />
-              <text x="400" y="85" textAnchor="middle" fill="#0f172a" fontSize="11" fontWeight="bold">Input Faktur / Nota OCR</text>
+              <text x="400" y="85" textAnchor="middle" fill="#0f172a" fontSize="11" fontWeight="bold">Input Faktur / Nota</text>
               <text x="400" y="103" textAnchor="middle" fill="#64748b" fontSize="9">Material / Kontrak Jasa</text>
 
               {/* Arrow Node 1 -> Node 2 (Down to Gudang) */}

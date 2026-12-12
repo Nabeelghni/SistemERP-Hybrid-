@@ -2309,6 +2309,10 @@ export function useIdurarErp() {
       budgets,
       products,
       stockAdjustments,
+      fixedAssets,
+      fxItems,
+      journalTemplates,
+      recurringJournals,
       glassStyle,
       fontSize,
       language,
@@ -2341,6 +2345,16 @@ export function useIdurarErp() {
       if (data.journals) setJournals(data.journals);
       if (data.cashBankTxs) setCashBankTxs(data.cashBankTxs);
       if (data.partners) setPartners(data.partners);
+      if (Array.isArray(data.periods)) setPeriods(data.periods);
+      if (Array.isArray(data.purchaseRequisitions)) setPurchaseRequisitions(data.purchaseRequisitions);
+      if (Array.isArray(data.workOrders)) setWorkOrders(data.workOrders);
+      if (Array.isArray(data.cashAdvances)) setCashAdvances(data.cashAdvances);
+      if (Array.isArray(data.bankReconciliations)) setBankReconciliations(data.bankReconciliations);
+      if (Array.isArray(data.budgets)) setBudgets(data.budgets);
+      if (Array.isArray(data.fixedAssets)) setFixedAssets(data.fixedAssets);
+      if (Array.isArray(data.fxItems)) setFxItems(data.fxItems);
+      if (Array.isArray(data.journalTemplates)) setJournalTemplates(data.journalTemplates);
+      if (Array.isArray(data.recurringJournals)) setRecurringJournals(data.recurringJournals);
       if (Array.isArray(data.products)) setProducts(data.products);
       if (Array.isArray(data.stockAdjustments)) setStockAdjustments(data.stockAdjustments);
       if (data.glassStyle) setGlassStyle(data.glassStyle);
@@ -2381,6 +2395,8 @@ export function useIdurarErp() {
       purchaseInvoices: initialPurchaseInvoices,
     }));
     setStockAdjustments([]);
+    setJournalTemplates([]);
+    setRecurringJournals([]);
   };
 
   const catalogSources = {

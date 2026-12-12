@@ -30,4 +30,18 @@ Do not change stock by overwriting a quantity field. The catalog already compute
 | BL-015 | Medium | Depreciation could be run many times in the same month | One run per asset per month, not before acquisition date | Code review | Fixed |
 | BL-016 | Low | Cash and bank cards showed made-up balances (e.g. Rp 25.400.000) when the real balance was zero; form dates fixed in November 2026 | Show the real balance; forms default to today | Code review | Fixed |
 
-Still open: no screen to close a fiscal period (`setPeriodStatus` exists but is not wired), no purchase bill or goods receipt entry (AP has seed data only), sales order to invoice link, laba rugi is cumulative rather than per period, partner balances are not updated by invoices or payments. FX revaluation covers USD only.
+## Audit 2026-12-12 (third pass, release readiness)
+
+| ID | Severity | Evidence | Fix | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| BL-017 | High | No way to close a period or a fiscal year; laba rugi was cumulative | Period close screen with checks; closing December posts `TUTUP-BUKU-YYYY` into 3-2000; laba rugi per period from journals | F-05 tests | Fixed |
+| BL-018 | High | Invoices and bills could not be cancelled; manual journals could not be reversed | Cancel posts a reversal journal and frees SO/PO quantities; ledger "Balik jurnal" for manual journals only | F-07 tests | Fixed |
+| BL-019 | High | Credit and debit note buttons posted a fixed Rp 350.000 / Rp 750.000 against a preset document and showed sample note rows | Note dialog: user picks the open document, amount (up to the balance) and reason; list read from posted note journals; debit note credits the bill's own cost account and reverses PPN masukan in proportion | `debitNoteLines` test, browser check | Fixed |
+| BL-020 | High | Recurring journals were two hard-coded schedules held in screen state: after a reload, or after "Aktifkan jadwal berikutnya", the same month could be posted again | Templates and schedules saved with the company; each due month posts once and the next date moves; day of month kept after short months | `addMonth`/`dueRecurringRuns` test, browser check | Fixed |
+| BL-021 | High | Sales order and invoice entry saved every line under a fixed SKU (`SRV-COMM-01`, `SRV-TERM-01`) with a placeholder name, so stock and the catalog followed the wrong product | Lines pick a catalog product or a new item with its own SKU; name and SKU required | Browser check | Fixed |
+| BL-022 | Medium | Purchase requests had no approval or link to purchase orders; anyone saw a sample tender and tracking screen | Approve/reject with reason; above `approvalLimit` only admin decides; approved request becomes a confirmed PO; sample screens removed | `prDecisionCheck` test, browser check | Fixed |
+| BL-023 | Medium | Sales order showed "Ditagih" when invoiced but not delivered | Delivery status and invoice status shown apart (Odoo style); done only when both are complete | F-02 test | Fixed |
+| BL-024 | Medium | Partner aging used a fixed date (2026-11-06); FX revaluation posted on 2026-11-30; cash in/out chart and cash runway were fixed numbers; dashboard showed a fixed last-login, target and +2.1% | Use the active period date; chart from posted journals; fixed labels removed | `monthlyCashFlow` test | Fixed |
+| BL-025 | Low | Backup omitted fixed assets, FX items and templates; restore ignored periods, requests, work orders, budgets | Backup and restore cover them | Code review | Fixed |
+
+Still open: business rules run in the browser only (BL-002, needs the server from SEC-001..007); cost of sale uses the product purchase price, not moving average (BL-003, needs an accountant); FX revaluation covers USD only; work orders have no completion or billing step; fiscal year is the calendar year.
