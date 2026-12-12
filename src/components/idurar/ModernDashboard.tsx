@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import {
   TrendingUp,
   ArrowUpRight,
@@ -16,15 +16,18 @@ import {
   Building2,
   Package,
 } from 'lucide-react';
-import { SalesInvoice, Partner, JournalEntry, CashBankTransaction, PurchaseInvoice } from '../../types/idurarErp';
+import { SalesInvoice, Partner, JournalEntry, CashBankTransaction, PurchaseInvoice, PurchaseRequisition, SalesOrder } from '../../types/idurarErp';
 import { formatMoneyRealtime, useForexExchangeRates } from '../../utils/currencyUtils';
 import { ExportDropdown } from '../hybrid/ExportDropdown';
+import { CountUp } from '../../motion/useErpMotion';
 
 interface ModernDashboardProps {
   stats?: any;
   currencySymbol?: string;
   invoices?: SalesInvoice[];
   purchaseInvoices?: PurchaseInvoice[];
+  purchaseRequisitions?: PurchaseRequisition[];
+  salesOrders?: SalesOrder[];
   partners?: Partner[];
   journals?: JournalEntry[];
   cashBankTxs?: CashBankTransaction[];
@@ -161,6 +164,8 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
   journals = [],
   invoices = [],
   purchaseInvoices = [],
+  purchaseRequisitions = [],
+  salesOrders = [],
 }) => {
   // Continuous 1-Hour Realtime Forex Synchronization Hook
   useForexExchangeRates();
@@ -182,7 +187,23 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
     setHoveredPoint(null);
   }, [selectedPeriod, activeTab, rangeDays, anchor.year, anchor.month, anchor.day]);
 
-  const formatVal = (idr: number) => formatMoneyRealtime(idr, currencySymbol);
+  const formatVal = useCallback((idr: number) => formatMoneyRealtime(idr, currencySymbol), [currencySymbol]);
+  const tasks = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const open = <T extends { status: string; due_amount: number }>(list: T[]) => list.filter((row) => row.status !== 'CANCELLED' && row.status !== 'PAID' && row.due_amount > 0);
+    const sum = (list: { due_amount: number }[]) => list.reduce((acc, row) => acc + row.due_amount, 0);
+    const late = open(invoices).filter((row) => row.due_date < today);
+    const due = open(purchaseInvoices).filter((row) => row.due_date <= soon);
+    const waiting = purchaseRequisitions.filter((row) => row.status === 'SUBMITTED');
+    const toBill = salesOrders.filter((so) => so.items.some((it) => it.delivered_qty > it.invoiced_qty));
+    return [
+      { label: 'Tagih piutang lewat jatuh tempo', count: late.length, detail: `${late.length} faktur`, value: formatVal(sum(late)), dot: 'bg-rose-500', module: 'ar', submenu: 'ar-due-overdue' },
+      { label: 'Bayar tagihan jatuh tempo 7 hari', count: due.length, detail: `${due.length} tagihan`, value: formatVal(sum(due)), dot: 'bg-amber-500', module: 'ap', submenu: 'ap-outstanding' },
+      { label: 'Setujui permintaan pembelian', count: waiting.length, detail: `${waiting.length} menunggu`, value: formatVal(waiting.reduce((acc, row) => acc + row.total, 0)), dot: 'bg-sky-500', module: 'procure', submenu: 'pr-requisition' },
+      { label: 'Buat faktur dari pengiriman', count: toBill.length, detail: `${toBill.length} pesanan sudah dikirim`, value: '', dot: 'bg-emerald-500', module: 'sales', submenu: 'so-orders' },
+    ];
+  }, [invoices, purchaseInvoices, purchaseRequisitions, salesOrders, currencySymbol]);
   const daysInAnchor = new Date(anchor.year, anchor.month + 1, 0).getDate();
   const anchorDate = useMemo(() => new Date(anchor.year, anchor.month, Math.min(anchor.day, daysInAnchor)), [anchor, daysInAnchor]);
 
@@ -341,54 +362,34 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
       {/* ROW 1: 3 CARDS (Executive Brand Card + Ringkasan Keuangan + Profit Margin Radial Gauge) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         
-        {/* Card 1: HYBRID ENTERPRISE v2.0.0 (Cols 4) */}
-        <div className="lg:col-span-4 rounded-3xl glass-apple-card p-6 flex flex-col justify-between relative overflow-hidden group">
-          {/* Ambient Liquid Ribbon Art Behind Glass */}
-          <div className="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-emerald-400/25 via-teal-300/15 to-transparent pointer-events-none rounded-r-3xl" />
-          <svg
-            className="absolute -right-8 -bottom-8 w-60 h-60 opacity-30 pointer-events-none"
-            viewBox="0 0 200 200"
-          >
-            <path
-              d="M 20,100 C 60,30 140,170 180,100 C 140,30 60,170 20,100 Z"
-              fill="none"
-              stroke="#10b981"
-              strokeWidth="12"
-            />
-          </svg>
-
-          <div className="space-y-4 relative z-10">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm shadow-md shadow-emerald-600/30">
-                  A
-                </div>
-                <div>
-                  <span className="text-xs font-black tracking-wider text-slate-900 uppercase block">
-                    HYBRID ENTERPRISE
-                  </span>
-                  <span className="text-[10px] text-slate-500 font-semibold px-1.5 py-0.5 rounded-full bg-white/70 border border-slate-200">
-                    v2.0.0
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 text-[11px] font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Aktif Online</span>
-              </div>
+        {/* Card 1: today's work, each row opens the list or form that resolves it */}
+        <div className="lg:col-span-4 rounded-3xl glass-apple-card p-6 flex flex-col gap-3">
+          <div className="flex items-center justify-between border-b border-slate-100/80 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-4 rounded-full bg-emerald-500" />
+              <h3 className="text-sm font-black text-slate-900 tracking-tight">Pekerjaan hari ini</h3>
             </div>
-
-            <div className="pt-2">
-              <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                {currentUser.name}
-              </h2>
-              <p className="text-xs text-slate-500 font-medium">
-                {currentUser.role}
-              </p>
-            </div>
+            <span className="text-[11px] font-bold text-slate-500">{tasks.filter((t) => t.count > 0).length} perlu tindakan</span>
           </div>
-
+          <ul className="flex flex-col gap-1">
+            {tasks.map((task) => (
+              <li key={task.label}>
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.(task.module, task.submenu)}
+                  className="w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-white/70 transition-colors cursor-pointer"
+                >
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${task.count > 0 ? task.dot : 'bg-slate-300'}`} />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-xs font-bold text-slate-900 truncate">{task.label}</span>
+                    <span className="block text-[11px] text-slate-500">{task.count > 0 ? task.detail : 'Tidak ada'}</span>
+                  </span>
+                  <span className="text-xs font-black text-slate-900 tabular-nums whitespace-nowrap">{task.count > 0 ? task.value : ''}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
 
         {/* Card 2: Ringkasan Keuangan (30 Hari Terakhir, 3 Columns with Mini Sparklines) (Cols 5) */}
@@ -435,7 +436,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             {summaryCards.map((card, index) => (
               <div key={card.label} className={`space-y-1.5 ${index > 0 ? 'border-l border-slate-100/80 pl-3' : ''}`}>
                 <span className="text-[11px] font-semibold text-slate-500 block truncate">{card.label}</span>
-                <div className="text-sm sm:text-base font-black text-slate-900 tracking-tight">{formatVal(card.value)}</div>
+                <div className="text-sm sm:text-base font-black text-slate-900 tracking-tight"><CountUp value={card.value} format={formatVal} /></div>
                 <div className={`flex items-center gap-1 text-[11px] font-bold ${card.tone}`}>
                   <ArrowUpRight className="w-3 h-3" />
                   <span>{card.delta}</span>
@@ -512,9 +513,9 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-slate-500">Revenue</span>
+            <span className="text-[11px] font-semibold text-slate-500">Pendapatan</span>
             <div className="text-sm font-black text-slate-900 tracking-tight truncate">
-              {formatVal(revValue)}
+              <CountUp value={revValue} format={formatVal} />
             </div>
           </div>
           <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
@@ -534,9 +535,9 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-slate-500">Expenses</span>
+            <span className="text-[11px] font-semibold text-slate-500">Beban</span>
             <div className="text-sm font-black text-slate-900 tracking-tight truncate">
-              {formatVal(expValue)}
+              <CountUp value={expValue} format={formatVal} />
             </div>
           </div>
           <div className="text-[10px] font-bold text-rose-500 flex items-center gap-0.5">
@@ -556,9 +557,9 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-slate-500">Net Profit</span>
+            <span className="text-[11px] font-semibold text-slate-500">Laba bersih</span>
             <div className="text-sm font-black text-slate-900 tracking-tight truncate">
-              {formatVal(profitValue)}
+              <CountUp value={profitValue} format={formatVal} />
             </div>
           </div>
           <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
@@ -567,7 +568,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
           </div>
         </div>
 
-        {/* KPI 4: Orders / Transaksi */}
+        {/* KPI 4: Jumlah transaksi */}
         <div className="rounded-3xl glass-apple-card p-4 space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="w-8 h-8 rounded-xl bg-sky-100/70 text-sky-700 flex items-center justify-center">
@@ -578,7 +579,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-slate-500">Orders / Transaksi</span>
+            <span className="text-[11px] font-semibold text-slate-500">Jumlah transaksi</span>
             <div className="text-sm font-black text-slate-900 tracking-tight">
               {ordersCount}
             </div>
@@ -600,9 +601,9 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-slate-500">Avg. Order Value</span>
+            <span className="text-[11px] font-semibold text-slate-500">Rata-rata nilai faktur</span>
             <div className="text-sm font-black text-slate-900 tracking-tight truncate">
-              {formatVal(avgOrderValue)}
+              <CountUp value={avgOrderValue} format={formatVal} />
             </div>
           </div>
           <div className="text-[10px] font-bold text-teal-600 flex items-center gap-0.5">

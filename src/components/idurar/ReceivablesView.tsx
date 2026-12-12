@@ -23,7 +23,7 @@ import { PartnerStatement } from './PartnerStatement';
 import { CancelDocModal } from './CancelDocModal';
 import { InvoiceForm } from './InvoiceForm';
 import { NoteModal } from './NoteModal';
-import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
+import { ListView, StatusBadge, statusLabel, downloadCsv } from '../erp/ListView';
 import { CashBankTransaction, JournalEntry } from '../../types/idurarErp';
 
 interface ReceivablesViewProps {
@@ -468,11 +468,25 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
           { id: 'status', label: 'Status', key: (inv) => statusLabel(inv.status) },
           { id: 'month', label: 'Bulan', key: (inv) => inv.date.slice(0, 7) },
         ]}
+        bulkActions={[
+          {
+            label: 'Ekspor CSV',
+            run: (list) => downloadCsv(`faktur-terpilih.csv`, list, [
+              ['Nomor', (inv) => inv.number],
+              ['Pelanggan', (inv) => inv.client_name],
+              ['Tanggal', (inv) => inv.date],
+              ['Jatuh tempo', (inv) => inv.due_date],
+              ['Status', (inv) => statusLabel(inv.status)],
+              ['Total', (inv) => inv.total],
+              ['Sisa', (inv) => inv.due_amount],
+            ]),
+          },
+        ]}
         columns={[
-          { key: 'number', label: 'Nomor', render: (inv) => <span className="font-mono font-semibold text-zinc-900">{inv.number}</span> },
-          { key: 'client', label: 'Pelanggan', render: (inv) => <span className="text-zinc-800">{inv.client_name}</span> },
-          { key: 'date', label: 'Tanggal', render: (inv) => <span className="text-zinc-600">{inv.date}</span> },
-          { key: 'due', label: 'Jatuh tempo', render: (inv) => <span className={inv.status !== 'CANCELLED' && inv.due_amount > 0 && inv.due_date < todayIso() ? 'text-rose-700 font-semibold' : 'text-zinc-600'}>{inv.due_date}</span> },
+          { key: 'number', sortValue: (inv) => inv.number, label: 'Nomor', render: (inv) => <span className="font-mono font-semibold text-zinc-900">{inv.number}</span> },
+          { key: 'client', sortValue: (inv) => inv.client_name, label: 'Pelanggan', render: (inv) => <span className="text-zinc-800">{inv.client_name}</span> },
+          { key: 'date', sortValue: (inv) => inv.date, label: 'Tanggal', render: (inv) => <span className="text-zinc-600">{inv.date}</span> },
+          { key: 'due', sortValue: (inv) => inv.due_date, label: 'Jatuh tempo', render: (inv) => <span className={inv.status !== 'CANCELLED' && inv.due_amount > 0 && inv.due_date < todayIso() ? 'text-rose-700 font-semibold' : 'text-zinc-600'}>{inv.due_date}</span> },
           { key: 'status', label: 'Status', render: (inv) => <StatusBadge status={inv.status} /> },
           { key: 'total', label: 'Total', render: (inv) => fmt(inv.total), amount: (inv) => (inv.status === 'CANCELLED' ? 0 : inv.total) },
           { key: 'due_amount', label: 'Sisa', render: (inv) => fmt(inv.due_amount), amount: (inv) => inv.due_amount },

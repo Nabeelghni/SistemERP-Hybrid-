@@ -385,6 +385,8 @@ export default function App() {
               currencySymbol={currencySymbol}
               invoices={invoices}
               purchaseInvoices={purchaseInvoices}
+              purchaseRequisitions={purchaseRequisitions}
+              salesOrders={salesOrders}
               partners={partners}
               journals={journals}
               cashBankTxs={cashBankTxs}

@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { createElement, useEffect, useRef, type RefObject } from 'react';
 import { animate, createScope, spring, stagger, utils, type JSAnimation } from 'animejs';
 
 const REDUCE = '(prefers-reduced-motion: reduce)';
@@ -106,4 +106,27 @@ export function useHeroReveal(root: RefObject<HTMLElement | null>) {
     });
     return () => scope.revert();
   }, [root]);
+}
+
+/**
+ * A number that counts up to its value on first show and glides to each new value.
+ * React renders the final text, so the DOM is correct even if the animation never runs.
+ */
+export function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const shown = useRef(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia(REDUCE).matches) return;
+    const state = { n: shown.current };
+    const anim = animate(state, {
+      n: value,
+      duration: 1100,
+      ease: 'out(4)',
+      onUpdate: () => { el.textContent = format(Math.round(state.n)); },
+      onComplete: () => { shown.current = value; el.textContent = format(value); },
+    });
+    return () => { anim.pause(); shown.current = value; el.textContent = format(value); };
+  }, [value, format]);
+  return createElement('span', { ref, className: 'tabular-nums' }, format(value));
 }
