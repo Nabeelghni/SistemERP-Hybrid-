@@ -813,11 +813,20 @@ export const nextPeriod = (periods: FiscalPeriod[]): FiscalPeriod => {
 type SoLine = { qty: number; delivered_qty: number; invoiced_qty: number };
 
 // SO status from both what was shipped and what was billed: billed only when everything is billed.
+// Odoo keeps delivery and invoicing apart: the order is done (BILLED) only when everything is delivered and
+// invoiced; otherwise the status follows delivery and soInvoiceStatus tells the billing side.
 export const salesOrderStatus = (items: SoLine[]): 'CONFIRMED' | 'PARTIALLY_DELIVERED' | 'DELIVERED' | 'BILLED' => {
-  if (items.every((it) => it.invoiced_qty >= it.qty)) return 'BILLED';
-  if (items.every((it) => it.delivered_qty >= it.qty)) return 'DELIVERED';
+  const delivered = items.every((it) => it.delivered_qty >= it.qty);
+  if (delivered && items.every((it) => it.invoiced_qty >= it.qty)) return 'BILLED';
+  if (delivered) return 'DELIVERED';
   if (items.some((it) => it.delivered_qty > 0)) return 'PARTIALLY_DELIVERED';
   return 'CONFIRMED';
+};
+
+export const soInvoiceStatus = (items: SoLine[]): 'TO_INVOICE' | 'PARTLY_INVOICED' | 'INVOICED' => {
+  if (items.every((it) => it.invoiced_qty >= it.qty)) return 'INVOICED';
+  if (items.some((it) => it.invoiced_qty > 0)) return 'PARTLY_INVOICED';
+  return 'TO_INVOICE';
 };
 
 // Quantities to bill per SO line, checked against what is still unbilled.

@@ -2,6 +2,7 @@ import React from 'react';
 import { SalesInvoice, SalesOrder } from '../../types/idurarErp';
 import { FormView } from '../erp/FormView';
 import { StatusBadge } from '../erp/ListView';
+import { salesOrderStatus, soInvoiceStatus } from '../../store/hybridErpStore';
 
 interface Props {
   order: SalesOrder;
@@ -16,12 +17,13 @@ const STEPS = [
   { id: 'CONFIRMED', label: 'Dikonfirmasi' },
   { id: 'PARTIALLY_DELIVERED', label: 'Dikirim sebagian' },
   { id: 'DELIVERED', label: 'Terkirim' },
-  { id: 'BILLED', label: 'Ditagih' },
+  { id: 'BILLED', label: 'Selesai' },
 ];
 
 // Sales order form: ordered vs delivered vs invoiced per line, with the invoices it produced.
 export const SalesOrderForm: React.FC<Props> = ({ order, invoices, fmt, onBack, onInvoice, onDeliver }) => {
   const own = invoices.filter((inv) => inv.so_ref === order.order_number && inv.status !== 'CANCELLED');
+  const liveStatus = ['CONFIRMED', 'PARTIALLY_DELIVERED', 'DELIVERED', 'BILLED'].includes(order.status) ? salesOrderStatus(order.items) : order.status;
   return (
     <FormView
       crumbs={[{ label: 'Sales order', onClick: onBack }, { label: order.order_number }]}
@@ -36,7 +38,7 @@ export const SalesOrderForm: React.FC<Props> = ({ order, invoices, fmt, onBack, 
         </>
       }
       steps={STEPS}
-      current={order.status === 'CLOSED' ? 'BILLED' : order.status === 'DRAFT' ? 'CONFIRMED' : order.status}
+      current={order.status === 'CLOSED' ? 'BILLED' : order.status === 'DRAFT' ? 'CONFIRMED' : liveStatus}
       smartButtons={[
         { label: 'Faktur', value: own.length },
         { label: 'Pengiriman', value: order.delivery_order_ref || '-' },
@@ -52,7 +54,10 @@ export const SalesOrderForm: React.FC<Props> = ({ order, invoices, fmt, onBack, 
           <p className="text-[11px] text-zinc-500">Sales order</p>
           <h2 className="text-2xl font-bold text-zinc-900 font-mono">{order.order_number}</h2>
         </div>
-        <StatusBadge status={order.status} />
+        <div className="flex items-center gap-2">
+          <StatusBadge status={liveStatus} />
+          <StatusBadge status={soInvoiceStatus(order.items)} />
+        </div>
       </div>
 
       <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs mb-6">

@@ -17,6 +17,12 @@ import {
 } from 'lucide-react';
 import { SalesOrder, Quote, Partner, BusinessUnit, SalesInvoice } from '../../types/idurarErp';
 import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
+import { salesOrderStatus, soInvoiceStatus } from '../../store/hybridErpStore';
+
+// Status from the lines, so orders saved before delivery and billing were split still show correctly.
+const liveStatus = (so: SalesOrder) => (so.status === 'CONFIRMED' || so.status === 'PARTIALLY_DELIVERED' || so.status === 'DELIVERED' || so.status === 'BILLED'
+  ? salesOrderStatus(so.items)
+  : so.status);
 import { SalesOrderForm } from './SalesOrderForm';
 import { ExportDropdown } from './ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
@@ -231,7 +237,8 @@ export function SalesModuleView({
             initialFilters={activeSubmenu === 'so-monitoring' ? ['to-deliver'] : []}
             groups={[
               { id: 'customer', label: 'Pelanggan', key: (so) => so.customer_name },
-              { id: 'status', label: 'Status', key: (so) => statusLabel(so.status) },
+              { id: 'status', label: 'Pengiriman', key: (so) => statusLabel(liveStatus(so)) },
+              { id: 'invoice', label: 'Penagihan', key: (so) => statusLabel(soInvoiceStatus(so.items)) },
               { id: 'month', label: 'Bulan', key: (so) => so.order_date.slice(0, 7) },
             ]}
             columns={[
@@ -239,7 +246,8 @@ export function SalesModuleView({
               { key: 'customer', label: 'Pelanggan', render: (so) => <span className="text-zinc-800">{so.customer_name}</span> },
               { key: 'date', label: 'Tanggal', render: (so) => <span className="text-zinc-600">{so.order_date}</span> },
               { key: 'delivered', label: 'Terkirim', render: (so) => <span className="text-zinc-600 tabular-nums">{so.total_amount > 0 ? Math.round((so.delivered_amount / so.total_amount) * 100) : 0}%</span> },
-              { key: 'status', label: 'Status', render: (so) => <StatusBadge status={so.status} /> },
+              { key: 'status', label: 'Pengiriman', render: (so) => <StatusBadge status={liveStatus(so)} /> },
+              { key: 'invoice', label: 'Penagihan', render: (so) => <StatusBadge status={soInvoiceStatus(so.items)} /> },
               { key: 'total', label: 'Total', render: (so) => fmt(so.total_amount), amount: (so) => so.total_amount },
             ]}
             onOpen={(so) => setOpenId(so.id)}

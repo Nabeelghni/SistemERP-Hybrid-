@@ -189,13 +189,18 @@ test('F-01: next period follows the latest month, across the year end', () => {
   assert.strictEqual(nextPeriod([{ ...next, end_date: '2027-01-31' }]).end_date, '2027-02-28');
 });
 
-import { salesOrderStatus, checkSoInvoiceQty } from '../src/store/hybridErpStore';
+import { salesOrderStatus, soInvoiceStatus, checkSoInvoiceQty } from '../src/store/hybridErpStore';
 
 test('F-02: SO status follows both delivery and billing', () => {
   assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 0, invoiced_qty: 0 }]), 'CONFIRMED');
   assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 1, invoiced_qty: 0 }]), 'PARTIALLY_DELIVERED');
   assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 2, invoiced_qty: 1 }]), 'DELIVERED');
-  assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 0, invoiced_qty: 2 }]), 'BILLED');
+  // Invoiced before delivery: still waiting for delivery, billing side is done (Odoo invoice status).
+  assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 0, invoiced_qty: 2 }]), 'CONFIRMED');
+  assert.strictEqual(salesOrderStatus([{ qty: 2, delivered_qty: 2, invoiced_qty: 2 }]), 'BILLED');
+  assert.strictEqual(soInvoiceStatus([{ qty: 2, delivered_qty: 0, invoiced_qty: 2 }]), 'INVOICED');
+  assert.strictEqual(soInvoiceStatus([{ qty: 2, delivered_qty: 2, invoiced_qty: 1 }]), 'PARTLY_INVOICED');
+  assert.strictEqual(soInvoiceStatus([{ qty: 2, delivered_qty: 2, invoiced_qty: 0 }]), 'TO_INVOICE');
 });
 
 test('F-02: an SO cannot be billed beyond what is left unbilled', () => {

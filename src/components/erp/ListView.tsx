@@ -174,6 +174,9 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   PLANNED: { label: 'Direncanakan', tone: 'bg-zinc-100 text-zinc-600' },
   IN_PROGRESS: { label: 'Berjalan', tone: 'bg-sky-50 text-sky-800' },
   COMPLETED: { label: 'Selesai', tone: 'bg-emerald-50 text-emerald-700' },
+  TO_INVOICE: { label: 'Belum ditagih', tone: 'bg-amber-50 text-amber-800' },
+  PARTLY_INVOICED: { label: 'Ditagih sebagian', tone: 'bg-sky-50 text-sky-800' },
+  INVOICED: { label: 'Sudah ditagih', tone: 'bg-emerald-50 text-emerald-700' },
 };
 
 export const statusLabel = (status: string) => STATUS[status]?.label || status;
