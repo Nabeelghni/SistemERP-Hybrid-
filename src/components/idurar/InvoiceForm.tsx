@@ -76,7 +76,7 @@ export const InvoiceForm: React.FC<Props> = ({ invoice, kind, journals, cashRows
       steps={steps}
       current={current}
       smartButtons={[
-        ...(origin ? [{ label: sale ? 'Sales order' : 'Purchase order', value: origin }] : []),
+        ...(origin ? [{ label: sale ? 'Pesanan penjualan' : 'Pesanan pembelian', value: origin }] : []),
         { label: 'Jurnal', value: docJournals.length, onClick: () => setTab('journal') },
         { label: 'Pembayaran', value: payments.length, onClick: () => setTab('payments') },
       ]}

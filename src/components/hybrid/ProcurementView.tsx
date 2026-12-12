@@ -204,7 +204,7 @@ export function ProcurementView({
       </div>
 
       <nav aria-label="Menu pengadaan" className="flex items-center gap-1 border-b border-zinc-200 -mt-2">
-        {([['pr', 'Permintaan'], ['po', 'Purchase order'], ['wo', 'Work order']] as const).map(([id, label]) => (
+        {([['pr', 'Permintaan'], ['po', 'Pesanan pembelian'], ['wo', 'Perintah kerja']] as const).map(([id, label]) => (
           <button
             key={id}
             type="button"

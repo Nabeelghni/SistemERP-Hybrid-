@@ -69,7 +69,7 @@ export const RequisitionForm: React.FC<Props> = ({ pr, vendors, fmt, taxRate, on
       }
       steps={pr.status === 'REJECTED' ? [{ id: 'SUBMITTED', label: 'Diajukan' }, { id: 'REJECTED', label: 'Ditolak' }] : STEPS}
       current={pr.status === 'DRAFT' ? 'SUBMITTED' : pr.status}
-      smartButtons={pr.po_ref ? [{ label: 'Purchase order', value: pr.po_ref, onClick: onOpenPo ? () => onOpenPo(pr.po_ref!) : undefined }] : []}
+      smartButtons={pr.po_ref ? [{ label: 'Pesanan pembelian', value: pr.po_ref, onClick: onOpenPo ? () => onOpenPo(pr.po_ref!) : undefined }] : []}
       history={[
         { at: pr.date, text: `Diajukan oleh ${pr.requester_name}, ${fmt(pr.total)}.` },
         ...(pr.decided_by ? [{ at: '', text: `${pr.status === 'REJECTED' ? 'Ditolak' : 'Disetujui'} oleh ${pr.decided_by}${pr.decision_note ? `: ${pr.decision_note}` : ''}.` }] : []),
