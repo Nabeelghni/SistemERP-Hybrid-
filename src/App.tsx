@@ -455,6 +455,7 @@ export default function App() {
               onCreateInvoice={createSalesInvoice}
               onReceivePayment={receiveInvoicePayment}
               onCancelInvoice={cancelSalesInvoice}
+              journals={journals}
               cashBankTxs={cashBankTxs}
               fxItems={fxItems}
               onPostCreditNote={postArCreditNote}

@@ -1,13 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowDownLeft,
   Plus,
-  CheckCircle2,
   AlertCircle,
   Calendar,
   Building2,
   DollarSign,
-  Search,
   Eye,
   CreditCard,
   Coins,
@@ -22,7 +20,9 @@ import { formatMoneyRealtime } from '../../utils/currencyUtils';
 import { todayIso } from '../../utils/dateUtils';
 import { PartnerStatement } from './PartnerStatement';
 import { CancelDocModal } from './CancelDocModal';
-import { CashBankTransaction } from '../../types/idurarErp';
+import { SalesInvoiceForm } from './SalesInvoiceForm';
+import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
+import { CashBankTransaction, JournalEntry } from '../../types/idurarErp';
 
 interface ReceivablesViewProps {
   activeSubmenu?: string;
@@ -43,6 +43,7 @@ interface ReceivablesViewProps {
   fxItems?: FxOpenItem[];
   onPostCreditNote?: (invoiceId: string, amount: number, reason: string) => { ok: boolean; error?: string };
   cashBankTxs?: CashBankTransaction[];
+  journals?: JournalEntry[];
   onCancelInvoice?: (invoiceId: string, reason: string, date: string) => { ok: boolean; error?: string };
   onRevalueFx?: (side: 'AP' | 'AR', rate: number, date: string) => { ok: boolean; error?: string };
 }
@@ -58,13 +59,15 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
   fxItems = [],
   onPostCreditNote,
   cashBankTxs = [],
+  journals = [],
   onCancelInvoice,
   onRevalueFx,
 }) => {
   const [cancelDoc, setCancelDoc] = useState<SalesInvoice | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openInvoice = invoices.find((i) => i.id === openId) || null;
+  const canCancel = (inv: SalesInvoice) => inv.status !== 'CANCELLED' && inv.paid_amount === 0 && Math.abs(inv.due_amount - inv.total) < 0.005;
   const fmt = (v: number) => formatMoneyRealtime(v, currencySymbol);
-  const [search, setSearch] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [showAddModal, setShowAddModal] = useState(false);
   const [paymentModalInvoice, setPaymentModalInvoice] = useState<SalesInvoice | null>(null);
   const [payAmount, setPayAmount] = useState<number>(0);
@@ -120,22 +123,6 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
     unrealized_gain: Math.round(item.foreignAmount * ((item.currency === 'USD' ? fxRate : item.bookRate) - item.bookRate)),
   }));
 
-  const filteredInvoices = useMemo(() => {
-    return invoices.filter((i) => {
-      const matchSearch =
-        i.number.toLowerCase().includes(search.toLowerCase()) ||
-        i.client_name.toLowerCase().includes(search.toLowerCase());
-      const matchStatus = filterStatus === 'ALL' || i.status === filterStatus;
-
-      if (activeSubmenu === 'ar-outstanding') {
-        return matchSearch && i.due_amount > 0;
-      }
-      if (activeSubmenu === 'ar-due-overdue') {
-        return matchSearch && (i.status === 'OVERDUE' || i.due_amount > 0);
-      }
-      return matchSearch && matchStatus;
-    });
-  }, [invoices, search, filterStatus, activeSubmenu]);
 
   const handleOpenReceive = (inv: SalesInvoice) => {
     setFormError(null);
@@ -199,6 +186,18 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      {openInvoice ? (
+        <SalesInvoiceForm
+          invoice={openInvoice}
+          journals={journals}
+          cashRows={cashBankTxs}
+          fmt={fmt}
+          onBack={() => setOpenId(null)}
+          onReceive={openInvoice.status !== 'CANCELLED' && openInvoice.due_amount > 0 ? () => handleOpenReceive(openInvoice) : undefined}
+          onCancel={onCancelInvoice && canCancel(openInvoice) ? () => setCancelDoc(openInvoice) : undefined}
+        />
+      ) : (
+      <>
       {/* Sleek Minimalist Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
@@ -474,123 +473,37 @@ export const ReceivablesView: React.FC<ReceivablesViewProps> = ({
         </div>
       )}
 
-      {/* Main Invoices Table */}
-      <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-bold text-zinc-900">
-              {activeSubmenu === 'ar-outstanding'
-                ? 'Laporan Piutang Belum Tertagih (Outstanding Invoices)'
-                : activeSubmenu === 'ar-due-overdue'
-                ? 'Daftar Piutang Jatuh Tempo & Overdue'
-                : 'Daftar Faktur Penjualan (Sales Invoices)'}
-            </h3>
-            <p className="text-xs text-zinc-400">
-              Memantau piutang dagang, tanggal jatuh tempo, dan realisasi penerimaan kas/bank
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Cari faktur atau klien..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-zinc-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4">No. Faktur</th>
-                <th className="py-3 px-4">Pelanggan / Klien</th>
-                <th className="py-3 px-4">Tanggal / Jatuh Tempo</th>
-                <th className="py-3 px-4 text-right">Nilai Faktur</th>
-                <th className="py-3 px-4 text-right">Sisa Piutang</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-center">Aksi Pelunasan</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-              {filteredInvoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-zinc-50 transition-colors">
-                  <td className="py-3 px-4 font-mono font-bold text-emerald-700">{inv.number}</td>
-                  <td className="py-3 px-4">
-                    <div className="font-semibold text-zinc-900">{inv.client_name}</div>
-                    {inv.so_ref && (
-                      <div className="text-[11px] text-zinc-400 font-mono">SO: {inv.so_ref}</div>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 text-zinc-600">
-                    <div>{inv.date}</div>
-                    <div className="text-[10px] text-zinc-400">Due: {inv.due_date}</div>
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono font-semibold text-zinc-900">
-                    {fmt(inv.total)}
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono font-bold text-amber-600">
-                    {fmt(inv.due_amount)}
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                        inv.status === 'PAID'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : inv.status === 'UNPAID'
-                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                          : 'bg-zinc-100 text-zinc-600'
-                      }`}
-                    >
-                      {inv.status}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    {inv.status === 'CANCELLED' ? (
-                      <span className="text-zinc-400 text-xs font-semibold">Dibatalkan</span>
-                    ) : (
-                    <div className="flex items-center justify-center gap-2">
-                    {inv.due_amount > 0 ? (
-                      <button
-                        onClick={() => handleOpenReceive(inv)}
-                        className="px-3 py-1 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                      >
-                        Terima Pembayaran
-                      </button>
-                    ) : (
-                      <span className="text-emerald-600 text-xs font-semibold flex items-center justify-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Lunas
-                      </span>
-                    )}
-                    {onCancelInvoice && inv.paid_amount === 0 && Math.abs(inv.due_amount - inv.total) < 0.005 && (
-                      <button type="button" onClick={() => setCancelDoc(inv)} className="text-xs font-semibold text-rose-700 hover:underline cursor-pointer">
-                        Batalkan
-                      </button>
-                    )}
-                    </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {cancelDoc && onCancelInvoice && (
-        <CancelDocModal
-          title="Batalkan faktur"
-          docLabel={`${cancelDoc.number} · ${cancelDoc.client_name} · ${fmt(cancelDoc.total)}`}
-          note="Faktur tidak dihapus. Jurnalnya dibalik pada tanggal di bawah, nomornya tetap terpakai, dan barangnya kembali ke stok."
-          confirmLabel="Batalkan faktur"
-          onConfirm={(reason, date) => onCancelInvoice(cancelDoc.id, reason, date)}
-          onDone={() => setCancelDoc(null)}
-        />
+      {/* Invoice list (Odoo-style: search, filters, group by, totals; a row opens the invoice form) */}
+      <ListView
+        key={activeSubmenu}
+        title="Faktur penjualan"
+        rows={invoices}
+        rowKey={(inv) => inv.id}
+        searchText={(inv) => `${inv.number} ${inv.client_name} ${inv.so_ref || ''}`}
+        filters={[
+          { id: 'open', label: 'Belum lunas', test: (inv) => inv.status !== 'CANCELLED' && inv.due_amount > 0 },
+          { id: 'overdue', label: 'Lewat tempo', test: (inv) => inv.status !== 'CANCELLED' && inv.due_amount > 0 && inv.due_date < todayIso() },
+        ]}
+        initialFilters={activeSubmenu === 'ar-outstanding' ? ['open'] : activeSubmenu === 'ar-due-overdue' ? ['overdue'] : []}
+        groups={[
+          { id: 'client', label: 'Pelanggan', key: (inv) => inv.client_name },
+          { id: 'status', label: 'Status', key: (inv) => statusLabel(inv.status) },
+          { id: 'month', label: 'Bulan', key: (inv) => inv.date.slice(0, 7) },
+        ]}
+        columns={[
+          { key: 'number', label: 'Nomor', render: (inv) => <span className="font-mono font-semibold text-zinc-900">{inv.number}</span> },
+          { key: 'client', label: 'Pelanggan', render: (inv) => <span className="text-zinc-800">{inv.client_name}</span> },
+          { key: 'date', label: 'Tanggal', render: (inv) => <span className="text-zinc-600">{inv.date}</span> },
+          { key: 'due', label: 'Jatuh tempo', render: (inv) => <span className={inv.status !== 'CANCELLED' && inv.due_amount > 0 && inv.due_date < todayIso() ? 'text-rose-700 font-semibold' : 'text-zinc-600'}>{inv.due_date}</span> },
+          { key: 'status', label: 'Status', render: (inv) => <StatusBadge status={inv.status} /> },
+          { key: 'total', label: 'Total', render: (inv) => fmt(inv.total), amount: (inv) => (inv.status === 'CANCELLED' ? 0 : inv.total) },
+          { key: 'due_amount', label: 'Sisa', render: (inv) => fmt(inv.due_amount), amount: (inv) => inv.due_amount },
+        ]}
+        onOpen={(inv) => setOpenId(inv.id)}
+        formatAmount={fmt}
+        emptyText="Tidak ada faktur yang cocok."
+      />
+      </>
       )}
 
       {/* Payment Receive Modal */}
