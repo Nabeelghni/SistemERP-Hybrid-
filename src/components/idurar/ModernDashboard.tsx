@@ -63,7 +63,8 @@ const isoDate = (date: Date) => {
   return `${date.getFullYear()}-${month}-${day}`;
 };
 
-const buildSeries = (end: Date, units: number, detail: number, mode: 'day' | 'week' | 'month', journals: JournalEntry[]): ChartPoint[] => {
+// Ledger only: every figure comes from posted journals, nothing simulated (BL-001).
+export const buildSeries = (end: Date, units: number, detail: number, mode: 'day' | 'week' | 'month', journals: JournalEntry[]): ChartPoint[] => {
   const slots = Math.max(1, units) * Math.max(1, detail);
   return Array.from({ length: slots }, (_, index) => {
     const unitIndex = Math.floor(index / detail);
@@ -86,18 +87,16 @@ const buildSeries = (end: Date, units: number, detail: number, mode: 'day' | 'we
     }
     const start = isoDate(slotStart);
     const finish = isoDate(slotEnd);
-    const seed = slotEnd.getTime() / 86_400_000 + sub * 0.37;
-    const wave = 0.7 + 0.3 * Math.abs(Math.sin(seed / 2.6)) + 0.1 * Math.sin(seed / 0.8);
-    const scale = mode === 'day' ? 320_000_000 : mode === 'week' ? 1_600_000_000 : 5_200_000_000;
-    const share = detail > 1 ? (0.65 + 0.35 * Math.abs(Math.sin(seed))) / detail : 1;
-    let rev = Math.round(scale * wave * 0.72 * share);
-    let exp = Math.round(scale * wave * (0.42 + 0.06 * Math.abs(Math.sin(seed / 4))) * share);
-    let goods = Math.round(rev * 0.61);
-    let service = Math.max(0, rev - goods);
-    let cashIn = Math.round(scale * wave * 0.22 * share);
-    let cashOut = Math.round(scale * wave * 0.16 * share);
-    let payroll = Math.round(exp * 0.28);
+    let rev = 0;
+    let exp = 0;
+    let goods = 0;
+    let service = 0;
+    let cashIn = 0;
+    let cashOut = 0;
+    let payroll = 0;
+    // Sub-slots split one date for zoom; book the date's journals once, on the first sub-slot.
     if (sub === 0) journals.forEach((journal) => {
+        if (!journal.is_posted) return;
         if (!journal.date || journal.date < start || journal.date > finish) return;
         journal.lines.forEach((line) => {
           const code = line.account_code || '';
