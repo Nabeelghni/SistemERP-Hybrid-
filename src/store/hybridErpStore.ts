@@ -718,6 +718,54 @@ export const costOfSale = (items: { sku: string; qty: number }[], products: Cata
     return sum + it.qty * (Number(product.purchase_price) || 0);
   }, 0));
 
+type PeriodBooks = {
+  cashBankTxs: { date: string; is_reconciled: boolean }[];
+  fixedAssets: { code: string; status: string; acquired_date: string }[];
+  journals: { source_type: string; source_ref?: string; date: string; description: string }[];
+};
+
+// What stops a period from closing (blockers) and what the closer should look at first (warnings).
+export const periodCloseCheck = (periodId: string, periods: FiscalPeriod[], books: PeriodBooks) => {
+  const period = periods.find((p) => p.id === periodId);
+  if (!period) return { blockers: ['Periode tidak ditemukan.'], warnings: [] as string[] };
+  const blockers: string[] = [];
+  const warnings: string[] = [];
+  if (period.status === 'CLOSED') blockers.push(`${period.name} sudah ditutup.`);
+  const earlierOpen = periods.filter((p) => p.end_date < period.start_date && p.status === 'OPEN');
+  if (earlierOpen.length) blockers.push(`Tutup dulu periode sebelumnya: ${earlierOpen.map((p) => p.name).join(', ')}.`);
+  const inPeriod = (date: string) => date >= period.start_date && date <= period.end_date;
+  const unreconciled = books.cashBankTxs.filter((tx) => inPeriod(tx.date) && !tx.is_reconciled).length;
+  if (unreconciled) warnings.push(`${unreconciled} transaksi kas/bank di periode ini belum direkonsiliasi.`);
+  const month = period.start_date.slice(0, 7);
+  const missingDep = books.fixedAssets.filter((a) => a.status === 'ACTIVE' && a.acquired_date <= period.end_date
+    && !books.journals.some((j) => j.source_type === 'DEPRECIATION' && j.source_ref === a.code && j.date.slice(0, 7) === month && j.description.startsWith('Penyusutan')));
+  if (missingDep.length) warnings.push(`Penyusutan belum dijalankan untuk ${missingDep.map((a) => a.code).join(', ')}.`);
+  return { blockers, warnings };
+};
+
+// Periods close in date order, so only the latest closed period can be reopened.
+export const periodReopenCheck = (periodId: string, periods: FiscalPeriod[]) => {
+  const period = periods.find((p) => p.id === periodId);
+  if (!period) return 'Periode tidak ditemukan.';
+  if (period.status === 'OPEN') return `${period.name} masih terbuka.`;
+  const laterClosed = periods.filter((p) => p.start_date > period.end_date && p.status === 'CLOSED');
+  if (laterClosed.length) return `Buka dulu periode sesudahnya: ${laterClosed.map((p) => p.name).join(', ')}.`;
+  return null;
+};
+
+const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+// The calendar month after the latest period.
+export const nextPeriod = (periods: FiscalPeriod[]): FiscalPeriod => {
+  const last = [...periods].sort((a, b) => a.end_date.localeCompare(b.end_date)).at(-1);
+  const [y, m] = last ? last.end_date.slice(0, 7).split('-').map(Number) : [new Date().getFullYear(), new Date().getMonth()];
+  const year = m === 12 ? y + 1 : y;
+  const month = m === 12 ? 1 : m + 1;
+  const mm = String(month).padStart(2, '0');
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return { id: `period-${year}-${mm}`, name: `${MONTHS_ID.at(month - 1)} ${year}`, start_date: `${year}-${mm}-01`, end_date: `${year}-${mm}-${lastDay}`, status: 'OPEN' };
+};
+
 let idCounter = 0;
 const uid = (prefix: string) => `${prefix}-${Date.now()}-${(idCounter += 1)}`;
 
@@ -1164,9 +1212,28 @@ export function useIdurarErp() {
     return newEntry;
   };
 
-  const setPeriodStatus = (id: string, status: 'OPEN' | 'CLOSED') => {
-    setPeriods((prev) => prev.map((period) => (period.id === id ? { ...period, status } : period)));
-    pushAudit('UPDATE', 'Periode fiskal', `${id} · ${status}`);
+  const closePeriod = (id: string): { ok: boolean; error?: string } => {
+    const { blockers } = periodCloseCheck(id, periods, { cashBankTxs, fixedAssets, journals });
+    if (blockers.length) return { ok: false, error: blockers.join(' ') };
+    setPeriods((prev) => prev.map((period) => (period.id === id ? { ...period, status: 'CLOSED' as const } : period)));
+    pushAudit('UPDATE', 'Tutup periode', periods.find((p) => p.id === id)?.name || id);
+    return { ok: true };
+  };
+
+  const reopenPeriod = (id: string, reason: string): { ok: boolean; error?: string } => {
+    if (!reason.trim()) return { ok: false, error: 'Alasan membuka kembali wajib diisi.' };
+    const blocker = periodReopenCheck(id, periods);
+    if (blocker) return { ok: false, error: blocker };
+    setPeriods((prev) => prev.map((period) => (period.id === id ? { ...period, status: 'OPEN' as const } : period)));
+    pushAudit('UPDATE', 'Buka kembali periode', `${periods.find((p) => p.id === id)?.name || id} · ${reason.trim()}`);
+    return { ok: true };
+  };
+
+  const addNextPeriod = () => {
+    const next = nextPeriod(periods);
+    setPeriods((prev) => (prev.some((p) => p.id === next.id) ? prev : [...prev, next]));
+    pushAudit('CREATE', 'Periode fiskal', next.name);
+    return next;
   };
 
   const postApDebitNote = (billId: string, amount: number, reason: string) => {
@@ -1968,7 +2035,9 @@ export function useIdurarErp() {
 
     // Operations / Mutations
     createJournalEntry,
-    setPeriodStatus,
+    closePeriod,
+    reopenPeriod,
+    addNextPeriod,
     postApDebitNote,
     postArCreditNote,
     revalueFx,

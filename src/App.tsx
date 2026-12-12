@@ -11,6 +11,7 @@ import { ReceivablesView } from './components/idurar/ReceivablesView';
 import { PayablesView } from './components/idurar/PayablesView';
 import { CashBankView } from './components/idurar/CashBankView';
 import { FixedAssetsView } from './components/idurar/FixedAssetsView';
+import { PeriodCloseView } from './components/idurar/PeriodCloseView';
 import { ProcurementView } from './components/hybrid/ProcurementView';
 import { SalesModuleView } from './components/hybrid/SalesModuleView';
 import { DatabaseView } from './components/hybrid/DatabaseView';
@@ -104,7 +105,9 @@ export default function App() {
     agingAR,
     agingAP,
     createJournalEntry,
-    setPeriodStatus,
+    closePeriod,
+    reopenPeriod,
+    addNextPeriod,
     postApDebitNote,
     postArCreditNote,
     revalueFx,
@@ -322,7 +325,7 @@ export default function App() {
         periods={periods}
         activePeriodId={activePeriodId}
         onPeriodChange={setActivePeriodId}
-        onSetPeriodStatus={setPeriodStatus}
+        onManagePeriods={() => handleNavigate('gl', 'gl-periods')}
       />
 
       {/* 2. Main Executive Content Area */}
@@ -385,7 +388,20 @@ export default function App() {
             />
           )}
 
-          {activeModule === 'gl' && activeSubmenu !== 'fa-register' && (
+          {activeModule === 'gl' && activeSubmenu === 'gl-periods' && (
+            <PeriodCloseView
+              periods={periods}
+              journals={journals}
+              cashBankTxs={cashBankTxs}
+              fixedAssets={fixedAssets}
+              canManage={role === 'admin' || role === 'superadmin' || role === 'developer'}
+              onClose={closePeriod}
+              onReopen={reopenPeriod}
+              onAddNext={addNextPeriod}
+            />
+          )}
+
+          {activeModule === 'gl' && activeSubmenu !== 'fa-register' && activeSubmenu !== 'gl-periods' && (
             <GeneralLedgerView
               coa={coa}
               journals={journals}

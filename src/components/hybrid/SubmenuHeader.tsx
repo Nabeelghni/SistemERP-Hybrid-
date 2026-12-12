@@ -159,6 +159,7 @@ export const SubmenuHeader: React.FC<SubmenuHeaderProps> = ({
       { id: 'gl-income-statement', label: 'Laba Rugi' },
       { id: 'gl-budgeting', label: 'Budgeting' },
       { id: 'gl-coa9', label: 'Bagan Akun (CoA)' },
+      { id: 'gl-periods', label: 'Tutup Periode' },
     ],
     ap: [
       { id: 'ap-invoices', label: 'Terima Faktur (Bills)' },

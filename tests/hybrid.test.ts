@@ -160,3 +160,31 @@ test('BL-003: cost of sale counts stocked goods at cost and skips services', () 
   ] as never;
   assert.strictEqual(costOfSale([{ sku: 'mat-1', qty: 3 }, { sku: 'SRV-1', qty: 1 }, { sku: 'UNKNOWN', qty: 5 }], products), 120);
 });
+
+import { periodCloseCheck, periodReopenCheck, nextPeriod } from '../src/store/hybridErpStore';
+
+test('F-01: periods close in order and reopen from the latest', () => {
+  const periods = [
+    { id: 'a', name: 'Okt', start_date: '2026-10-01', end_date: '2026-10-31', status: 'CLOSED' as const },
+    { id: 'b', name: 'Nov', start_date: '2026-11-01', end_date: '2026-11-30', status: 'OPEN' as const },
+    { id: 'c', name: 'Des', start_date: '2026-12-01', end_date: '2026-12-31', status: 'OPEN' as const },
+  ];
+  const books = {
+    cashBankTxs: [{ date: '2026-11-05', is_reconciled: false }],
+    fixedAssets: [{ code: 'FA-1', status: 'ACTIVE', acquired_date: '2026-01-01' }],
+    journals: [],
+  };
+  assert.match(periodCloseCheck('c', periods, books).blockers.join(), /Nov/);
+  const nov = periodCloseCheck('b', periods, books);
+  assert.deepStrictEqual(nov.blockers, []);
+  assert.strictEqual(nov.warnings.length, 2);
+  assert.strictEqual(periodReopenCheck('a', periods), null);
+  const closedNov = periods.map((p) => (p.id === 'b' ? { ...p, status: 'CLOSED' as const } : p));
+  assert.match(periodReopenCheck('a', closedNov)!, /Nov/);
+});
+
+test('F-01: next period follows the latest month, across the year end', () => {
+  const next = nextPeriod(initialPeriods);
+  assert.deepStrictEqual(next, { id: 'period-2027-01', name: 'Januari 2027', start_date: '2027-01-01', end_date: '2027-01-31', status: 'OPEN' });
+  assert.strictEqual(nextPeriod([{ ...next, end_date: '2027-01-31' }]).end_date, '2027-02-28');
+});

@@ -44,7 +44,7 @@ interface GlassSidebarProps {
   periods?: { id: string; name: string; status: string }[];
   activePeriodId?: string;
   onPeriodChange?: (id: string) => void;
-  onSetPeriodStatus?: (id: string, status: 'OPEN' | 'CLOSED') => void;
+  onManagePeriods?: () => void;
 }
 
 export const GlassSidebar: React.FC<GlassSidebarProps> = ({
@@ -68,7 +68,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
   periods = [],
   activePeriodId = '',
   onPeriodChange,
-  onSetPeriodStatus,
+  onManagePeriods,
 }) => {
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
   const [wide, setWide] = useState(false);
@@ -100,6 +100,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
         { id: 'gl', submenu: 'gl-reports', label: 'Financial Statements' },
         { id: 'gl', submenu: 'gl-trial-balance', label: 'Trial Balance' },
         { id: 'gl', submenu: 'gl-coa9', label: 'Chart of Accounts' },
+        { id: 'gl', submenu: 'gl-periods', label: 'Period Close' },
       ],
     },
     {
@@ -280,17 +281,13 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
             </option>
           ))}
         </select>
-        {wide && onSetPeriodStatus && (
+        {wide && onManagePeriods && (
           <button
             type="button"
             className="mt-2 w-full rounded-xl glass-pill px-2 py-2 text-[11px] font-bold text-slate-700 cursor-pointer"
-            onClick={() => {
-              const current = periods.find((period) => period.id === activePeriodId);
-              if (!current) return;
-              onSetPeriodStatus(current.id, current.status === 'OPEN' ? 'CLOSED' : 'OPEN');
-            }}
+            onClick={onManagePeriods}
           >
-            {periods.find((period) => period.id === activePeriodId)?.status === 'OPEN' ? 'Close period' : 'Reopen period'}
+            Manage periods
           </button>
         )}
       </div>
