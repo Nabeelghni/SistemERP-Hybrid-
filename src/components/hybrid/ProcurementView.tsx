@@ -15,7 +15,9 @@ import {
   ArrowRight,
   Layers,
 } from 'lucide-react';
-import { PurchaseOrder, PurchaseRequisition, WorkOrder, Partner, BusinessUnit } from '../../types/idurarErp';
+import { PurchaseOrder, PurchaseRequisition, WorkOrder, Partner, BusinessUnit, PurchaseInvoice } from '../../types/idurarErp';
+import { ListView, StatusBadge, statusLabel } from '../erp/ListView';
+import { PurchaseOrderForm } from './PurchaseOrderForm';
 import { ExportDropdown } from './ExportDropdown';
 import { ExportColumn } from '../../utils/exportUtils';
 import { formatMoneyRealtime } from '../../utils/currencyUtils';
@@ -48,6 +50,7 @@ interface ProcurementViewProps {
   paymentTermDays?: number;
   onReceivePO?: (poId: string, qtyMap: Record<string, number>, date: string) => { ok: boolean; error?: string; number?: string };
   onBillPO?: (poId: string, payload: { number: string; date: string; due_date: string; withTax: boolean }) => { ok: boolean; error?: string };
+  purchaseInvoices?: PurchaseInvoice[];
 }
 
 export function ProcurementView({
@@ -63,7 +66,13 @@ export function ProcurementView({
   paymentTermDays = 30,
   onReceivePO,
   onBillPO,
+  purchaseInvoices = [],
 }: ProcurementViewProps) {
+  const [openPoId, setOpenPoId] = useState<string | null>(null);
+  const openPo = purchaseOrders.find((po) => po.id === openPoId) || null;
+  const fmtMoney = (v: number) => formatMoneyRealtime(v, currencySymbol);
+  const canReceive = (po: PurchaseOrder) => !!onReceivePO && po.status !== 'CANCELLED' && po.items.some((it) => (it.received_qty || 0) < it.qty);
+  const canBill = (po: PurchaseOrder) => !!onBillPO && po.items.some((it) => (it.received_qty || 0) > (it.billed_qty || 0));
   const [poAction, setPoAction] = useState<{ po: PurchaseOrder; mode: 'receive' | 'bill' } | null>(null);
   const [poNotice, setPoNotice] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -486,56 +495,44 @@ export function ProcurementView({
 
       {/* VIEW SUB-MENU: PURCHASE ORDERS (PO) TABLE */}
       {(activeSubmenu === 'pr-orders' || activeSubmenu === 'pr-listing') && (
-        <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-base font-bold text-zinc-900">Daftar Purchase Orders (PO Listing Report)</h3>
-              <p className="text-xs text-zinc-400">Status komitmen pengadaan resmi kepada vendor</p>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
-                  <th className="py-3 px-4">No. PO</th>
-                  <th className="py-3 px-4">Pemasok / Vendor</th>
-                  <th className="py-3 px-4">Tgl PO</th>
-                  <th className="py-3 px-4">Target Pengiriman</th>
-                  <th className="py-3 px-4 text-right">Nilai Total</th>
-                  <th className="py-3 px-4 text-center">Status PO</th>
-                  <th className="py-3 px-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {purchaseOrders.map((po) => (
-                  <tr key={po.id} className="hover:bg-zinc-50">
-                    <td className="py-3 px-4 font-mono font-bold text-blue-600">{po.number}</td>
-                    <td className="py-3 px-4 font-semibold text-zinc-900">{po.vendor_name}</td>
-                    <td className="py-3 px-4 text-zinc-500">{po.date}</td>
-                    <td className="py-3 px-4 text-zinc-500">{po.expected_date}</td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-zinc-900">
-                      {formatMoneyRealtime(po.total, currencySymbol)}
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-blue-50 text-blue-700">
-                        {po.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
-                      {onReceivePO && po.status !== 'CANCELLED' && po.items.some((it) => (it.received_qty || 0) < it.qty) && (
-                        <button type="button" onClick={() => setPoAction({ po, mode: 'receive' })} className="px-2.5 py-1 rounded-lg border border-zinc-200 font-semibold text-[11px] cursor-pointer">Terima barang</button>
-                      )}
-                      {onBillPO && po.items.some((it) => (it.received_qty || 0) > (it.billed_qty || 0)) && (
-                        <button type="button" onClick={() => setPoAction({ po, mode: 'bill' })} className="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-semibold text-[11px] cursor-pointer">Catat tagihan</button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        openPo ? (
+          <PurchaseOrderForm
+            order={openPo}
+            bills={purchaseInvoices}
+            fmt={fmtMoney}
+            onBack={() => setOpenPoId(null)}
+            onReceive={canReceive(openPo) ? () => setPoAction({ po: openPo, mode: 'receive' }) : undefined}
+            onBill={canBill(openPo) ? () => setPoAction({ po: openPo, mode: 'bill' }) : undefined}
+          />
+        ) : (
+          <ListView
+            key={activeSubmenu}
+            title="Purchase order"
+            rows={purchaseOrders}
+            rowKey={(po) => po.id}
+            searchText={(po) => `${po.number} ${po.vendor_name} ${po.pr_ref || ''}`}
+            filters={[
+              { id: 'to-receive', label: 'Perlu diterima', test: canReceive },
+              { id: 'to-bill', label: 'Perlu ditagih', test: canBill },
+            ]}
+            groups={[
+              { id: 'vendor', label: 'Pemasok', key: (po) => po.vendor_name },
+              { id: 'status', label: 'Status', key: (po) => statusLabel(po.status) },
+              { id: 'month', label: 'Bulan', key: (po) => po.date.slice(0, 7) },
+            ]}
+            columns={[
+              { key: 'number', label: 'Nomor', render: (po) => <span className="font-mono font-semibold text-zinc-900">{po.number}</span> },
+              { key: 'vendor', label: 'Pemasok', render: (po) => <span className="text-zinc-800">{po.vendor_name}</span> },
+              { key: 'date', label: 'Tanggal', render: (po) => <span className="text-zinc-600">{po.date}</span> },
+              { key: 'expected', label: 'Rencana terima', render: (po) => <span className="text-zinc-600">{po.expected_date}</span> },
+              { key: 'status', label: 'Status', render: (po) => <StatusBadge status={po.status} /> },
+              { key: 'total', label: 'Total', render: (po) => fmtMoney(po.total), amount: (po) => (po.status === 'CANCELLED' ? 0 : po.total) },
+            ]}
+            onOpen={(po) => setOpenPoId(po.id)}
+            formatAmount={fmtMoney}
+            emptyText="Tidak ada purchase order yang cocok."
+          />
+        )
       )}
 
       {poNotice && (

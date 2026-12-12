@@ -491,6 +491,7 @@ export default function App() {
               paymentTermDays={businessPrefs.paymentTermDays}
               onReceivePO={receivePurchaseOrder}
               onBillPO={billPurchaseOrder}
+              purchaseInvoices={purchaseInvoices}
             />
           )}
 
