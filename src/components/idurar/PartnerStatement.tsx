@@ -36,22 +36,22 @@ export function PartnerStatement({ title, subtitle, partnerLabel, chargeLabel, s
 
       <div className="grid grid-cols-3 gap-3 p-3 rounded-xl bg-zinc-50 border border-zinc-200/60 text-xs">
         <div>
-          <span className="text-[11px] text-zinc-500 block uppercase">{chargeLabel}</span>
+          <span className="text-[10px] text-zinc-500 block uppercase">{chargeLabel}</span>
           <span className="font-mono font-bold text-zinc-800">{fmt(statement.charged)}</span>
         </div>
         <div>
-          <span className="text-[11px] text-zinc-500 block uppercase">{settleLabel}</span>
+          <span className="text-[10px] text-zinc-500 block uppercase">{settleLabel}</span>
           <span className="font-mono font-bold text-zinc-800">{fmt(statement.settled)}</span>
         </div>
         <div>
-          <span className="text-[11px] text-zinc-500 block uppercase">Saldo akhir</span>
+          <span className="text-[10px] text-zinc-500 block uppercase">Saldo akhir</span>
           <span className="font-mono font-bold text-zinc-900">{fmt(statement.balance)}</span>
         </div>
       </div>
 
       <div className="border border-zinc-100 rounded-xl overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[11px]">
+          <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
             <tr>
               <th className="py-2.5 px-3">Tanggal</th>
               <th className="py-2.5 px-3">Dokumen</th>

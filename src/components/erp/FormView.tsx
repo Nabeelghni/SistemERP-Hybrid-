@@ -46,7 +46,7 @@ export const FormView: React.FC<FormViewProps> = ({ crumbs, actions, steps, curr
     <div className="bg-white rounded-2xl border border-zinc-200">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-zinc-100">
         <div className="flex flex-wrap items-center gap-2">{actions}</div>
-        <ol className="flex items-center text-xs font-semibold" aria-label="Status dokumen">
+        <ol className="flex items-center text-[11px] font-semibold" aria-label="Status dokumen">
           {steps.map((s) => (
             <li
               key={s.id}
@@ -70,7 +70,7 @@ export const FormView: React.FC<FormViewProps> = ({ crumbs, actions, steps, curr
               className="px-4 py-2 border-l border-zinc-100 text-left hover:bg-zinc-50 disabled:cursor-default disabled:hover:bg-white cursor-pointer"
             >
               <span className="block text-sm font-bold text-zinc-900 tabular-nums">{b.value}</span>
-              <span className="block text-xs text-zinc-500">{b.label}</span>
+              <span className="block text-[11px] text-zinc-500">{b.label}</span>
             </button>
           ))}
         </div>

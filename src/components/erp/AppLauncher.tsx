@@ -43,7 +43,7 @@ export const AppLauncher: React.FC<{ apps: LauncherApp[]; onOpen: (module: strin
               <span className={`w-12 h-12 rounded-xl ${app.tone} text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform`}>
                 <Icon className="w-6 h-6" />
               </span>
-              <span className="text-xs font-semibold text-zinc-800 text-center leading-tight">{app.label}</span>
+              <span className="text-[11px] font-semibold text-zinc-800 text-center leading-tight">{app.label}</span>
             </button>
           </li>
         );

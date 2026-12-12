@@ -93,6 +93,9 @@ export function DatabaseView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60">
+              1 PT Database
+            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Database & Backup 1 PT
             </h2>
@@ -112,7 +115,7 @@ export function DatabaseView({
           </button>
           <button
             onClick={onDownloadJson}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand hover:brightness-110 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Backup Data JSON</span>
@@ -127,10 +130,10 @@ export function DatabaseView({
             <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] uppercase font-bold text-zinc-400 tracking-wider">Entitas Tunggal</p>
+            <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">Entitas Tunggal</p>
             <h4 className="font-bold text-zinc-900 text-sm mt-0.5">{CURRENT_COMPANY.legal_name}</h4>
             <p className="text-xs text-zinc-500 mt-1">NPWP: {CURRENT_COMPANY.tax_id}</p>
-            <p className="text-xs text-zinc-400">{CURRENT_COMPANY.address}, {CURRENT_COMPANY.city}</p>
+            <p className="text-[11px] text-zinc-400">{CURRENT_COMPANY.address}, {CURRENT_COMPANY.city}</p>
           </div>
         </div>
 
@@ -139,10 +142,10 @@ export function DatabaseView({
             <Layers className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] uppercase font-bold text-zinc-400 tracking-wider">Dialek Database</p>
+            <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">Dialek Database</p>
             <h4 className="font-bold text-zinc-900 text-sm mt-0.5">PostgreSQL & MySQL Compatible</h4>
             <p className="text-xs text-zinc-500 mt-1">ANSI SQL 92/2016 Compliant</p>
-            <p className="text-xs text-zinc-400">Termasuk DDL CREATE TABLE &amp; DML INSERT</p>
+            <p className="text-[11px] text-zinc-400">Termasuk DDL CREATE TABLE &amp; DML INSERT</p>
           </div>
         </div>
 
@@ -151,10 +154,10 @@ export function DatabaseView({
             <Database className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] uppercase font-bold text-zinc-400 tracking-wider">Penyimpanan Aktif</p>
+            <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">Penyimpanan Aktif</p>
             <h4 className="font-bold text-zinc-900 text-sm mt-0.5">In-Memory + Local Persistence</h4>
             <p className="text-xs text-zinc-500 mt-1">10 Tabel Relasional Terhubung</p>
-            <p className="text-xs text-emerald-600 font-medium">Status: Sinkron &amp; Terverifikasi</p>
+            <p className="text-[11px] text-emerald-600 font-medium">Status: Sinkron &amp; Terverifikasi</p>
           </div>
         </div>
       </div>
@@ -179,13 +182,13 @@ export function DatabaseView({
           {tables.map((t) => (
             <div key={t.name} className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/60 hover:border-zinc-300 transition-colors">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-zinc-800">{t.name}</span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700">
+                <span className="font-mono text-[11px] font-bold text-zinc-800">{t.name}</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">
                   {t.count} baris
                 </span>
               </div>
               <p className="text-xs font-semibold text-zinc-700 mt-1.5">{t.label}</p>
-              <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{t.desc}</p>
+              <p className="text-[10px] text-zinc-400 mt-0.5 leading-snug">{t.desc}</p>
             </div>
           ))}
         </div>

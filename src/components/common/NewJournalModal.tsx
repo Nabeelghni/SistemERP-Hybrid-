@@ -121,7 +121,7 @@ export const NewJournalModal: React.FC<NewJournalModalProps> = ({
                 <h3 className="font-semibold text-zinc-900 text-sm">
                   Buat Jurnal Manual (General Journal Voucher)
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-[11px] text-zinc-500">
                   Double-entry voucher dengan verifikasi otomatis Debit = Kredit &amp; Dimensi BU
                 </p>
               </div>
@@ -171,7 +171,7 @@ export const NewJournalModal: React.FC<NewJournalModalProps> = ({
                 <button
                   type="button"
                   onClick={addLine}
-                  className="flex items-center gap-1 text-xs font-semibold text-zinc-900 hover:text-zinc-600 px-2 py-1 rounded-lg bg-zinc-100"
+                  className="flex items-center gap-1 text-[11px] font-semibold text-zinc-900 hover:text-zinc-600 px-2 py-1 rounded-lg bg-zinc-100"
                 >
                   <Plus className="w-3 h-3" /> Tambah Baris
                 </button>
@@ -184,7 +184,7 @@ export const NewJournalModal: React.FC<NewJournalModalProps> = ({
                     className="p-3 rounded-2xl bg-zinc-50 border border-zinc-200/80 grid grid-cols-12 gap-2 items-center"
                   >
                     <div className="col-span-4">
-                      <label className="text-[11px] text-zinc-400 block mb-0.5">Akun CoA</label>
+                      <label className="text-[10px] text-zinc-400 block mb-0.5">Akun CoA</label>
                       <select
                         value={l.accountId}
                         onChange={(e) => updateLine(idx, 'accountId', e.target.value)}
@@ -199,7 +199,7 @@ export const NewJournalModal: React.FC<NewJournalModalProps> = ({
                     </div>
 
                     <div className="col-span-2">
-                      <label className="text-[11px] text-zinc-400 block mb-0.5">Business Unit</label>
+                      <label className="text-[10px] text-zinc-400 block mb-0.5">Business Unit</label>
                       <select
                         value={l.businessUnitId}
                         onChange={(e) => updateLine(idx, 'businessUnitId', e.target.value as BusinessUnitCode)}
@@ -212,7 +212,7 @@ export const NewJournalModal: React.FC<NewJournalModalProps> = ({
                     </div>
 
                     <div className="col-span-2">
-                      <label className="text-[11px] text-zinc-400 block mb-0.5">Debit (Rp)</label>
+                      <label className="text-[10px] text-zinc-400 block mb-0.5">Debit (Rp)</label>
                       <input
                         type="number"
                         min="0"
@@ -227,7 +227,7 @@ export const NewJournalModal: React.FC<NewJournalModalProps> = ({
                     </div>
 
                     <div className="col-span-2">
-                      <label className="text-[11px] text-zinc-400 block mb-0.5">Kredit (Rp)</label>
+                      <label className="text-[10px] text-zinc-400 block mb-0.5">Kredit (Rp)</label>
                       <input
                         type="number"
                         min="0"
@@ -273,7 +273,7 @@ export const NewJournalModal: React.FC<NewJournalModalProps> = ({
                 </span>
               </div>
               <span
-                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                   isBalanced
                     ? 'bg-emerald-100 text-emerald-800'
                     : 'bg-rose-100 text-rose-800'

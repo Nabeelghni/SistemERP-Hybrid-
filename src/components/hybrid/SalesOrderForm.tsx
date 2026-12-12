@@ -51,7 +51,7 @@ export const SalesOrderForm: React.FC<Props> = ({ order, invoices, fmt, onBack, 
     >
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <p className="text-xs text-zinc-500">Sales order</p>
+          <p className="text-[11px] text-zinc-500">Sales order</p>
           <h2 className="text-2xl font-bold text-zinc-900 font-mono">{order.order_number}</h2>
         </div>
         <div className="flex items-center gap-2">

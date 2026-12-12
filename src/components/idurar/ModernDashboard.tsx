@@ -183,22 +183,6 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
   }, [selectedPeriod, activeTab, rangeDays, anchor.year, anchor.month, anchor.day]);
 
   const formatVal = (idr: number) => formatMoneyRealtime(idr, currencySymbol);
-  const attention = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    const soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-    const open = <T extends { status: string; due_amount: number }>(rows: T[]) => rows.filter((row) => row.status !== 'PAID' && row.status !== 'CANCELLED' && row.status !== 'DRAFT' && row.due_amount > 0);
-    const sum = (rows: { due_amount: number }[]) => rows.reduce((acc, row) => acc + row.due_amount, 0);
-    const openAr = open(invoices);
-    const openAp = open(purchaseInvoices);
-    const arLate = openAr.filter((row) => row.due_date < today);
-    const apSoon = openAp.filter((row) => row.due_date <= soon);
-    return [
-      { label: 'Piutang lewat jatuh tempo', count: arLate.length, amount: sum(arLate), dot: 'bg-red-500', module: 'ar', submenu: 'ar-aging' },
-      { label: 'Utang jatuh tempo 7 hari', count: apSoon.length, amount: sum(apSoon), dot: 'bg-amber-500', module: 'ap', submenu: 'ap-aging' },
-      { label: 'Total piutang terbuka', count: openAr.length, amount: sum(openAr), dot: 'bg-blue-600', module: 'ar', submenu: 'ar-outstanding' },
-      { label: 'Total utang terbuka', count: openAp.length, amount: sum(openAp), dot: 'bg-blue-600', module: 'ap', submenu: 'ap-outstanding' },
-    ];
-  }, [invoices, purchaseInvoices]);
   const daysInAnchor = new Date(anchor.year, anchor.month + 1, 0).getDate();
   const anchorDate = useMemo(() => new Date(anchor.year, anchor.month, Math.min(anchor.day, daysInAnchor)), [anchor, daysInAnchor]);
 
@@ -357,35 +341,54 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
       {/* ROW 1: 3 CARDS (Executive Brand Card + Ringkasan Keuangan + Profit Margin Radial Gauge) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         
-        {/* Card 1: what needs action today, each row opens the list behind it */}
-        <div className="lg:col-span-4 rounded-3xl glass-apple-card p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">Perlu perhatian</h3>
-            <span className="text-xs text-slate-500">per {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+        {/* Card 1: HYBRID ENTERPRISE v2.0.0 (Cols 4) */}
+        <div className="lg:col-span-4 rounded-3xl glass-apple-card p-6 flex flex-col justify-between relative overflow-hidden group">
+          {/* Ambient Liquid Ribbon Art Behind Glass */}
+          <div className="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-emerald-400/25 via-teal-300/15 to-transparent pointer-events-none rounded-r-3xl" />
+          <svg
+            className="absolute -right-8 -bottom-8 w-60 h-60 opacity-30 pointer-events-none"
+            viewBox="0 0 200 200"
+          >
+            <path
+              d="M 20,100 C 60,30 140,170 180,100 C 140,30 60,170 20,100 Z"
+              fill="none"
+              stroke="#10b981"
+              strokeWidth="12"
+            />
+          </svg>
+
+          <div className="space-y-4 relative z-10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm shadow-md shadow-emerald-600/30">
+                  A
+                </div>
+                <div>
+                  <span className="text-xs font-black tracking-wider text-slate-900 uppercase block">
+                    HYBRID ENTERPRISE
+                  </span>
+                  <span className="text-[10px] text-slate-500 font-semibold px-1.5 py-0.5 rounded-full bg-white/70 border border-slate-200">
+                    v2.0.0
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 text-[11px] font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Aktif Online</span>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                {currentUser.name}
+              </h2>
+              <p className="text-xs text-slate-500 font-medium">
+                {currentUser.role}
+              </p>
+            </div>
           </div>
-          <ul className="flex flex-col gap-1">
-            {attention.map((row) => (
-              <li key={row.label}>
-                <button
-                  type="button"
-                  onClick={() => onNavigate?.(row.module, row.submenu)}
-                  className="w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-slate-50 transition-colors"
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${row.count > 0 ? row.dot : 'bg-slate-300'}`} />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-slate-900 truncate">{row.label}</span>
-                      <span className="block text-xs text-slate-500">{row.count} dokumen</span>
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-1 text-sm font-bold text-slate-900 tabular-nums whitespace-nowrap shrink-0">
-                    {formatVal(row.amount)}
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+
         </div>
 
         {/* Card 2: Ringkasan Keuangan (30 Hari Terakhir, 3 Columns with Mini Sparklines) (Cols 5) */}
@@ -416,7 +419,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                       return { ...draft, day: Math.min(draft.day, maxDay) };
                     });
                   }}
-                  className="rounded-xl bg-white/70 border border-white/80 px-1.5 py-1 text-xs font-semibold text-slate-700 cursor-pointer"
+                  className="rounded-xl bg-white/70 border border-white/80 px-1.5 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer"
                 >
                   {kind === 'year' && [2024, 2025, 2026].map((year) => <option key={year} value={year}>{year}</option>)}
                   {kind === 'month' && MONTHS.map((name, index) => <option key={name} value={index}>{name}</option>)}
@@ -431,9 +434,9 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
           <div key={animKey} className="chart-rise grid grid-cols-3 gap-3 pt-1">
             {summaryCards.map((card, index) => (
               <div key={card.label} className={`space-y-1.5 ${index > 0 ? 'border-l border-slate-100/80 pl-3' : ''}`}>
-                <span className="text-xs font-semibold text-slate-500 block truncate">{card.label}</span>
+                <span className="text-[11px] font-semibold text-slate-500 block truncate">{card.label}</span>
                 <div className="text-sm sm:text-base font-black text-slate-900 tracking-tight">{formatVal(card.value)}</div>
-                <div className={`flex items-center gap-1 text-xs font-bold ${card.tone}`}>
+                <div className={`flex items-center gap-1 text-[11px] font-bold ${card.tone}`}>
                   <ArrowUpRight className="w-3 h-3" />
                   <span>{card.delta}</span>
                 </div>
@@ -443,7 +446,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-500">Piutang terbuka {formatVal(openReceivable)}. Utang terbuka {formatVal(openPayable)}. Penerimaan mengurangi piutang, pembayaran mengurangi utang.</p>
+          <p className="text-[11px] text-slate-500">Piutang terbuka {formatVal(openReceivable)}. Utang terbuka {formatVal(openPayable)}. Penerimaan mengurangi piutang, pembayaran mengurangi utang.</p>
         </div>
 
         {/* Card 3: Profit Margin Radial Gauge Donut (Cols 3) */}
@@ -484,12 +487,12 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
 
             {/* Inner Content */}
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-[11px] font-semibold text-slate-400">Profit Margin</span>
+              <span className="text-[10px] font-semibold text-slate-400">Profit Margin</span>
               <span className="text-2xl font-black text-slate-900 tracking-tight">{gaugePct.toFixed(1)}%</span>
             </div>
           </div>
 
-          <p className="text-[11px] text-slate-400 font-medium">
+          <p className="text-[10px] text-slate-400 font-medium">
             Rasio efisiensi laba bersih terhadap omset
           </p>
         </div>
@@ -509,12 +512,12 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500">Pendapatan</span>
+            <span className="text-[11px] font-semibold text-slate-500">Revenue</span>
             <div className="text-sm font-black text-slate-900 tracking-tight truncate">
               {formatVal(revValue)}
             </div>
           </div>
-          <div className="text-[11px] font-bold text-emerald-600 flex items-center gap-0.5">
+          <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
             <ArrowUpRight className="w-3 h-3" />
             <span>{move(lastRow?.rev, prevRow?.rev)} pada penggaris</span>
           </div>
@@ -531,12 +534,12 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500">Beban</span>
+            <span className="text-[11px] font-semibold text-slate-500">Expenses</span>
             <div className="text-sm font-black text-slate-900 tracking-tight truncate">
               {formatVal(expValue)}
             </div>
           </div>
-          <div className="text-[11px] font-bold text-rose-500 flex items-center gap-0.5">
+          <div className="text-[10px] font-bold text-rose-500 flex items-center gap-0.5">
             <ArrowUpRight className="w-3 h-3" />
             <span>{move(lastRow?.exp, prevRow?.exp)} pada penggaris</span>
           </div>
@@ -553,18 +556,18 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500">Laba bersih</span>
+            <span className="text-[11px] font-semibold text-slate-500">Net Profit</span>
             <div className="text-sm font-black text-slate-900 tracking-tight truncate">
               {formatVal(profitValue)}
             </div>
           </div>
-          <div className="text-[11px] font-bold text-emerald-600 flex items-center gap-0.5">
+          <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
             <ArrowUpRight className="w-3 h-3" />
             <span>{move(lastRow?.profit, prevRow?.profit)} pada penggaris</span>
           </div>
         </div>
 
-        {/* KPI 4: Jumlah transaksi */}
+        {/* KPI 4: Orders / Transaksi */}
         <div className="rounded-3xl glass-apple-card p-4 space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="w-8 h-8 rounded-xl bg-sky-100/70 text-sky-700 flex items-center justify-center">
@@ -575,18 +578,18 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500">Jumlah transaksi</span>
+            <span className="text-[11px] font-semibold text-slate-500">Orders / Transaksi</span>
             <div className="text-sm font-black text-slate-900 tracking-tight">
               {ordersCount}
             </div>
           </div>
-          <div className="text-[11px] font-bold text-sky-600 flex items-center gap-0.5">
+          <div className="text-[10px] font-bold text-sky-600 flex items-center gap-0.5">
             <ArrowUpRight className="w-3 h-3" />
             <span>{ordersCount} faktur pada penggaris</span>
           </div>
         </div>
 
-        {/* KPI 5: average invoice value */}
+        {/* KPI 5: Avg. Order Value */}
         <div className="rounded-3xl glass-apple-card p-4 space-y-2.5 col-span-2 md:col-span-1">
           <div className="flex items-center justify-between">
             <div className="w-8 h-8 rounded-xl bg-teal-100/70 text-teal-700 flex items-center justify-center">
@@ -597,12 +600,12 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             </svg>
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500">Rata-rata nilai faktur</span>
+            <span className="text-[11px] font-semibold text-slate-500">Avg. Order Value</span>
             <div className="text-sm font-black text-slate-900 tracking-tight truncate">
               {formatVal(avgOrderValue)}
             </div>
           </div>
-          <div className="text-[11px] font-bold text-teal-600 flex items-center gap-0.5">
+          <div className="text-[10px] font-bold text-teal-600 flex items-center gap-0.5">
             <ArrowUpRight className="w-3 h-3" />
             <span>rata-rata pada penggaris</span>
           </div>
@@ -673,14 +676,14 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
               <div className="text-xs font-bold text-slate-800">
                 {windowStart} – {windowEnd} · {zoomUnits} dari {rangeDays} · detail {detail}x
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[10px] text-slate-500">
                 Tanggal akhir mengikuti pilihan di atas. Perkecil penggaris untuk melihat titik yang lebih rapat.
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-3 sm:w-72">
-            <span className="text-xs font-mono font-bold text-slate-500">1</span>
+            <span className="text-[11px] font-mono font-bold text-slate-500">1</span>
             <input
               type="range"
               aria-label="Penggaris rentang"
@@ -691,7 +694,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
               className="w-full h-3 cursor-pointer appearance-none rounded-full border border-white/40"
               style={{ background: `linear-gradient(90deg, var(--brand, #059669) ${((Math.min(sliderDay, rangeDays) - 1) / Math.max(1, rangeDays - 1)) * 100}%, rgba(148,163,184,0.35) ${((Math.min(sliderDay, rangeDays) - 1) / Math.max(1, rangeDays - 1)) * 100}%)` }}
             />
-            <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 shrink-0">
+            <span className="text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 shrink-0">
               {Math.min(sliderDay, rangeDays)}/{rangeDays}
             </span>
           </div>
@@ -711,7 +714,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                   </h4>
                 </div>
 
-                <div className="hidden sm:flex items-center gap-3 text-xs font-semibold text-slate-600">
+                <div className="hidden sm:flex items-center gap-3 text-[11px] font-semibold text-slate-600">
                   {showRev && <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-600" /><span>{activeTab === 'Overview' ? 'Penerimaan' : 'Pendapatan'}</span></div>}
                   {showExp && <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /><span>{activeTab === 'Overview' ? 'Pengeluaran kas' : 'Beban'}</span></div>}
                   {showProfit && <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-sky-500" /><span>Laba Bersih</span></div>}
@@ -842,14 +845,14 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                     transform: 'translateX(-50%)',
                   }}
                 >
-                  <div className="font-bold text-slate-900 border-b border-slate-100 pb-1 text-xs">{chartData[hoveredPoint].title}</div>
+                  <div className="font-bold text-slate-900 border-b border-slate-100 pb-1 text-[11px]">{chartData[hoveredPoint].title}</div>
                   {(showRev ? [['Pendapatan', chartData[hoveredPoint].rev, '#059669']] : [])
                     .concat(showExp ? [['Beban', chartData[hoveredPoint].exp, '#f59e0b']] : [])
                     .concat(showProfit ? [['Laba Bersih', chartData[hoveredPoint].profit, '#0ea5e9']] : [])
                     .concat(showGoods ? [['Barang', chartData[hoveredPoint].goods, '#059669']] : [])
                     .concat(showService ? [['Jasa', chartData[hoveredPoint].service, '#0ea5e9']] : [])
                     .map(([name, value, color]) => (
-                      <div key={String(name)} className="flex items-center justify-between gap-4 text-[11px]">
+                      <div key={String(name)} className="flex items-center justify-between gap-4 text-[10px]">
                         <span className="flex items-center gap-1 text-slate-600"><span className="w-2 h-2 rounded-full" style={{ background: String(color) }} />{name}</span>
                         <span className="font-bold text-slate-900">{formatVal(Number(value))}</span>
                       </div>
@@ -868,7 +871,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                 <h5 className="text-xs font-black text-slate-800 tracking-tight">
                   {activeTab === 'Pendapatan' || activeTab === 'Produk' ? 'Komposisi Pendapatan' : activeTab === 'Tren' || activeTab === 'Overview' ? 'Komposisi Periode' : 'Distribusi Beban'}
                 </h5>
-                <span className="text-[11px] text-slate-500 font-semibold">{selectedPeriod}</span>
+                <span className="text-[10px] text-slate-500 font-semibold">{selectedPeriod}</span>
               </div>
               <div className="flex items-center gap-4">
                 <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
@@ -897,13 +900,13 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                     }, { nodes: [], cursor: 0 }).nodes}
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                    <span className="text-[11px] text-slate-400 font-medium">{hoveredSlice !== null ? distData[hoveredSlice].name : currencySymbol}</span>
+                    <span className="text-[9px] text-slate-400 font-medium">{hoveredSlice !== null ? distData[hoveredSlice].name : currencySymbol}</span>
                     <span className="text-sm font-black text-slate-900 tracking-tight">
                       {hoveredSlice !== null ? `${distData[hoveredSlice].pct.toFixed(1)}%` : `${Math.round((activeTab === 'Pengeluaran' ? expValue : activeTab === 'Produk' ? goodsValue + serviceValue : revValue) / 1_000_000)}jt`}
                     </span>
                   </div>
                 </div>
-                <div className="flex-1 space-y-1.5 text-[11px]">
+                <div className="flex-1 space-y-1.5 text-[10px]">
                   {distData.map((slice, index) => (
                     <div key={slice.name} className="flex items-center justify-between" onMouseEnter={() => setHoveredSlice(index)} onMouseLeave={() => setHoveredSlice(null)}>
                       <div className="flex items-center gap-1.5 text-slate-600">
@@ -935,7 +938,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                   return (
                     <div key={`${row.title}-${index}`} className="relative flex flex-col items-center gap-1" onMouseEnter={() => setHoveredBar(index)} onMouseLeave={() => setHoveredBar(null)}>
                       {hoveredBar === index && (
-                        <div className="absolute bottom-full mb-1 z-10 w-max rounded-xl bg-white border border-slate-200 shadow-lg p-2 text-[11px] space-y-0.5">
+                        <div className="absolute bottom-full mb-1 z-10 w-max rounded-xl bg-white border border-slate-200 shadow-lg p-2 text-[10px] space-y-0.5">
                           <div className="font-bold text-slate-800">{row.title}</div>
                           {bars.map((bar) => <div key={bar.name} className="flex justify-between gap-3"><span>{bar.name}</span><span className="font-bold">{formatVal(bar.value)}</span></div>)}
                         </div>
@@ -945,7 +948,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                           <div key={bar.name} className="w-2.5 rounded-t-md" style={{ height: `${Math.max(8, (bar.value / barPeak) * 100)}%`, background: bar.color, transition: 'height 280ms ease' }} />
                         ))}
                       </div>
-                      <span className="text-[11px] text-slate-500">{row.label}</span>
+                      <span className="text-[9px] text-slate-500">{row.label}</span>
                     </div>
                   );
                 })}
@@ -972,7 +975,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             <button
               type="button"
               onClick={() => onNavigate?.('produk', 'produk-material')}
-              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-0.5 cursor-pointer"
+              className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-0.5 cursor-pointer"
             >
               <span>Lihat Semua</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -985,7 +988,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
               <div key={name} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[11px] font-black text-slate-500">{index + 1}</span>
+                    <span className="text-[10px] font-black text-slate-500">{index + 1}</span>
                     <span className="font-bold text-slate-900 truncate">{name}</span>
                   </div>
                   <span className="font-black text-slate-800">{formatVal(amount)}</span>
@@ -1010,7 +1013,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             <button
               type="button"
               onClick={() => onNavigate?.('gl', 'gl-general')}
-              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-0.5 cursor-pointer"
+              className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-0.5 cursor-pointer"
             >
               <span>Lihat Semua</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -1023,7 +1026,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
               <div key={journal.id} className="flex items-center justify-between gap-3 text-xs">
                 <div className="min-w-0">
                   <div className="font-bold text-slate-900 truncate">{journal.description}</div>
-                  <div className="text-[11px] text-slate-400">{journal.date} · {journal.journal_number}</div>
+                  <div className="text-[10px] text-slate-400">{journal.date} · {journal.journal_number}</div>
                 </div>
                 <span className="font-black text-slate-800 text-xs shrink-0">{formatVal(journal.total_debit)}</span>
               </div>
@@ -1040,7 +1043,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                 Insight & Rekomendasi
               </h4>
             </div>
-            <span className="text-[11px] font-bold text-emerald-700 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+            <span className="text-[10px] font-bold text-emerald-700 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
               Beta
             </span>
           </div>

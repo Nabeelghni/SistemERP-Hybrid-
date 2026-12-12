@@ -86,70 +86,70 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
   };
 
   const navItems = [
-    { id: 'dashboard', label: 'Beranda', icon: Home, hasChildren: false },
+    { id: 'dashboard', label: 'Dashboard', icon: Home, hasChildren: false },
     {
       id: 'ledger',
-      label: 'Akuntansi',
+      label: 'General Ledger',
       icon: BookOpen,
       hasChildren: true,
       children: [
-        { id: 'gl', submenu: 'gl-general', label: 'Jurnal' },
-        { id: 'gl', submenu: 'gl-recurring', label: 'Jurnal Berulang' },
-        { id: 'gl', submenu: 'fa-register', label: 'Aset Tetap' },
-        { id: 'gl', submenu: 'gl-template', label: 'Template Jurnal' },
-        { id: 'gl', submenu: 'gl-reports', label: 'Laporan Keuangan' },
-        { id: 'gl', submenu: 'gl-trial-balance', label: 'Neraca Saldo' },
-        { id: 'gl', submenu: 'gl-coa9', label: 'Bagan Akun' },
-        { id: 'gl', submenu: 'gl-periods', label: 'Tutup Periode' },
+        { id: 'gl', submenu: 'gl-general', label: 'Journal' },
+        { id: 'gl', submenu: 'gl-recurring', label: 'Recurring Journal' },
+        { id: 'gl', submenu: 'fa-register', label: 'Fixed Assets' },
+        { id: 'gl', submenu: 'gl-template', label: 'Journal Templates' },
+        { id: 'gl', submenu: 'gl-reports', label: 'Financial Statements' },
+        { id: 'gl', submenu: 'gl-trial-balance', label: 'Trial Balance' },
+        { id: 'gl', submenu: 'gl-coa9', label: 'Chart of Accounts' },
+        { id: 'gl', submenu: 'gl-periods', label: 'Period Close' },
       ],
     },
     {
       id: 'finance',
-      label: 'Piutang & Utang',
+      label: 'Finance',
       icon: DollarSign,
       hasChildren: true,
       children: [
-        { id: 'ar', submenu: 'ar-invoices', label: 'Faktur Pelanggan' },
-        { id: 'ap', submenu: 'ap-invoices', label: 'Tagihan Pemasok' },
-        { id: 'ar', submenu: 'ar-outstanding', label: 'Piutang Terbuka' },
-        { id: 'ap', submenu: 'ap-outstanding', label: 'Utang Terbuka' },
-        { id: 'ar', submenu: 'ar-aging', label: 'Umur Piutang' },
-        { id: 'ap', submenu: 'ap-aging', label: 'Umur Utang' },
-        { id: 'ar', submenu: 'ar-debit-note', label: 'Nota Kredit' },
-        { id: 'ap', submenu: 'ap-debit-note', label: 'Nota Debit' },
-        { id: 'ar', submenu: 'ar-forex', label: 'Revaluasi Kurs Piutang' },
-        { id: 'ap', submenu: 'ap-forex', label: 'Revaluasi Kurs Utang' },
+        { id: 'ar', submenu: 'ar-invoices', label: 'Sales Invoice' },
+        { id: 'ap', submenu: 'ap-invoices', label: 'Vendor Bill' },
+        { id: 'ar', submenu: 'ar-outstanding', label: 'Receivables' },
+        { id: 'ap', submenu: 'ap-outstanding', label: 'Payables' },
+        { id: 'ar', submenu: 'ar-aging', label: 'AR Aging' },
+        { id: 'ap', submenu: 'ap-aging', label: 'AP Aging' },
+        { id: 'ar', submenu: 'ar-debit-note', label: 'Credit Note' },
+        { id: 'ap', submenu: 'ap-debit-note', label: 'Debit Note' },
+        { id: 'ar', submenu: 'ar-forex', label: 'AR Revaluation' },
+        { id: 'ap', submenu: 'ap-forex', label: 'AP Revaluation' },
       ],
     },
     {
       id: 'cash',
-      label: 'Kas & Bank',
+      label: 'Cash & Bank',
       icon: Layers,
       hasChildren: true,
       children: [
-        { id: 'cb', submenu: 'cb-operational-pay', label: 'Mutasi Kas' },
-        { id: 'cb', submenu: 'cb-advance', label: 'Uang Muka Kerja' },
-        { id: 'cb', submenu: 'cb-reconciliation', label: 'Rekonsiliasi Bank' },
+        { id: 'cb', submenu: 'cb-operational-pay', label: 'Cash Movement' },
+        { id: 'cb', submenu: 'cb-advance', label: 'Cash Advance' },
+        { id: 'cb', submenu: 'cb-reconciliation', label: 'Bank Reconciliation' },
       ],
     },
     {
       id: 'sales',
-      label: 'Penjualan & Pembelian',
+      label: 'Product Sales',
       icon: ShoppingBag,
       hasChildren: true,
       children: [
-        { id: 'produk', submenu: 'produk-material', label: 'Produk' },
-        { id: 'produk', submenu: 'produk-jasa', label: 'Jasa' },
-        { id: 'produk', submenu: 'produk-stok', label: 'Stok' },
-        { id: 'sales', submenu: 'so-orders', label: 'Pesanan Penjualan' },
-        { id: 'procure', submenu: 'pr-requisition', label: 'Permintaan Pembelian' },
-        { id: 'procure', submenu: 'pr-orders', label: 'Pesanan Pembelian' },
+        { id: 'produk', submenu: 'produk-material', label: 'Products' },
+        { id: 'produk', submenu: 'produk-jasa', label: 'Services' },
+        { id: 'produk', submenu: 'produk-stok', label: 'Inventory' },
+        { id: 'sales', submenu: 'so-orders', label: 'Sales Orders' },
+        { id: 'procure', submenu: 'pr-requisition', label: 'Purchase Requests' },
+        { id: 'procure', submenu: 'pr-orders', label: 'Purchase Orders' },
       ],
     },
-    { id: 'settings', label: 'Pengaturan', icon: Settings, hasChildren: false },
-    { id: 'audit', label: 'Log Audit', icon: ClipboardList, hasChildren: false },
-    { id: 'guide', label: 'Panduan', icon: HelpCircle, hasChildren: false },
-    { id: 'access', label: 'Akses Pengguna', icon: ShieldCheck, hasChildren: false },
+    { id: 'settings', label: 'Settings', icon: Settings, hasChildren: false },
+    { id: 'audit', label: 'Activity Log', icon: ClipboardList, hasChildren: false },
+    { id: 'guide', label: 'Guide', icon: HelpCircle, hasChildren: false },
+    { id: 'access', label: 'Access Control', icon: ShieldCheck, hasChildren: false },
   ].filter((item) => canSee(item.id));
 
   // Helper to determine if a group is active
@@ -178,7 +178,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
       <div className="space-y-6 flex-1 min-h-0 flex flex-col">
         {/* Logo Squircle (Matched to Image 4 top logo) */}
         <div className="flex items-center gap-3 px-2 pt-1">
-          <div className="w-10 h-10 rounded-2xl flex items-center justify-center text-white overflow-hidden shrink-0" style={{ background: 'var(--brand, #2563EB)' }}>
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-emerald-400 flex items-center justify-center text-white shadow-lg shadow-emerald-500/25 overflow-hidden">
             {logoUrl ? <img src={logoUrl} alt="" className="w-full h-full object-cover" /> : <span className="font-black text-xl tracking-tighter">A</span>}
           </div>
           {wide && (
@@ -186,7 +186,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
             <span className="text-xs font-black tracking-wider text-slate-900 uppercase block truncate">
               {appName}
             </span>
-            <span className="text-[11px] text-slate-500 font-semibold block">Sistem ERP</span>
+            <span className="text-[10px] text-emerald-600 font-semibold block">Enterprise System</span>
           </div>
           )}
         </div>
@@ -221,7 +221,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
                     active && !item.hasChildren
                       ? 'glass-apple-active'
                       : active
-                      ? 'bg-blue-50 text-blue-800 border border-blue-200'
+                      ? 'bg-emerald-50/80 text-emerald-800 border border-emerald-200/80 shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                   }`}
                 >
@@ -233,7 +233,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
                   {wide && item.hasChildren && (
                     <ChevronDown
                       className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                        isExpanded ? 'rotate-180 text-blue-700' : ''
+                        isExpanded ? 'rotate-180 text-emerald-600' : ''
                       }`}
                     />
                   )}
@@ -251,7 +251,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
                           onClick={() => {
                             go(child.id, childSubmenu);
                           }}
-                          className="w-full text-left py-1.5 px-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer truncate block"
+                          className="w-full text-left py-1.5 px-2.5 rounded-xl text-[11px] font-semibold text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/60 transition-colors cursor-pointer truncate block"
                         >
                           {child.label}
                         </button>
@@ -267,39 +267,28 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
 
       {/* Bottom Section: User Profile & Light/Dark Theme Switcher */}
       <div className="pt-3 border-t border-white/70">
-        {wide ? (
-          <>
-            <label htmlFor="sidebar-period" className="block text-[11px] font-bold uppercase tracking-wide text-slate-500 px-1">
-              Periode buku
-            </label>
-            <select
-              id="sidebar-period"
-              value={activePeriodId}
-              onChange={(event) => onPeriodChange?.(event.target.value)}
-              className="mt-1 w-full rounded-xl glass-pill px-2 py-2 text-xs text-slate-800 cursor-pointer"
-            >
-              {periods.map((period) => (
-                <option key={period.id} value={period.id}>
-                  {`${period.name} · ${period.status === 'OPEN' ? 'Buka' : 'Tutup'}`}
-                </option>
-              ))}
-            </select>
-          </>
-        ) : (
-          <div className="rounded-xl glass-pill py-2 text-center" title="Periode buku aktif (arahkan kursor untuk mengganti)">
-            <span className="block text-[11px] font-bold uppercase text-slate-500">Periode</span>
-            <span className="block text-xs font-bold text-slate-900 truncate px-1">
-              {(periods.find((period) => period.id === activePeriodId)?.name || '-').split(' ')[0].slice(0, 3)}
-            </span>
-          </div>
-        )}
+        <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-500 px-1">
+          {wide ? 'Period' : 'Per'}
+        </label>
+        <select
+          value={activePeriodId}
+          onChange={(event) => onPeriodChange?.(event.target.value)}
+          className="mt-1 w-full rounded-xl glass-pill px-2 py-2 text-[11px] text-slate-800 cursor-pointer"
+          title="Fiscal period"
+        >
+          {periods.map((period) => (
+            <option key={period.id} value={period.id}>
+              {wide ? `${period.name} · ${period.status === 'OPEN' ? 'Open' : 'Closed'}` : period.name.slice(0, 3)}
+            </option>
+          ))}
+        </select>
         {wide && onManagePeriods && (
           <button
             type="button"
-            className="mt-2 w-full rounded-xl glass-pill px-2 py-2 text-xs font-bold text-slate-700 cursor-pointer"
+            className="mt-2 w-full rounded-xl glass-pill px-2 py-2 text-[11px] font-bold text-slate-700 cursor-pointer"
             onClick={onManagePeriods}
           >
-            Kelola periode
+            Manage periods
           </button>
         )}
       </div>
@@ -324,7 +313,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
                     key={`${child.id}-${index}`}
                     type="button"
                     onClick={() => go(child.id, 'submenu' in child ? child.submenu : undefined)}
-                    className="w-full text-left pl-6 pr-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-white/70 cursor-pointer"
+                    className="w-full text-left pl-6 pr-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 hover:bg-white/70 cursor-pointer"
                   >
                     {child.label}
                   </button>

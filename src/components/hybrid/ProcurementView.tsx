@@ -176,6 +176,9 @@ export function ProcurementView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-50 text-sky-600 border border-sky-200/60">
+              Procurement
+            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               Pengadaan & Pembelian (Procurement Module)
             </h2>
@@ -357,17 +360,17 @@ export function ProcurementView({
                     <div className="text-xs text-zinc-500">
                       Kontraktor: <span className="font-semibold text-zinc-700">{wo.contractor_name}</span> • Batas Waktu: {wo.deadline}
                     </div>
-                    <p className="text-xs text-zinc-400 mt-1">{wo.description}</p>
+                    <p className="text-[11px] text-zinc-400 mt-1">{wo.description}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="text-right">
-                    <div className="text-[11px] text-zinc-400 font-semibold uppercase">Nilai Kontrak</div>
+                    <div className="text-[10px] text-zinc-400 font-semibold uppercase">Nilai Kontrak</div>
                     <div className="font-mono font-bold text-zinc-900 text-sm">
                       {formatMoneyRealtime(wo.amount, currencySymbol)}
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
                     {wo.status}
                   </span>
                 </div>

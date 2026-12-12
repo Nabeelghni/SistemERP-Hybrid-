@@ -100,7 +100,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowAddPeriod(!showAddPeriod)}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-zinc-900 text-white text-xs font-semibold hover:bg-zinc-800 transition-all cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-zinc-900 text-white text-[11px] font-semibold hover:bg-zinc-800 transition-all cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
                 Tambah Periode
@@ -115,7 +115,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </span>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <label className="text-[11px] text-zinc-500 block mb-0.5">Tahun</label>
+                  <label className="text-[10px] text-zinc-500 block mb-0.5">Tahun</label>
                   <input
                     type="number"
                     value={newYear}
@@ -124,7 +124,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-zinc-500 block mb-0.5">Bulan (1-12)</label>
+                  <label className="text-[10px] text-zinc-500 block mb-0.5">Bulan (1-12)</label>
                   <input
                     type="number"
                     min="1"
@@ -169,7 +169,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       {p.startDate} s/d {p.endDate}
                     </p>
                     <span
-                      className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-full mt-1 ${
+                      className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 ${
                         isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                       }`}
                     >
@@ -225,12 +225,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   <span className="font-mono font-bold text-zinc-900">
                     {log.event}
                   </span>
-                  <span className="text-[11px] text-zinc-400 font-mono">
+                  <span className="text-[10px] text-zinc-400 font-mono">
                     {log.createdAt}
                   </span>
                 </div>
                 <p className="text-zinc-600">{log.details}</p>
-                <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+                <div className="flex items-center gap-2 text-[10px] text-zinc-400">
                   <span>User: <strong>{log.userName}</strong></span>
                   <span>•</span>
                   <span>Target: {log.auditableType} #{log.auditableId}</span>
@@ -273,7 +273,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   <td className="py-2 px-4 font-mono text-zinc-700">{rule.debit}</td>
                   <td className="py-2 px-4 font-mono text-zinc-700">{rule.credit}</td>
                   <td className="py-2 px-3 text-center">
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700">
                       {rule.bu}
                     </span>
                   </td>

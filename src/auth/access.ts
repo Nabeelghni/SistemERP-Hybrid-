@@ -108,7 +108,7 @@ export const DEFAULT_BRANDING: BrandingSettings = {
   appName: 'HYBRID ERP',
   titleText: 'HYBRID ERP',
   footerText: 'PT HYBRID ENTERPRISE NUSANTARA',
-  primaryColor: '#2563EB',
+  primaryColor: '#059669',
   logoDataUrl: '',
 };
 

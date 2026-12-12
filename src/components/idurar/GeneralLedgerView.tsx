@@ -231,6 +231,9 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/60">
         <div>
           <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-50 text-[#FF5B22] border border-orange-200/60">
+              Modul A
+            </span>
             <h2 className="text-xl font-bold tracking-tight text-zinc-900">
               General Ledger & Jurnal
             </h2>
@@ -261,7 +264,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
           {effectiveTab === 'journals' && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand hover:brightness-110 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white font-semibold text-xs shadow-xs shadow-orange-500/20 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Entri Jurnal Baru</span>
@@ -320,11 +323,11 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                     </span>
                     <span className="text-xs font-semibold text-zinc-900">{j.description}</span>
                     {j.source_ref && (
-                      <span className="text-[11px] text-zinc-400 font-mono">Ref: {j.source_ref}</span>
+                      <span className="text-[10px] text-zinc-400 font-mono">Ref: {j.source_ref}</span>
                     )}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-zinc-500">
-                    {j.is_reversed && <span className="text-[11px] font-semibold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-full">Sudah dibalik</span>}
+                    {j.is_reversed && <span className="text-[10px] font-semibold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-full">Sudah dibalik</span>}
                     <span>{j.date}</span>
                     <span className="font-mono font-bold text-zinc-900">
                       {fmt(j.total_debit)}
@@ -340,7 +343,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-xs text-left">
                     <thead>
-                      <tr className="text-[11px] uppercase font-semibold text-zinc-400 border-b border-zinc-100">
+                      <tr className="text-[10px] uppercase font-semibold text-zinc-400 border-b border-zinc-100">
                         <th className="py-1 px-2">Kode Akun</th>
                         <th className="py-1 px-2">Nama Akun</th>
                         <th className="py-1 px-2">BU</th>
@@ -353,7 +356,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                         <tr key={l.id}>
                           <td className="py-1.5 px-2 font-mono text-zinc-600">{l.account_code}</td>
                           <td className="py-1.5 px-2 font-medium text-zinc-800">{l.account_name}</td>
-                          <td className="py-1.5 px-2 text-[11px] text-zinc-400">{l.bu_code || '-'}</td>
+                          <td className="py-1.5 px-2 text-[10px] text-zinc-400">{l.bu_code || '-'}</td>
                           <td className="py-1.5 px-2 text-right font-mono text-zinc-900">
                             {l.debit > 0 ? fmt(l.debit) : '-'}
                           </td>
@@ -435,7 +438,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[11px]">
+              <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-[10px]">
                 <tr>
                   <th scope="col" className="py-3 px-3">No. jadwal</th>
                   <th scope="col" className="py-3 px-3">Template</th>
@@ -461,11 +464,11 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                       <td className="py-3 px-3 text-zinc-600">{rec.last_run || '-'}</td>
                       <td className="py-3 px-3 text-zinc-600">{rec.active ? rec.next_run : '-'}</td>
                       <td className="py-3 px-3">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${rec.active ? 'bg-sky-50 text-sky-800' : 'bg-zinc-100 text-zinc-500'}`}>{rec.active ? 'Aktif' : 'Berhenti'}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${rec.active ? 'bg-sky-50 text-sky-800' : 'bg-zinc-100 text-zinc-500'}`}>{rec.active ? 'Aktif' : 'Berhenti'}</span>
                       </td>
                       <td className="py-3 px-3 text-right">
                         {rec.active && onStopRecurring && (
-                          <button type="button" onClick={() => onStopRecurring(rec.id)} className="text-xs font-semibold text-zinc-600 hover:text-rose-700 cursor-pointer">Hentikan</button>
+                          <button type="button" onClick={() => onStopRecurring(rec.id)} className="text-[11px] font-semibold text-zinc-600 hover:text-rose-700 cursor-pointer">Hentikan</button>
                         )}
                       </td>
                     </tr>
@@ -499,7 +502,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 setTplError(null);
                 setShowTemplateModal(true);
               }}
-              className="px-3.5 py-2 rounded-xl bg-brand hover:brightness-110 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              className="px-3.5 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
               <span>Buat Template Baru</span>
@@ -526,7 +529,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                           setTplError(null);
                           setShowTemplateModal(true);
                         }}
-                        className="px-2 py-1 rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100 text-xs font-semibold text-zinc-700 cursor-pointer"
+                        className="px-2 py-1 rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100 text-[11px] font-semibold text-zinc-700 cursor-pointer"
                       >
                         Ubah
                       </button>
@@ -549,7 +552,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 {/* Slices of Accounts */}
                 <div className="bg-white rounded-xl p-3 border border-zinc-200/70 text-xs space-y-1.5 font-mono shadow-2xs">
                   {t.lines.map((l, lIdx) => (
-                    <div key={lIdx} className="flex justify-between items-center text-xs">
+                    <div key={lIdx} className="flex justify-between items-center text-[11px]">
                       <span className="text-zinc-700 truncate max-w-[170px]">{l.code} {l.name}</span>
                       <span className={`font-bold ${l.debit > 0 ? 'text-emerald-700' : 'text-zinc-900'}`}>
                         {l.debit > 0 ? `D: ${fmt(l.debit)}` : `K: ${fmt(l.credit)}`}
@@ -580,7 +583,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                         setExecutionNotice(`Gagal mengeksekusi template: ${err.message}`);
                       }
                     }}
-                    className="py-2 px-3 rounded-xl bg-brand hover:brightness-110 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                    className="py-2 px-3 rounded-xl bg-[#FF5B22] hover:bg-[#e04e1c] text-white text-xs font-bold flex items-center justify-center gap-1 shadow-xs cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Eksekusi</span>
@@ -637,7 +640,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[11px]">
+                <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
                   <th className="py-3 px-4">Tanggal</th>
                   <th className="py-3 px-4">No. Jurnal</th>
                   <th className="py-3 px-4">Keterangan</th>
@@ -697,7 +700,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[11px]">
+                <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
                   <th className="py-3 px-4">Kode Akun</th>
                   <th className="py-3 px-4">Nama Akun</th>
                   <th className="py-3 px-4">Klasifikasi</th>
@@ -712,14 +715,14 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   <tr key={acc.code} className="hover:bg-zinc-50">
                     <td className="py-2.5 px-4 font-mono font-semibold text-zinc-700">{acc.code}</td>
                     <td className="py-2.5 px-4 font-medium text-zinc-900">{acc.name}</td>
-                    <td className="py-2.5 px-4 text-[11px] uppercase font-bold text-zinc-400">{acc.category}</td>
+                    <td className="py-2.5 px-4 text-[10px] uppercase font-bold text-zinc-400">{acc.category}</td>
                     <td className="py-2.5 px-4 text-right font-mono font-semibold text-zinc-900">
                       {acc.debitBalance > 0 ? fmt(acc.debitBalance) : '-'}
                     </td>
                     <td className="py-2.5 px-4 text-right font-mono font-semibold text-zinc-900">
                       {acc.creditBalance > 0 ? fmt(acc.creditBalance) : '-'}
                     </td>
-                    <td className="py-2.5 px-4 text-[11px] font-bold text-zinc-500">{acc.division || '-'}</td>
+                    <td className="py-2.5 px-4 text-[10px] font-bold text-zinc-500">{acc.division || '-'}</td>
                     <td className="py-2.5 px-4 text-right font-mono text-zinc-700">
                       {((acc.debitBalance - acc.creditBalance) / Math.max(1, reportingRate)).toLocaleString('en-US', { maximumFractionDigits: 2 })}
                     </td>
@@ -789,7 +792,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
 
           {activeSubmenu !== 'gl-income-statement' && (
           <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs space-y-4">
-            <h3 className="text-base font-bold text-zinc-900">Neraca</h3>
+            <h3 className="text-base font-bold text-zinc-900">Neraca (Balance Sheet)</h3>
             <div className="space-y-3 text-xs">
               <div className="flex justify-between py-1.5 border-b border-zinc-100">
                 <span className="font-semibold text-zinc-700">Total Aktiva / Aset</span>
@@ -831,7 +834,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   <div className="flex justify-between items-center mb-2">
                     <div>
                       <span className="font-bold text-zinc-900 text-xs">{b.account_code} - {b.account_name}</span>
-                      <span className="ml-2 text-[11px] text-zinc-400 font-semibold uppercase">Dept: {b.department}</span>
+                      <span className="ml-2 text-[10px] text-zinc-400 font-semibold uppercase">Dept: {b.department}</span>
                     </div>
                     <div className="text-xs font-mono font-bold text-zinc-800">
                       {fmt(b.actual_spent)} / {fmt(b.allocated_budget)} ({pct}%)
@@ -865,7 +868,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[11px]">
+                <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
                   <th className="py-3 px-4">Level</th>
                   <th className="py-3 px-4">Kode Akun</th>
                   <th className="py-3 px-4">Nama Akun</th>
@@ -882,8 +885,8 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                     <td className="py-2.5 px-4" style={{ paddingLeft: `${(a.level || 1) * 16}px` }}>
                       {a.name}
                     </td>
-                    <td className="py-2.5 px-4 text-[11px] uppercase font-bold text-zinc-400">{a.category}</td>
-                    <td className="py-2.5 px-4 text-xs text-zinc-500">{a.division || '-'}{a.department ? ` / ${a.department}` : ''}</td>
+                    <td className="py-2.5 px-4 text-[10px] uppercase font-bold text-zinc-400">{a.category}</td>
+                    <td className="py-2.5 px-4 text-[11px] text-zinc-500">{a.division || '-'}{a.department ? ` / ${a.department}` : ''}</td>
                     <td className="py-2.5 px-4 text-right font-mono font-semibold text-zinc-900">
                       {fmt(rolledBalance(a, coa))}
                     </td>
@@ -1083,7 +1086,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   placeholder="Contoh: Pembayaran Biaya Listrik & Air PLN"
                   value={tplName}
                   onChange={(e) => setTplName(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand,#2563EB)]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#FF5B22]"
                 />
               </div>
 
@@ -1094,7 +1097,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                   placeholder="Keterangan singkat fungsi transaksi ini"
                   value={tplDesc}
                   onChange={(e) => setTplDesc(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand,#2563EB)]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#FF5B22]"
                 />
               </div>
 
@@ -1110,7 +1113,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                         { code: coa[0]?.code || '1-1100', name: coa[0]?.name || '', debit: 0, credit: 0 },
                       ]);
                     }}
-                    className="text-xs text-[var(--brand,#2563EB)] font-semibold hover:underline cursor-pointer"
+                    className="text-xs text-[#FF5B22] font-semibold hover:underline cursor-pointer"
                   >
                     + Tambah Baris Akun
                   </button>
@@ -1206,7 +1209,7 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-xs font-semibold bg-brand hover:brightness-110 text-white shadow-xs cursor-pointer"
+                  className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#FF5B22] hover:bg-[#e04e1c] text-white shadow-xs cursor-pointer"
                 >
                   {editingTemplateId ? 'Simpan Perubahan' : 'Buat Template'}
                 </button>

@@ -100,7 +100,7 @@ export function ListView<T>({ title, rows, rowKey, columns, searchText, filters 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 text-xs font-semibold">
+            <tr className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 text-[11px] font-semibold">
               {columns.map((col) => (
                 <th key={col.key} scope="col" className={`py-2.5 px-4 ${col.amount ? 'text-right' : ''}`}>{col.label}</th>
               ))}
@@ -158,29 +158,29 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   UNPAID: { label: 'Belum dibayar', tone: 'bg-amber-50 text-amber-800' },
   PARTIALLY: { label: 'Dibayar sebagian', tone: 'bg-sky-50 text-sky-800' },
   OVERDUE: { label: 'Lewat tempo', tone: 'bg-rose-50 text-rose-700' },
-  PAID: { label: 'Lunas', tone: 'bg-green-50 text-green-800' },
+  PAID: { label: 'Lunas', tone: 'bg-emerald-50 text-emerald-700' },
   CANCELLED: { label: 'Dibatalkan', tone: 'bg-zinc-100 text-zinc-500 line-through' },
   CONFIRMED: { label: 'Dikonfirmasi', tone: 'bg-sky-50 text-sky-800' },
   PARTIALLY_DELIVERED: { label: 'Dikirim sebagian', tone: 'bg-amber-50 text-amber-800' },
   DELIVERED: { label: 'Terkirim', tone: 'bg-sky-50 text-sky-800' },
-  BILLED: { label: 'Ditagih', tone: 'bg-green-50 text-green-800' },
+  BILLED: { label: 'Ditagih', tone: 'bg-emerald-50 text-emerald-700' },
   CLOSED: { label: 'Selesai', tone: 'bg-zinc-100 text-zinc-600' },
   ORDERED: { label: 'Dipesan', tone: 'bg-sky-50 text-sky-800' },
   RECEIVED: { label: 'Diterima', tone: 'bg-amber-50 text-amber-800' },
   SUBMITTED: { label: 'Menunggu persetujuan', tone: 'bg-amber-50 text-amber-800' },
   APPROVED: { label: 'Disetujui', tone: 'bg-sky-50 text-sky-800' },
   REJECTED: { label: 'Ditolak', tone: 'bg-rose-50 text-rose-700' },
-  PO_GENERATED: { label: 'PO dibuat', tone: 'bg-green-50 text-green-800' },
+  PO_GENERATED: { label: 'PO dibuat', tone: 'bg-emerald-50 text-emerald-700' },
   PLANNED: { label: 'Direncanakan', tone: 'bg-zinc-100 text-zinc-600' },
   IN_PROGRESS: { label: 'Berjalan', tone: 'bg-sky-50 text-sky-800' },
-  COMPLETED: { label: 'Selesai', tone: 'bg-green-50 text-green-800' },
+  COMPLETED: { label: 'Selesai', tone: 'bg-emerald-50 text-emerald-700' },
   TO_INVOICE: { label: 'Belum ditagih', tone: 'bg-amber-50 text-amber-800' },
   PARTLY_INVOICED: { label: 'Ditagih sebagian', tone: 'bg-sky-50 text-sky-800' },
-  INVOICED: { label: 'Sudah ditagih', tone: 'bg-green-50 text-green-800' },
+  INVOICED: { label: 'Sudah ditagih', tone: 'bg-emerald-50 text-emerald-700' },
 };
 
 export const statusLabel = (status: string) => STATUS[status]?.label || status;
 
 export const StatusBadge: React.FC<{ status: string }> = ({ status }) => (
-  <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS[status]?.tone || 'bg-zinc-100 text-zinc-600'}`}>{statusLabel(status)}</span>
+  <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS[status]?.tone || 'bg-zinc-100 text-zinc-600'}`}>{statusLabel(status)}</span>
 );

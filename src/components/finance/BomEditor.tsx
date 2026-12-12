@@ -72,7 +72,7 @@ export const BomEditor: React.FC<BomEditorProps> = ({ boms, items, stockBalances
           <div className="lg:col-span-7 bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-xs space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div>
-                <span className="text-[11px] font-mono font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   {serviceItem.sku} • v{selectedBom.version}
                 </span>
                 <h3 className="text-base font-bold text-zinc-900 mt-1">
@@ -114,7 +114,7 @@ export const BomEditor: React.FC<BomEditorProps> = ({ boms, items, stockBalances
                         <tr key={mu.id} className="hover:bg-zinc-50/50">
                           <td className="py-2 px-3 font-medium text-zinc-900">
                             <div>{mat?.name}</div>
-                            <span className="text-[11px] font-mono text-zinc-400">
+                            <span className="text-[10px] font-mono text-zinc-400">
                               {mat?.sku}
                             </span>
                           </td>
@@ -154,27 +154,27 @@ export const BomEditor: React.FC<BomEditorProps> = ({ boms, items, stockBalances
             {/* Labor & Overhead Rates */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200">
-                <span className="text-xs font-medium text-zinc-500">2. Tarif Upah Teknisi</span>
+                <span className="text-[11px] font-medium text-zinc-500">2. Tarif Upah Teknisi</span>
                 <p className="text-sm font-bold text-zinc-900 mt-1">
                   Rp {selectedBom.rates.laborRate.toLocaleString('id-ID')}
                   <span className="text-xs font-normal text-zinc-500 ml-1">
                     ({selectedBom.rates.laborMode})
                   </span>
                 </p>
-                <p className="text-xs text-zinc-400 mt-1">
+                <p className="text-[11px] text-zinc-400 mt-1">
                   Dicatat ke akun HPP Jasa Upah (5-2200) vs Hutang Upah (2-1200)
                 </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200">
-                <span className="text-xs font-medium text-zinc-500">3. Tarif Alokasi Overhead</span>
+                <span className="text-[11px] font-medium text-zinc-500">3. Tarif Alokasi Overhead</span>
                 <p className="text-sm font-bold text-zinc-900 mt-1">
                   Rp {selectedBom.rates.overheadValue.toLocaleString('id-ID')}
                   <span className="text-xs font-normal text-zinc-500 ml-1">
                     ({selectedBom.rates.overheadMode})
                   </span>
                 </p>
-                <p className="text-xs text-zinc-400 mt-1">
+                <p className="text-[11px] text-zinc-400 mt-1">
                   Dicatat ke akun HPP Jasa Overhead (5-2300) vs Alokasi Kontra (5-2900)
                 </p>
               </div>
@@ -240,7 +240,7 @@ export const BomEditor: React.FC<BomEditorProps> = ({ boms, items, stockBalances
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-400 space-y-1">
+              <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-400 space-y-1">
                 <p className="font-semibold text-zinc-200 flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   Jaminan Otomasi (PRD §3.3 &amp; §3.6):
@@ -251,7 +251,7 @@ export const BomEditor: React.FC<BomEditorProps> = ({ boms, items, stockBalances
               </div>
             </div>
 
-            <div className="text-xs text-zinc-500 italic text-center">
+            <div className="text-[11px] text-zinc-500 italic text-center">
               * Versi BOM v{selectedBom.version} berlaku efektif sejak {selectedBom.effectiveDate}.
             </div>
           </div>

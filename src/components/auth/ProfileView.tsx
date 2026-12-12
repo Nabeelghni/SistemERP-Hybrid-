@@ -23,16 +23,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onSave }) => 
         <h2 className="text-sm font-black text-slate-900">Profil pengguna</h2>
         <p className="text-xs text-slate-500 mt-1">Perbarui nama, divisi, dan kata sandi untuk akun yang sedang masuk.</p>
       </div>
-      <label className="block text-xs font-bold text-slate-600">Nama tampilan
+      <label className="block text-[11px] font-bold text-slate-600">Nama tampilan
         <input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
       </label>
-      <label className="block text-xs font-bold text-slate-600">Divisi
+      <label className="block text-[11px] font-bold text-slate-600">Divisi
         <input value={division} onChange={(event) => setDivision(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
       </label>
-      <label className="block text-xs font-bold text-slate-600">Kata sandi baru
+      <label className="block text-[11px] font-bold text-slate-600">Kata sandi baru
         <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Kosongkan jika tidak diubah" className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
       </label>
-      <p className="text-xs text-slate-500">Username {account.username} adalah identitas akun dan tidak berubah saat kata sandi direset. Kunci pemulihan: {account.recoveryKey || recoveryKeyFor(account.username)}. Setelah Super Admin menekan Atur ke default, masuk lagi dengan username ini dan kata sandi yang sama dengan username.</p>
+      <p className="text-[11px] text-slate-500">Username {account.username} adalah identitas akun dan tidak berubah saat kata sandi direset. Kunci pemulihan: {account.recoveryKey || recoveryKeyFor(account.username)}. Setelah Super Admin menekan Atur ke default, masuk lagi dengan username ini dan kata sandi yang sama dengan username.</p>
       {notice && <p className="text-xs font-semibold text-slate-700">{notice}</p>}
       <button
         type="button"

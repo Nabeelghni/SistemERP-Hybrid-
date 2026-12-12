@@ -255,11 +255,11 @@ Pada Dashboard BI, Anda dapat beralih filter antara Material, Jasa, atau Semua E
               <div>
                 <div className="flex items-center gap-1.5">
                   <h3 className="font-bold text-sm text-zinc-900">HYBRID Copilot</h3>
-                  <span className="text-[11px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                     Online
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-500">Asisten & Navigator ERP {companyName}</p>
+                <p className="text-[10px] text-zinc-500">Asisten & Navigator ERP {companyName}</p>
               </div>
             </div>
 
@@ -276,14 +276,14 @@ Pada Dashboard BI, Anda dapat beralih filter antara Material, Jasa, atau Semua E
 
           {/* Quick Questions Pills in Glass */}
           <div className="px-3 py-2 bg-zinc-50/80 border-b border-zinc-200/60 overflow-x-auto scrollbar-none flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider shrink-0 pl-1">
+            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider shrink-0 pl-1">
               Topik Cepat:
             </span>
             {quickPrompts.map((qp, idx) => (
               <button
                 key={idx}
                 onClick={() => handleSendMessage(qp)}
-                className="px-2.5 py-1 rounded-xl text-xs font-medium bg-white hover:bg-orange-50 text-zinc-600 hover:text-[#FF5B22] border border-zinc-200/80 whitespace-nowrap transition-colors shrink-0 cursor-pointer shadow-2xs"
+                className="px-2.5 py-1 rounded-xl text-[11px] font-medium bg-white hover:bg-orange-50 text-zinc-600 hover:text-[#FF5B22] border border-zinc-200/80 whitespace-nowrap transition-colors shrink-0 cursor-pointer shadow-2xs"
               >
                 {qp}
               </button>
@@ -315,7 +315,7 @@ Pada Dashboard BI, Anda dapat beralih filter antara Material, Jasa, atau Semua E
                   {/* Direct User Navigation Action Buttons */}
                   {msg.actions && msg.actions.length > 0 && (
                     <div className="pt-2 border-t border-zinc-200/60 space-y-1.5">
-                      <span className="text-[11px] uppercase font-bold tracking-wider text-[#FF5B22] block">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#FF5B22] block">
                         Aksi Navigasi Langsung:
                       </span>
                       <div className="flex flex-col gap-1">
@@ -323,7 +323,7 @@ Pada Dashboard BI, Anda dapat beralih filter antara Material, Jasa, atau Semua E
                           <button
                             key={actIdx}
                             onClick={() => handleActionClick(act)}
-                            className="w-full text-left px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#FF5B22] text-zinc-800 hover:text-white font-semibold text-xs border border-zinc-200 hover:border-orange-500 transition-all flex items-center justify-between group cursor-pointer shadow-2xs"
+                            className="w-full text-left px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#FF5B22] text-zinc-800 hover:text-white font-semibold text-[11px] border border-zinc-200 hover:border-orange-500 transition-all flex items-center justify-between group cursor-pointer shadow-2xs"
                           >
                             <span className="truncate">{act.label}</span>
                             <ArrowRight className="w-3.5 h-3.5 text-[#FF5B22] group-hover:text-white transition-colors shrink-0 ml-1" />
@@ -334,7 +334,7 @@ Pada Dashboard BI, Anda dapat beralih filter antara Material, Jasa, atau Semua E
                   )}
 
                   <span
-                    className={`block text-[11px] ${
+                    className={`block text-[9px] ${
                       msg.sender === 'user' ? 'text-orange-100 text-right' : 'text-zinc-400'
                     }`}
                   >
@@ -355,7 +355,7 @@ Pada Dashboard BI, Anda dapat beralih filter antara Material, Jasa, atau Semua E
                 <span className="w-2 h-2 rounded-full bg-[#FF5B22] animate-bounce" />
                 <span className="w-2 h-2 rounded-full bg-[#FF5B22] animate-bounce [animation-delay:0.2s]" />
                 <span className="w-2 h-2 rounded-full bg-[#FF5B22] animate-bounce [animation-delay:0.4s]" />
-                <span className="text-xs ml-1 text-orange-600 font-medium">HYBRID Copilot sedang menganalisis sistem...</span>
+                <span className="text-[11px] ml-1 text-orange-600 font-medium">HYBRID Copilot sedang menganalisis sistem...</span>
               </div>
             )}
             <div ref={messagesEndRef} />

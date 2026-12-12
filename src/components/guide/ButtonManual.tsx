@@ -1,7 +1,7 @@
 import React from 'react';
 
 const sample = (label: string, tone: 'dark' | 'line' | 'brand' = 'dark') => (
-  <span className={`inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-bold ${tone === 'line' ? 'border border-slate-300 bg-white text-slate-800' : tone === 'brand' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'}`}>{label}</span>
+  <span className={`inline-flex items-center rounded-lg px-3 py-1.5 text-[11px] font-bold ${tone === 'line' ? 'border border-slate-300 bg-white text-slate-800' : tone === 'brand' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'}`}>{label}</span>
 );
 
 const chapters: { title: string; body: string[]; buttons: { name: string; where: string; does: string }[] }[] = [
@@ -122,7 +122,7 @@ export const ButtonManual: React.FC = () => (
             <div key={button.name} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex flex-wrap items-center gap-3">
                 {sample(button.name, button.name.includes('period') ? 'line' : 'dark')}
-                <span className="text-xs font-semibold text-slate-500">{button.where}</span>
+                <span className="text-[11px] font-semibold text-slate-500">{button.where}</span>
               </div>
               <p className="mt-2 text-sm leading-6 text-slate-700">{button.does}</p>
             </div>

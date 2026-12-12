@@ -70,7 +70,7 @@ export const CustomizationHub: React.FC<CustomizationHubProps> = (props) => {
   return (
     <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-4">
       <div className="mb-4">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Lima tingkat kustomisasi</p>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Lima tingkat kustomisasi</p>
         <h2 className="text-xl font-black text-slate-900">Pengaturan perusahaan</h2>
       </div>
       {notice && <p className="mb-3 text-xs font-semibold text-emerald-800 bg-emerald-50 rounded-xl px-3 py-2">{notice}</p>}
@@ -84,7 +84,7 @@ export const CustomizationHub: React.FC<CustomizationHubProps> = (props) => {
               className={`w-full text-left px-3 py-2 rounded-2xl text-xs font-bold cursor-pointer ${section === item.id ? 'glass-apple-active' : 'text-slate-700 hover:bg-white/60'}`}
             >
               <span className="block">{item.title}</span>
-              <span className="block text-[11px] font-semibold opacity-80">{item.badge}</span>
+              <span className="block text-[10px] font-semibold opacity-80">{item.badge}</span>
             </button>
           ))}
         </nav>
@@ -105,16 +105,16 @@ export const CustomizationHub: React.FC<CustomizationHubProps> = (props) => {
             <>
               <h3 className="text-sm font-black text-slate-900">Identitas yang tampil di aplikasi dan dokumen</h3>
               <div className="grid sm:grid-cols-2 gap-3">
-                <label className="text-xs font-bold text-slate-600">Nama aplikasi
+                <label className="text-[11px] font-bold text-slate-600">Nama aplikasi
                   <input value={draftBrand.appName} onChange={(event) => setDraftBrand({ ...draftBrand, appName: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
-                <label className="text-xs font-bold text-slate-600">Judul dokumen
+                <label className="text-[11px] font-bold text-slate-600">Judul dokumen
                   <input value={draftBrand.titleText} onChange={(event) => setDraftBrand({ ...draftBrand, titleText: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
-                <label className="text-xs font-bold text-slate-600 sm:col-span-2">Teks kaki dokumen
+                <label className="text-[11px] font-bold text-slate-600 sm:col-span-2">Teks kaki dokumen
                   <input value={draftBrand.footerText} onChange={(event) => setDraftBrand({ ...draftBrand, footerText: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
-                <label className={`text-xs font-bold text-slate-600 ${props.canvasMode === 'liquid' ? 'opacity-50' : ''}`}>Warna aksen
+                <label className={`text-[11px] font-bold text-slate-600 ${props.canvasMode === 'liquid' ? 'opacity-50' : ''}`}>Warna aksen
                   <input type="color" disabled={props.canvasMode === 'liquid'} value={draftBrand.primaryColor} onChange={(event) => {
                     const next = { ...draftBrand, primaryColor: event.target.value };
                     setDraftBrand(next);
@@ -122,30 +122,30 @@ export const CustomizationHub: React.FC<CustomizationHubProps> = (props) => {
                   }} className="mt-1 h-10 w-full rounded-xl bg-transparent disabled:cursor-not-allowed" />
                 </label>
                 {props.role === 'superadmin' ? (
-                  <label className="text-xs font-bold text-slate-600">Logo perusahaan
+                  <label className="text-[11px] font-bold text-slate-600">Logo perusahaan
                     <input type="file" accept="image/*" onChange={(event) => readLogo(event.target.files?.[0])} className="mt-1 block w-full text-xs text-slate-700" />
                   </label>
                 ) : (
-                  <p className="text-xs font-semibold text-slate-500 self-end">Logo perusahaan hanya dapat diubah oleh Super Admin.</p>
+                  <p className="text-[11px] font-semibold text-slate-500 self-end">Logo perusahaan hanya dapat diubah oleh Super Admin.</p>
                 )}
               </div>
               {draftBrand.logoDataUrl && <img src={draftBrand.logoDataUrl} alt="Logo perusahaan" className="h-12 object-contain" />}
               <div className="grid sm:grid-cols-2 gap-3">
                 <button type="button" onClick={() => props.onCanvasMode('studio')} className={`rounded-2xl border p-4 text-left cursor-pointer ${props.canvasMode === 'studio' ? 'border-emerald-500 bg-white' : 'border-slate-200 bg-white/60'}`}>
                   <span className="block text-xs font-black text-slate-900">Helios</span>
-                  <span className="mt-1 block text-xs text-slate-500">Kanvas kerja terang. Warna aksen mengikuti pilihan di atas.</span>
+                  <span className="mt-1 block text-[11px] text-slate-500">Kanvas kerja terang. Warna aksen mengikuti pilihan di atas.</span>
                 </button>
                 <button type="button" onClick={() => props.onCanvasMode('liquid')} className={`rounded-2xl border p-4 text-left cursor-pointer ${props.canvasMode === 'liquid' ? 'border-white bg-[#07110d] text-white' : 'border-slate-200 bg-white/60'}`}>
                   <span className="block text-xs font-black">Nocturne</span>
-                  <span className={`mt-1 block text-xs ${props.canvasMode === 'liquid' ? 'text-emerald-100' : 'text-slate-500'}`}>Kaca gelap seperti halaman masuk. Warna aksen terkunci. Yang diatur adalah tingkat kaca.</span>
+                  <span className={`mt-1 block text-[11px] ${props.canvasMode === 'liquid' ? 'text-emerald-100' : 'text-slate-500'}`}>Kaca gelap seperti halaman masuk. Warna aksen terkunci. Yang diatur adalah tingkat kaca.</span>
                 </button>
               </div>
               {props.canvasMode === 'liquid' && (
-                <label className="block text-xs font-bold text-slate-600">Tingkat kaca {props.glassLevel}%
+                <label className="block text-[11px] font-bold text-slate-600">Tingkat kaca {props.glassLevel}%
                   <input type="range" min={1} max={100} value={props.glassLevel} onChange={(event) => props.onGlassLevel(Number(event.target.value))} className="mt-2 w-full accent-emerald-700" />
                 </label>
               )}
-              <p className="text-xs text-slate-500">Tampilan kaca aktif: {props.glassStyle === 'frosted' ? 'Buram' : props.glassStyle === 'crystal' ? 'Kristal' : 'Pekat'}.</p>
+              <p className="text-[11px] text-slate-500">Tampilan kaca aktif: {props.glassStyle === 'frosted' ? 'Buram' : props.glassStyle === 'crystal' ? 'Kristal' : 'Pekat'}.</p>
               <div className="flex flex-wrap gap-2 text-xs">
                 {([
                   ['frosted', 'Buram'],
@@ -193,39 +193,39 @@ export const CustomizationHub: React.FC<CustomizationHubProps> = (props) => {
             <>
               <h3 className="text-sm font-black text-slate-900">Aturan bisnis</h3>
               <div className="grid sm:grid-cols-2 gap-3">
-                <label className="text-xs font-bold text-slate-600">Mata uang laporan
+                <label className="text-[11px] font-bold text-slate-600">Mata uang laporan
                   <input value={draftBusiness.reportingCurrency || 'USD'} onChange={(event) => setDraftBusiness({ ...draftBusiness, reportingCurrency: event.target.value.toUpperCase() })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
-                <label className="text-xs font-bold text-slate-600">Kurs laporan (IDR per 1)
+                <label className="text-[11px] font-bold text-slate-600">Kurs laporan (IDR per 1)
                   <input type="number" min="1" value={draftBusiness.reportingRate || 16150} onChange={(event) => setDraftBusiness({ ...draftBusiness, reportingRate: Number(event.target.value) })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
-                <label className="text-xs font-bold text-slate-600">Tarif pajak (%)
+                <label className="text-[11px] font-bold text-slate-600">Tarif pajak (%)
                   <input type="number" min="0" value={draftBusiness.taxRate} onChange={(event) => setDraftBusiness({ ...draftBusiness, taxRate: Number(event.target.value) })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
-                <label className="text-xs font-bold text-slate-600">Awalan nomor faktur
+                <label className="text-[11px] font-bold text-slate-600">Awalan nomor faktur
                   <input value={draftBusiness.invoicePrefix} onChange={(event) => setDraftBusiness({ ...draftBusiness, invoicePrefix: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
-                <label className="text-xs font-bold text-slate-600">Tempo bayar (hari)
+                <label className="text-[11px] font-bold text-slate-600">Tempo bayar (hari)
                   <input type="number" min="0" value={draftBusiness.paymentTermDays} onChange={(event) => setDraftBusiness({ ...draftBusiness, paymentTermDays: Number(event.target.value) })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
-                <label className="text-xs font-bold text-slate-600">Batas nilai yang wajib persetujuan
+                <label className="text-[11px] font-bold text-slate-600">Batas nilai yang wajib persetujuan
                   <input type="number" min="0" value={draftBusiness.approvalLimit} onChange={(event) => setDraftBusiness({ ...draftBusiness, approvalLimit: Number(event.target.value) })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
-                <label className="text-xs font-bold text-slate-600 sm:col-span-2">Satuan barang
+                <label className="text-[11px] font-bold text-slate-600 sm:col-span-2">Satuan barang
                   <input value={draftBusiness.units} onChange={(event) => setDraftBusiness({ ...draftBusiness, units: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
                 </label>
               </div>
-              <p className="text-xs text-slate-500">Menyimpan kurs ini mengganti angka di dashboard, jurnal, piutang, utang, dan laporan. Buku tetap rupiah. 1 {draftBusiness.reportingCurrency || 'USD'} = {(draftBusiness.reportingRate || 1).toLocaleString('id-ID')} IDR.</p>
+              <p className="text-[11px] text-slate-500">Menyimpan kurs ini mengganti angka di dashboard, jurnal, piutang, utang, dan laporan. Buku tetap rupiah. 1 {draftBusiness.reportingCurrency || 'USD'} = {(draftBusiness.reportingRate || 1).toLocaleString('id-ID')} IDR.</p>
               <button type="button" disabled={JSON.stringify(draftBusiness) === JSON.stringify(props.business)} onClick={() => { props.onBusiness(draftBusiness); tell('Aturan bisnis disimpan'); }} className="px-4 py-2 rounded-xl glass-apple-active text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Simpan perubahan</button>
             </>
           )}
           {section === 'workflow' && (
             <>
               <h3 className="text-sm font-black text-slate-900">Status dan tahap persetujuan</h3>
-              <label className="block text-xs font-bold text-slate-600">Status penjualan, pisahkan dengan koma
+              <label className="block text-[11px] font-bold text-slate-600">Status penjualan, pisahkan dengan koma
                 <input value={draftWorkflow.salesStatuses} onChange={(event) => setDraftWorkflow({ ...draftWorkflow, salesStatuses: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
               </label>
-              <label className="block text-xs font-bold text-slate-600">Urutan persetujuan
+              <label className="block text-[11px] font-bold text-slate-600">Urutan persetujuan
                 <input value={draftWorkflow.approvalSteps} onChange={(event) => setDraftWorkflow({ ...draftWorkflow, approvalSteps: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-900" />
               </label>
               <button type="button" disabled={JSON.stringify(draftWorkflow) === JSON.stringify(props.workflow)} onClick={() => { props.onWorkflow(draftWorkflow); tell('Alur kerja disimpan'); }} className="px-4 py-2 rounded-xl glass-apple-active text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Simpan perubahan</button>

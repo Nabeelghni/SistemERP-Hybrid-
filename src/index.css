@@ -1,108 +1,146 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* Money and document numbers use the UI face with tabular figures, not a Courier-like mono. */
-  --font-mono: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-}
-
-/* Design system (ui-ux-pro-max, "Minimalism & Swiss Style", dense dashboard): see design-system/hybrid-erp/MASTER.md.
-   Studio mode is flat: solid canvas, white surfaces, 1px borders, no blur. Liquid mode below keeps the glass look. */
-:root {
-  --color-background: #F8FAFC;
-  --color-foreground: #1E293B;
-  --color-card: #FFFFFF;
-  --color-muted: #F1F5F9;
-  --color-muted-foreground: #475569;
-  --color-border: #E2E8F0;
-  --color-border-strong: #CBD5E1;
-  --color-destructive: #DC2626;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-raised: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
-  --motion-fast: 160ms;
-  --motion-base: 220ms;
-}
-
 @layer utilities {
+  /* ========================================================
+     AUTHENTIC APPLE LIQUID GLASS (Image 4 / Image 2 Premium Standard)
+     Ice-Blue, Soft Blue, Mint Green Ambient Palette
+     ======================================================== */
+
+  /* Global Canvas Gradient */
   .bg-apple-canvas {
-    background: var(--color-background);
+    background: radial-gradient(1200px circle at 15% 10%, rgba(16, 185, 129, 0.08) 0%, transparent 60%),
+                radial-gradient(1000px circle at 85% 20%, rgba(14, 165, 233, 0.09) 0%, transparent 55%),
+                radial-gradient(900px circle at 50% 80%, rgba(6, 182, 212, 0.07) 0%, transparent 50%),
+                linear-gradient(135deg, #EEF7FC 0%, #E6FAF4 35%, #EAF5FD 70%, #EEFCF6 100%);
+    background-attachment: fixed;
   }
 
+  /* Mode 1: Translucent Frosted Glass (Image 4 Apple Card) */
   .glass-apple-card,
   .glass-liquid-frosted,
   .glass-panel,
-  .glass-liquid,
-  .glass-apple-crystal,
-  .glass-liquid-crystal,
-  .glass-apple-deep,
-  .glass-liquid-deep {
-    background: var(--color-card);
-    border: 1px solid var(--color-border);
-    box-shadow: var(--shadow-card);
+  .glass-liquid {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.48) 100%
+    );
+    backdrop-filter: blur(28px) saturate(210%) contrast(102%);
+    -webkit-backdrop-filter: blur(28px) saturate(210%) contrast(102%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow: 
+      0 12px 34px -8px rgba(15, 23, 42, 0.06),
+      0 4px 12px -2px rgba(15, 23, 42, 0.02),
+      inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 2px 0 rgba(255, 255, 255, 0.35);
     position: relative;
   }
 
+  /* Mode 2: Ultra-Clear Crystal Glass (Image 2 Bening Pill Refraction) */
+  .glass-apple-crystal,
+  .glass-liquid-crystal {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.40) 0%,
+      rgba(255, 255, 255, 0.16) 100%
+    );
+    backdrop-filter: blur(22px) saturate(260%) contrast(105%);
+    -webkit-backdrop-filter: blur(22px) saturate(260%) contrast(105%);
+    border: 1.5px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 
+      0 18px 44px -8px rgba(15, 23, 42, 0.08),
+      0 6px 18px -3px rgba(15, 23, 42, 0.03),
+      inset 0 2px 3px 0 rgba(255, 255, 255, 1),
+      inset 0 -2px 3px 0 rgba(255, 255, 255, 0.6);
+    position: relative;
+  }
+
+  /* Mode 3: Deep Layered Liquid Glass */
+  .glass-apple-deep,
+  .glass-liquid-deep {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(255, 255, 255, 0.60) 50%,
+      rgba(240, 253, 250, 0.50) 100%
+    );
+    backdrop-filter: blur(36px) saturate(230%) contrast(103%);
+    -webkit-backdrop-filter: blur(36px) saturate(230%) contrast(103%);
+    border: 1.5px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 
+      0 22px 52px -10px rgba(15, 23, 42, 0.09),
+      0 8px 22px -4px rgba(15, 23, 42, 0.04),
+      inset 0 2px 2.5px 0 rgba(255, 255, 255, 1),
+      inset 0 -2px 3px 0 rgba(255, 255, 255, 0.45);
+    position: relative;
+  }
+
+  /* Floating Liquid Glass Sidebar */
   .glass-apple-sidebar {
-    background: var(--color-card);
-    border: 1px solid var(--color-border);
-    box-shadow: var(--shadow-card);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.58) 100%
+    );
+    backdrop-filter: blur(30px) saturate(220%);
+    -webkit-backdrop-filter: blur(30px) saturate(220%);
+    border: 1px solid rgba(255, 255, 255, 0.90);
+    box-shadow: 
+      0 20px 48px -12px rgba(15, 23, 42, 0.08),
+      inset 0 1.5px 2px 0 rgba(255, 255, 255, 1);
   }
 
+  /* Active Emerald Glow Button (Image 4 Sidebar Active item) */
   .glass-apple-active {
-    background: var(--brand, #2563EB);
+    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
     color: #ffffff;
+    box-shadow: 
+      0 8px 20px -3px rgba(16, 185, 129, 0.38),
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.5);
   }
 
+  /* Inner Card Refraction Container */
   .glass-inner,
   .glass-liquid-inner {
-    background: var(--color-muted);
-    border: 1px solid var(--color-border);
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(255, 255, 255, 0.30) 100%
+    );
+    backdrop-filter: blur(18px) saturate(200%);
+    -webkit-backdrop-filter: blur(18px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.82);
+    box-shadow: 
+      0 4px 14px 0 rgba(15, 23, 42, 0.03),
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.95);
   }
 
+  /* Liquid Glass Pill / Segment */
   .glass-pill {
-    background: var(--color-card);
-    border: 1px solid var(--color-border);
-    box-shadow: var(--shadow-card);
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(255, 255, 255, 0.58) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(18px) saturate(210%);
+    -webkit-backdrop-filter: blur(18px) saturate(210%);
+    box-shadow: 
+      0 3px 10px rgba(15, 23, 42, 0.04),
+      inset 0 1px 1.5px 0 rgba(255, 255, 255, 1);
   }
 
+  /* Card Hover Lift */
   .glass-hover-lift {
-    transition: border-color var(--motion-base) ease, box-shadow var(--motion-base) ease;
+    transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .glass-hover-lift:hover {
-    border-color: var(--color-border-strong);
-    box-shadow: var(--shadow-raised);
+    transform: translateY(-2px);
+    box-shadow: 
+      0 18px 40px -8px rgba(15, 23, 42, 0.09),
+      0 6px 16px -2px rgba(15, 23, 42, 0.03),
+      inset 0 1.5px 2px 0 rgba(255, 255, 255, 1);
   }
-}
-
-/* Accessibility baseline: visible keyboard focus everywhere, pointer on every enabled button, reduced motion. */
-html :focus-visible {
-  outline: 2px solid var(--brand, #2563EB) !important;
-  outline-offset: 2px;
-}
-button:not(:disabled),
-[role="button"]:not([aria-disabled="true"]),
-select:not(:disabled),
-summary {
-  cursor: pointer;
-}
-button:disabled {
-  cursor: not-allowed;
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-.bg-brand {
-  background-color: var(--brand, #2563EB);
-}
-
-.tabular-nums,
-.font-mono {
-  font-variant-numeric: tabular-nums;
 }
 
 .theme-dark,
@@ -148,18 +186,18 @@ button:disabled {
   color: #ffffff;
 }
 
-html[data-canvas="liquid"][data-glass="crystal"] .glass-apple-card,
-html[data-canvas="liquid"][data-glass="crystal"] .glass-apple-sidebar,
-html[data-canvas="liquid"][data-glass="crystal"] .glass-pill {
+html[data-glass="crystal"] .glass-apple-card,
+html[data-glass="crystal"] .glass-apple-sidebar,
+html[data-glass="crystal"] .glass-pill {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
   border: 1px solid rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(8px) saturate(180%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px rgba(14, 165, 233, 0.08);
 }
 
-html[data-canvas="liquid"][data-glass="deep"] .glass-apple-card,
-html[data-canvas="liquid"][data-glass="deep"] .glass-apple-sidebar,
-html[data-canvas="liquid"][data-glass="deep"] .glass-pill {
+html[data-glass="deep"] .glass-apple-card,
+html[data-glass="deep"] .glass-apple-sidebar,
+html[data-glass="deep"] .glass-pill {
   background: linear-gradient(160deg, rgba(236, 253, 245, 0.94), rgba(224, 242, 254, 0.88));
   border: 1px solid rgba(5, 150, 105, 0.28);
   backdrop-filter: blur(40px) saturate(140%);
@@ -168,7 +206,7 @@ html[data-canvas="liquid"][data-glass="deep"] .glass-pill {
 
 .glass-apple-active,
 html .glass-apple-active {
-  background: var(--brand, #2563EB);
+  background: var(--brand, #059669);
   color: #ffffff;
 }
 
